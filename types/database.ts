@@ -384,6 +384,27 @@ export interface Database {
         };
         Relationships: [];
       };
+      login_attempts: {
+        Row: {
+          email: string;
+          failed_count: number;
+          locked_until: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          email: string;
+          failed_count?: number;
+          locked_until?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          email?: string;
+          failed_count?: number;
+          locked_until?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -398,6 +419,14 @@ export interface Database {
       is_admin: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
+      };
+      check_login_lockout: {
+        Args: { p_email: string };
+        Returns: Json;
+      };
+      record_login_attempt: {
+        Args: { p_email: string; p_success: boolean };
+        Returns: Json;
       };
     };
     Enums: {

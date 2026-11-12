@@ -1,14 +1,17 @@
 import { z } from "zod";
 
+export const mpinRegex = /^\d{4}$/;
+
 export const loginSchema = z.object({
   email: z
     .string()
     .trim()
     .min(1, "Please enter your email address.")
     .email("Please enter a valid email address."),
-  password: z
+  mpin: z
     .string()
-    .min(8, "Password must be at least 8 characters long."),
+    .trim()
+    .regex(mpinRegex, "Please enter your 4-digit MPIN (numbers 0–9 only)."),
   captchaToken: z.string().optional(),
 });
 
@@ -33,14 +36,14 @@ export const signUpSchema = z
       .trim()
       .min(1, "Please enter your email address.")
       .email("Please enter a valid email address."),
-    password: z
+    mpin: z
       .string()
-      .min(8, "Password must be at least 8 characters long.")
-      .regex(/[A-Za-z]/, "Password must include at least one letter.")
-      .regex(/[0-9]/, "Password must include at least one number."),
-    confirmPassword: z
+      .trim()
+      .regex(mpinRegex, "Your MPIN must be exactly 4 digits (0–9)."),
+    confirmMpin: z
       .string()
-      .min(1, "Please confirm your password."),
+      .trim()
+      .min(1, "Please confirm your 4-digit MPIN."),
     acceptedPrivacyNotice: z
       .boolean()
       .refine((val) => val === true, {
@@ -49,10 +52,9 @@ export const signUpSchema = z
       }),
     captchaToken: z.string().optional(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Passwords do not match.",
+  .refine((data) => data.mpin === data.confirmMpin, {
+    path: ["confirmMpin"],
+    message: "4-digit MPINs do not match.",
   });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
-

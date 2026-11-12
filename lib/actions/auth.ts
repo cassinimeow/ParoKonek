@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +17,27 @@ export interface AuthActionResult {
   redirectTo?: string;
   requiresEmailVerification?: boolean;
   email?: string;
+}
+
+/**
+ * Expands the user's 4-digit MPIN + normalized email into a deterministic
+ * 24-character credential so Supabase Auth's 6+ character password rule is
+ * satisfied transparently while the user only enters a 4-digit MPIN.
+ */
+function deriveSupabasePasswordFromMpin(email: string, mpin: string): string {
+  const normalizedEmail = email.trim().toLowerCase();
+  const digest = createHash("sha256")
+    .update(`parokonek-mpin-v1:${normalizedEmail}:${mpin.trim()}`)
+    .digest("hex")
+    .slice(0, 16);
+  return `PK#${mpin.trim()}!${digest}`;
+}
+
+interface LockoutCheckResponse {
+  locked?: boolean;
+  remaining_minutes?: number;
+  failed_count?: number;
+  attempts_left?: number;
 }
 
 export async function loginAction(
@@ -45,9 +67,33 @@ export async function loginAction(
     };
   }
 
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  // 1. Check 5-attempt / 15-minute brute-force lockout in the database
+  const { data: lockoutRaw } = await supabase.rpc("check_login_lockout", {
+    p_email: normalizedEmail,
+  });
+
+  const lockout = (lockoutRaw ?? {}) as LockoutCheckResponse;
+  if (lockout.locked) {
+    const mins = lockout.remaining_minutes ?? 15;
+    return {
+      success: false,
+      message: `Too many failed MPIN attempts. For your security, login for this account is locked for ${mins} more ${
+        mins === 1 ? "minute" : "minutes"
+      }.`,
+    };
+  }
+
+  // 2. Attempt sign-in with derived MPIN credential
+  const derivedPassword = deriveSupabasePasswordFromMpin(
+    normalizedEmail,
+    parsed.data.mpin
+  );
+
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
+    email: normalizedEmail,
+    password: derivedPassword,
     options: parsed.data.captchaToken
       ? { captchaToken: parsed.data.captchaToken }
       : undefined,
@@ -61,19 +107,41 @@ export async function loginAction(
       return {
         success: false,
         requiresEmailVerification: true,
-        email: parsed.data.email,
+        email: normalizedEmail,
         message:
           "Please verify your email address first. Check your inbox for the verification link from ParoKonek.",
       };
     }
 
+    // Record failed MPIN attempt
+    const { data: attemptRaw } = await supabase.rpc("record_login_attempt", {
+      p_email: normalizedEmail,
+      p_success: false,
+    });
+    const attempt = (attemptRaw ?? {}) as LockoutCheckResponse;
+
+    if (attempt.locked) {
+      return {
+        success: false,
+        message:
+          "You have reached 5 failed MPIN attempts. Your account is temporarily locked for 15 minutes.",
+      };
+    }
+
+    const attemptsLeft = attempt.attempts_left ?? 4;
     return {
       success: false,
-      message:
-        error?.message ||
-        "Invalid email or password. Please check your credentials and try again.",
+      message: `Invalid email or 4-digit MPIN. (${attemptsLeft} ${
+        attemptsLeft === 1 ? "attempt" : "attempts"
+      } remaining before a 15-minute security cooldown.)`,
     };
   }
+
+  // Reset failed attempt counter on successful login
+  await supabase.rpc("record_login_attempt", {
+    p_email: normalizedEmail,
+    p_success: true,
+  });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -125,9 +193,15 @@ export async function signUpAction(
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
     "http://localhost:3000";
 
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const derivedPassword = deriveSupabasePasswordFromMpin(
+    normalizedEmail,
+    parsed.data.mpin
+  );
+
   const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
+    email: normalizedEmail,
+    password: derivedPassword,
     options: {
       emailRedirectTo: `${siteUrl}/auth/callback`,
       data: {
@@ -147,13 +221,15 @@ export async function signUpAction(
     };
   }
 
-  // Supabase obfuscates duplicate signups when email confirmation is enabled
-  // by returning a user with an empty identities array.
-  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+  if (
+    data.user &&
+    Array.isArray(data.user.identities) &&
+    data.user.identities.length === 0
+  ) {
     return {
       success: false,
       message:
-        "An account with this email address already exists. Please log in instead.",
+        "An account with this email address already exists. Please log in with your 4-digit MPIN instead.",
     };
   }
 
@@ -170,16 +246,16 @@ export async function signUpAction(
   return {
     success: true,
     requiresEmailVerification: true,
-    email: parsed.data.email,
+    email: normalizedEmail,
     message:
-      "Registration submitted! We sent a verification link to your email address. Please verify your email before submitting a service request.",
+      "Registration submitted! We sent a verification link to your email address. Please verify your email before logging in with your 4-digit MPIN.",
   };
 }
 
 export async function resendVerificationEmailAction(
   email: string
 ): Promise<AuthActionResult> {
-  const trimmed = email.trim();
+  const trimmed = email.trim().toLowerCase();
   if (!trimmed) {
     return {
       success: false,
@@ -228,4 +304,3 @@ export async function signOutAction(): Promise<void> {
   revalidatePath("/", "layout");
   redirect("/");
 }
-

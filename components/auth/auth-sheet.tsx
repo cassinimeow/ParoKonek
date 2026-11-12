@@ -9,7 +9,7 @@ import {
   X,
   Church,
   Mail,
-  Lock,
+  KeyRound,
   User,
   Phone,
   Eye,
@@ -55,8 +55,8 @@ export function AuthSheet({
   const router = useRouter();
   const siteKey = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY?.trim() || "";
 
-  const [showLoginPassword, setShowLoginPassword] = React.useState(false);
-  const [showSignUpPassword, setShowSignUpPassword] = React.useState(false);
+  const [showLoginMpin, setShowLoginMpin] = React.useState(false);
+  const [showSignUpMpin, setShowSignUpMpin] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(
     initialBanner ?? null
   );
@@ -74,7 +74,7 @@ export function AuthSheet({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: "",
-      password: "",
+      mpin: "",
       captchaToken: undefined,
     },
   });
@@ -85,8 +85,8 @@ export function AuthSheet({
       fullName: "",
       contactNumber: "",
       email: "",
-      password: "",
-      confirmPassword: "",
+      mpin: "",
+      confirmMpin: "",
       acceptedPrivacyNotice: false,
       captchaToken: undefined,
     },
@@ -120,6 +120,16 @@ export function AuthSheet({
     setResendMessage(null);
     setVerificationEmail(null);
     onTabChange(tab);
+  };
+
+  const sanitizeDigitsOnly = (
+    event: React.FormEvent<HTMLInputElement>
+  ): void => {
+    const input = event.currentTarget;
+    const cleaned = input.value.replace(/\D/g, "").slice(0, 4);
+    if (input.value !== cleaned) {
+      input.value = cleaned;
+    }
   };
 
   const handleLoginSubmit = async (values: LoginInput) => {
@@ -281,7 +291,8 @@ export function AuthSheet({
                       {verificationEmail}
                     </strong>
                     . Please click the link in your email to activate your
-                    ParoKonek account before submitting service requests.
+                    ParoKonek account, then log in using your{" "}
+                    <strong>4-digit MPIN</strong>.
                   </p>
                 </div>
               </div>
@@ -347,8 +358,8 @@ export function AuthSheet({
                       Magandang araw! Welcome back
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Sign in with your verified email address to request
-                      services or view your QR ticket.
+                      Sign in with your verified email address and your{" "}
+                      <strong>4-digit MPIN</strong>.
                     </p>
                   </div>
 
@@ -381,45 +392,49 @@ export function AuthSheet({
                     )}
                   </div>
 
-                  {/* Password */}
+                  {/* 4-Digit MPIN */}
                   <div className="space-y-1.5">
                     <label
-                      htmlFor="login-password"
+                      htmlFor="login-mpin"
                       className="block text-xs font-semibold text-foreground"
                     >
-                      Password
+                      4-Digit MPIN
                     </label>
                     <div className="relative">
-                      <Lock
+                      <KeyRound
                         className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
                         aria-hidden="true"
                       />
                       <input
-                        id="login-password"
-                        type={showLoginPassword ? "text" : "password"}
+                        id="login-mpin"
+                        type={showLoginMpin ? "text" : "password"}
+                        inputMode="numeric"
+                        maxLength={4}
+                        pattern="[0-9]{4}"
                         autoComplete="current-password"
-                        placeholder="Enter your password"
-                        {...loginForm.register("password")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        placeholder="••••"
+                        onInput={sanitizeDigitsOnly}
+                        {...loginForm.register("mpin")}
+                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-10 font-mono text-base tracking-[0.4em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       />
                       <button
                         type="button"
-                        onClick={() => setShowLoginPassword((prev) => !prev)}
+                        onClick={() => setShowLoginMpin((prev) => !prev)}
                         aria-label={
-                          showLoginPassword ? "Hide password" : "Show password"
+                          showLoginMpin ? "Hide 4-digit MPIN" : "Show 4-digit MPIN"
                         }
                         className="absolute right-2.5 top-2 rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        {showLoginPassword ? (
+                        {showLoginMpin ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
                         ) : (
                           <Eye className="h-4 w-4" aria-hidden="true" />
                         )}
                       </button>
                     </div>
-                    {loginForm.formState.errors.password && (
+                    {loginForm.formState.errors.mpin && (
                       <p className="text-xs text-destructive">
-                        {loginForm.formState.errors.password.message}
+                        {loginForm.formState.errors.mpin.message}
                       </p>
                     )}
                   </div>
@@ -446,12 +461,12 @@ export function AuthSheet({
                           aria-hidden="true"
                         />
                         <span>
-                          hCaptcha slot ready (set{" "}
+                          Protected by 5-attempt MPIN lockout &amp; hCaptcha
+                          (set{" "}
                           <code className="font-mono">
                             NEXT_PUBLIC_HCAPTCHA_SITE_KEY
                           </code>{" "}
-                          in <code className="font-mono">.env.local</code> to
-                          enable live widget).
+                          for live challenge).
                         </span>
                       </div>
                     )}
@@ -471,7 +486,7 @@ export function AuthSheet({
                     <span>
                       {loginForm.formState.isSubmitting
                         ? "Signing in..."
-                        : "Log In"}
+                        : "Log In with MPIN"}
                     </span>
                   </button>
                 </form>
@@ -487,8 +502,8 @@ export function AuthSheet({
                       Create a Parishioner Account
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      One account per email address. You will receive a
-                      verification email before submitting requests.
+                      Register with your email address and set an easy-to-remember{" "}
+                      <strong>4-digit MPIN</strong>.
                     </p>
                   </div>
 
@@ -579,76 +594,87 @@ export function AuthSheet({
                     )}
                   </div>
 
-                  {/* Password */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="signup-password"
-                      className="block text-xs font-semibold text-foreground"
-                    >
-                      Password
-                    </label>
-                    <div className="relative">
-                      <Lock
-                        className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="signup-password"
-                        type={showSignUpPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="At least 8 characters (letters & numbers)"
-                        {...signUpForm.register("password")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignUpPassword((prev) => !prev)}
-                        aria-label={
-                          showSignUpPassword ? "Hide password" : "Show password"
-                        }
-                        className="absolute right-2.5 top-2 rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  {/* 4-Digit MPIN & Confirm MPIN side-by-side */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="signup-mpin"
+                        className="block text-xs font-semibold text-foreground"
                       >
-                        {showSignUpPassword ? (
-                          <EyeOff className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </button>
+                        4-Digit MPIN
+                      </label>
+                      <div className="relative">
+                        <KeyRound
+                          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="signup-mpin"
+                          type={showSignUpMpin ? "text" : "password"}
+                          inputMode="numeric"
+                          maxLength={4}
+                          pattern="[0-9]{4}"
+                          autoComplete="new-password"
+                          placeholder="••••"
+                          onInput={sanitizeDigitsOnly}
+                          {...signUpForm.register("mpin")}
+                          className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-9 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowSignUpMpin((prev) => !prev)}
+                          aria-label={
+                            showSignUpMpin
+                              ? "Hide 4-digit MPIN"
+                              : "Show 4-digit MPIN"
+                          }
+                          className="absolute right-2 top-2 rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          {showSignUpMpin ? (
+                            <EyeOff className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      {signUpForm.formState.errors.mpin && (
+                        <p className="text-xs text-destructive">
+                          {signUpForm.formState.errors.mpin.message}
+                        </p>
+                      )}
                     </div>
-                    {signUpForm.formState.errors.password && (
-                      <p className="text-xs text-destructive">
-                        {signUpForm.formState.errors.password.message}
-                      </p>
-                    )}
-                  </div>
 
-                  {/* Confirm Password */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="signup-confirm-password"
-                      className="block text-xs font-semibold text-foreground"
-                    >
-                      Confirm Password
-                    </label>
-                    <div className="relative">
-                      <Lock
-                        className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="signup-confirm-password"
-                        type={showSignUpPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="Re-enter your password"
-                        {...signUpForm.register("confirmPassword")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      />
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="signup-confirm-mpin"
+                        className="block text-xs font-semibold text-foreground"
+                      >
+                        Confirm 4-Digit MPIN
+                      </label>
+                      <div className="relative">
+                        <KeyRound
+                          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="signup-confirm-mpin"
+                          type={showSignUpMpin ? "text" : "password"}
+                          inputMode="numeric"
+                          maxLength={4}
+                          pattern="[0-9]{4}"
+                          autoComplete="new-password"
+                          placeholder="••••"
+                          onInput={sanitizeDigitsOnly}
+                          {...signUpForm.register("confirmMpin")}
+                          className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        />
+                      </div>
+                      {signUpForm.formState.errors.confirmMpin && (
+                        <p className="text-xs text-destructive">
+                          {signUpForm.formState.errors.confirmMpin.message}
+                        </p>
+                      )}
                     </div>
-                    {signUpForm.formState.errors.confirmPassword && (
-                      <p className="text-xs text-destructive">
-                        {signUpForm.formState.errors.confirmPassword.message}
-                      </p>
-                    )}
                   </div>
 
                   {/* RA 10173 Data Privacy Notice */}
@@ -732,12 +758,12 @@ export function AuthSheet({
                           aria-hidden="true"
                         />
                         <span>
-                          hCaptcha slot ready (set{" "}
+                          Protected by 5-attempt MPIN lockout &amp; hCaptcha
+                          (set{" "}
                           <code className="font-mono">
                             NEXT_PUBLIC_HCAPTCHA_SITE_KEY
                           </code>{" "}
-                          in <code className="font-mono">.env.local</code> to
-                          enable live widget).
+                          for live challenge).
                         </span>
                       </div>
                     )}
@@ -768,11 +794,10 @@ export function AuthSheet({
 
         {/* Sheet Footer */}
         <div className="border-t border-border bg-muted/40 px-6 py-3.5 text-center text-xs text-muted-foreground">
-          Protected by Row Level Security &amp; RA 10173 Privacy Controls ·{" "}
+          Protected by Row Level Security, MPIN Lockout &amp; RA 10173 ·{" "}
           {PARISH_INFO.name}
         </div>
       </div>
     </div>
   );
 }
-

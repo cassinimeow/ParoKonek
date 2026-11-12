@@ -34,8 +34,9 @@ Clicking **Log In**, **Sign Up**, or any service request call-to-action opens th
 
 | File / Module | Purpose |
 | :--- | :--- |
-| `lib/validations/auth.ts` | Shared Zod schemas (`loginSchema`, `signUpSchema`) enforcing Philippine mobile number format, password complexity, password confirmation, and RA 10173 privacy consent. |
-| `lib/actions/auth.ts` | Server Actions (`loginAction`, `signUpAction`, `resendVerificationEmailAction`, `signOutAction`) interacting with Supabase Auth and `public.profiles`. |
+| `supabase/migrations/20261113000004_mpin_login_attempts.sql` | Creates the RLS-protected `login_attempts` table and `check_login_lockout` / `record_login_attempt` RPCs enforcing a 15-minute cooldown after 5 failed 4-digit MPIN attempts. |
+| `lib/validations/auth.ts` | Shared Zod schemas (`loginSchema`, `signUpSchema`) enforcing Philippine mobile number format, 4-digit numeric MPIN (`0000`–`9999`), MPIN confirmation, and RA 10173 privacy consent. |
+| `lib/actions/auth.ts` | Server Actions (`loginAction`, `signUpAction`, `resendVerificationEmailAction`, `signOutAction`) with SHA-256 MPIN credential derivation and 5-attempt lockout checks. |
 | `lib/supabase/auth-user.ts` | Server helper (`getCurrentHeaderUser`) retrieving the authenticated user and their role/name from `public.profiles`. |
 | `lib/supabase/middleware.ts` | Role-aware session middleware protecting `/home`, `/services`, `/ticket`, `/profile`, and `/staff/*` routes. |
 | `components/auth/auth-sheet.tsx` | Client slide-in authentication sheet with Log In, Sign Up, RA 10173 privacy notice, hCaptcha widget, and email verification resend state. |
