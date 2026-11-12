@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Church,
   LogIn,
   UserPlus,
   LayoutDashboard,
@@ -91,9 +91,13 @@ export function PublicHeader({ user }: PublicHeaderProps): React.ReactElement {
               href="/"
               className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-                <Church className="h-5 w-5" aria-hidden="true" />
-              </div>
+              <Image
+                src="/parokonek-logo.jpg"
+                alt="ParoKonek Logo"
+                width={40}
+                height={40}
+                className="h-10 w-10 rounded-lg border border-border bg-white object-cover shadow-xs"
+              />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-bold tracking-tight text-primary">

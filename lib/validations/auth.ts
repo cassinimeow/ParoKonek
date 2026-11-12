@@ -27,8 +27,11 @@ export const signUpSchema = z
     contactNumber: z
       .string()
       .trim()
-      .regex(
-        /^(09\d{9}|\+639\d{9}|09\d{2}-\d{3}-\d{4})$/,
+      .optional()
+      .refine(
+        (val) =>
+          !val ||
+          /^(09\d{9}|\+639\d{9}|09\d{2}-\d{3}-\d{4})$/.test(val),
         "Enter a valid Philippine mobile number (e.g., 09171234567 or 0917-123-4567)."
       ),
     email: z
@@ -58,3 +61,13 @@ export const signUpSchema = z
   });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().email("Please enter a valid email address."),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6,8}$/, "Please enter the 6 to 8-digit OTP code sent to your email."),
+});
+
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;

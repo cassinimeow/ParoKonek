@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import HCaptcha from "@hcaptcha/react-hcaptcha";
 import {
   X,
-  Church,
   Mail,
   KeyRound,
   User,
@@ -29,6 +29,7 @@ import {
 import {
   loginAction,
   signUpAction,
+  verifySignUpOtpAction,
   resendVerificationEmailAction,
 } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
@@ -63,6 +64,9 @@ export function AuthSheet({
   const [verificationEmail, setVerificationEmail] = React.useState<
     string | null
   >(null);
+  const [otpCode, setOtpCode] = React.useState("");
+  const [otpError, setOtpError] = React.useState<string | null>(null);
+  const [isVerifyingOtp, setIsVerifyingOtp] = React.useState(false);
   const [resendMessage, setResendMessage] = React.useState<string | null>(null);
   const [isResending, setIsResending] = React.useState(false);
   const [showPrivacyDetails, setShowPrivacyDetails] = React.useState(false);
@@ -186,10 +190,36 @@ export function AuthSheet({
     if (!verificationEmail) return;
     setIsResending(true);
     setResendMessage(null);
+    setOtpError(null);
 
     const res = await resendVerificationEmailAction(verificationEmail);
     setIsResending(false);
     setResendMessage(res.message);
+  };
+
+  const handleVerifyOtp = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!verificationEmail) return;
+
+    setOtpError(null);
+    setResendMessage(null);
+    setIsVerifyingOtp(true);
+
+    const result = await verifySignUpOtpAction({
+      email: verificationEmail,
+      token: otpCode,
+    });
+
+    setIsVerifyingOtp(false);
+
+    if (!result.success) {
+      setOtpError(result.message);
+      return;
+    }
+
+    onClose();
+    router.push(result.redirectTo ?? "/home?verified=1");
+    router.refresh();
   };
 
   return (
@@ -211,9 +241,13 @@ export function AuthSheet({
         {/* Sheet Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Church className="h-4 w-4" aria-hidden="true" />
-            </div>
+            <Image
+              src="/parokonek-logo.jpg"
+              alt="ParoKonek Logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-lg border border-border bg-white object-cover"
+            />
             <div>
               <h2
                 id="auth-sheet-title"
@@ -273,9 +307,12 @@ export function AuthSheet({
             </button>
           </div>
 
-          {/* Email Verification Pending View */}
+          {/* Email OTP Verification View */}
           {verificationEmail ? (
-            <div className="space-y-4 rounded-xl border border-border bg-muted/50 p-5">
+            <form
+              onSubmit={handleVerifyOtp}
+              className="space-y-4 rounded-xl border border-border bg-muted/50 p-5"
+            >
               <div className="flex items-start gap-3">
                 <CheckCircle2
                   className="mt-0.5 h-5 w-5 shrink-0 text-success"
@@ -283,19 +320,30 @@ export function AuthSheet({
                 />
                 <div className="space-y-1.5">
                   <h3 className="text-base font-bold text-foreground">
-                    Verify Your Email Address
+                    Enter Verification Code
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    We sent a verification link to{" "}
+                    We sent a verification code to{" "}
                     <strong className="text-foreground">
                       {verificationEmail}
                     </strong>
-                    . Please click the link in your email to activate your
-                    ParoKonek account, then log in using your{" "}
-                    <strong>4-digit MPIN</strong>.
+                    . Enter it below to verify your account and sign in.
                   </p>
                 </div>
               </div>
+
+              {otpError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-foreground"
+                >
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+                    aria-hidden="true"
+                  />
+                  <span>{otpError}</span>
+                </div>
+              )}
 
               {resendMessage && (
                 <div className="rounded-lg border border-border bg-card p-3 text-xs text-foreground">
@@ -303,7 +351,46 @@ export function AuthSheet({
                 </div>
               )}
 
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="verify-otp-input"
+                  className="block text-xs font-semibold text-foreground"
+                >
+                  Verification Code (6–8 digits)
+                </label>
+                <input
+                  id="verify-otp-input"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={8}
+                  pattern="[0-9]{6,8}"
+                  autoComplete="one-time-code"
+                  placeholder="Enter OTP code"
+                  value={otpCode}
+                  onChange={(e) =>
+                    setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))
+                  }
+                  className="w-full rounded-lg border border-input bg-background py-2.5 px-4 text-center font-mono text-xl tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={isVerifyingOtp || otpCode.length < 6}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                >
+                  {isVerifyingOtp && (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
+                    {isVerifyingOtp ? "Verifying..." : "Verify & Continue"}
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   disabled={isResending}
@@ -318,18 +405,18 @@ export function AuthSheet({
                   ) : (
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   )}
-                  <span>Resend Verification Email</span>
+                  <span>Resend OTP Code</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => switchTab("login")}
-                  className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Back to Log In
                 </button>
               </div>
-            </div>
+            </form>
           ) : (
             <>
               {/* Server error alert */}
@@ -542,7 +629,10 @@ export function AuthSheet({
                       htmlFor="signup-contact"
                       className="block text-xs font-semibold text-foreground"
                     >
-                      Mobile Number
+                      Mobile Number{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (Optional)
+                      </span>
                     </label>
                     <div className="relative">
                       <Phone
