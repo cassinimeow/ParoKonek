@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+export const mpinRegex = /^\d{4}$/;
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Please enter your email address.")
+    .email("Please enter a valid email address."),
+  mpin: z
+    .string()
+    .trim()
+    .regex(mpinRegex, "Please enter your 4-digit MPIN (numbers 0–9 only)."),
+  captchaToken: z.string().optional(),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const signUpSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Please enter your full name (at least 2 characters).")
+      .max(100, "Full name must not exceed 100 characters."),
+    contactNumber: z
+      .string()
+      .trim()
+      .regex(
+        /^(09\d{9}|\+639\d{9}|09\d{2}-\d{3}-\d{4})$/,
+        "Enter a valid Philippine mobile number (e.g., 09171234567 or 0917-123-4567)."
+      ),
+    email: z
+      .string()
+      .trim()
+      .min(1, "Please enter your email address.")
+      .email("Please enter a valid email address."),
+    mpin: z
+      .string()
+      .trim()
+      .regex(mpinRegex, "Your MPIN must be exactly 4 digits (0–9)."),
+    confirmMpin: z
+      .string()
+      .trim()
+      .min(1, "Please confirm your 4-digit MPIN."),
+    acceptedPrivacyNotice: z
+      .boolean()
+      .refine((val) => val === true, {
+        message:
+          "You must read and agree to the Data Privacy Notice (RA 10173) to create an account.",
+      }),
+    captchaToken: z.string().optional(),
+  })
+  .refine((data) => data.mpin === data.confirmMpin, {
+    path: ["confirmMpin"],
+    message: "4-digit MPINs do not match.",
+  });
+
+export type SignUpInput = z.infer<typeof signUpSchema>;

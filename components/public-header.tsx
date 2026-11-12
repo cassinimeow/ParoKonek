@@ -1,0 +1,196 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Church,
+  LogIn,
+  UserPlus,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+} from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { AuthSheet, type AuthTab } from "@/components/auth/auth-sheet";
+import { signOutAction } from "@/lib/actions/auth";
+import { PARISH_INFO } from "@/lib/constants/parish";
+import type { UserRole } from "@/types/database";
+
+export interface PublicHeaderUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+}
+
+interface PublicHeaderProps {
+  user: PublicHeaderUser | null;
+}
+
+export function PublicHeader({ user }: PublicHeaderProps): React.ReactElement {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const authParam = searchParams.get("auth");
+  const nextParam = searchParams.get("next");
+  const errorParam = searchParams.get("error");
+
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<AuthTab>("login");
+
+  React.useEffect(() => {
+    if (!user && (authParam === "login" || authParam === "signup")) {
+      setActiveTab(authParam);
+      setSheetOpen(true);
+    }
+  }, [authParam, user]);
+
+  React.useEffect(() => {
+    const handleOpenAuthEvent = (event: Event) => {
+      const customEvent = event as CustomEvent<{ tab?: AuthTab }>;
+      setActiveTab(customEvent.detail?.tab ?? "login");
+      setSheetOpen(true);
+    };
+
+    window.addEventListener("parokonek:open-auth", handleOpenAuthEvent);
+    return () =>
+      window.removeEventListener("parokonek:open-auth", handleOpenAuthEvent);
+  }, []);
+
+  const openAuthSheet = (tab: AuthTab) => {
+    setActiveTab(tab);
+    setSheetOpen(true);
+  };
+
+  const closeAuthSheet = () => {
+    setSheetOpen(false);
+    if (authParam || errorParam) {
+      router.replace(pathname, { scroll: false });
+    }
+  };
+
+  const initialBanner =
+    errorParam === "verification_failed"
+      ? "Email verification link expired or was already used. Please log in or request a new verification link."
+      : nextParam
+      ? "Please sign in to access your parishioner portal."
+      : null;
+
+  const dashboardHref =
+    user?.role === "staff" || user?.role === "admin" ? "/staff" : "/home";
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          {/* Left: Brand identity & public links */}
+          <div className="flex items-center gap-6">
+            <Link
+              href="/"
+              className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                <Church className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-bold tracking-tight text-primary">
+                    {PARISH_INFO.systemName}
+                  </span>
+                  <span className="hidden rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground sm:inline-block">
+                    Official Portal
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {PARISH_INFO.name}
+                </p>
+              </div>
+            </Link>
+
+            <nav aria-label="Public navigation" className="hidden md:flex items-center gap-1">
+              <Link
+                href="/"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  pathname === "/"
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                Home
+              </Link>
+              <Link
+                href="/announcements"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  pathname.startsWith("/announcements")
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Announcements</span>
+              </Link>
+            </nav>
+          </div>
+
+          {/* Right: Theme toggle & Auth actions */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <ThemeToggle />
+
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  href={dashboardHref}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">My Portal</span>
+                </Link>
+                <form action={signOutAction}>
+                  <button
+                    type="submit"
+                    aria-label="Sign out"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Sign Out</span>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openAuthSheet("login")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-card-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <LogIn className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>Log In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthSheet("signup")}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  <span>Sign Up</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <AuthSheet
+        open={sheetOpen}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onClose={closeAuthSheet}
+        nextPath={nextParam}
+        initialBanner={initialBanner}
+      />
+    </>
+  );
+}
+

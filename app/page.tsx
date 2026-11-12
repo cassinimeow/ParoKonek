@@ -1,184 +1,227 @@
+import { Suspense } from "react";
+import Link from "next/link";
 import {
-  Church,
   Clock,
   CalendarDays,
   Phone,
   Mail,
   ShieldCheck,
-  Database,
-  CheckCircle2,
-  AlertCircle,
   FileCheck2,
   QrCode,
   Megaphone,
+  ArrowRight,
+  CheckCircle2,
+  Upload,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicHeader } from "@/components/public-header";
+import { OpenAuthButton } from "@/components/auth/open-auth-button";
 import {
   PARISH_INFO,
   DEFAULT_MASS_SCHEDULE_GROUPS,
   SERVICES_OVERVIEW,
 } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 
-interface LiveFoundationSummary {
-  connected: boolean;
-  errorMessage: string | null;
-  massSlotsCount: number;
-  officeDaysCount: number;
-  announcements: {
-    id: string;
-    title: string;
-    body: string;
-    published_at: string | null;
-  }[];
+interface PublishedAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  published_at: string | null;
+  created_at: string;
 }
 
-async function fetchFoundationSummary(): Promise<LiveFoundationSummary> {
+async function fetchLatestAnnouncements(): Promise<{
+  announcements: PublishedAnnouncement[];
+  errorMessage: string | null;
+}> {
   const supabase = await createClient();
   if (!supabase) {
     return {
-      connected: false,
-      errorMessage:
-        "Supabase credentials are not configured in .env.local yet.",
-      massSlotsCount: 0,
-      officeDaysCount: 0,
       announcements: [],
+      errorMessage: null,
     };
   }
 
-  const [massRes, officeRes, annRes] = await Promise.all([
-    supabase
-      .from("mass_schedules")
-      .select("id", { count: "exact", head: true })
-      .eq("is_active", true),
-    supabase
-      .from("office_hours")
-      .select("day_of_week", { count: "exact", head: true })
-      .eq("is_open", true),
-    supabase
-      .from("announcements")
-      .select("id, title, body, published_at")
-      .eq("is_published", true)
-      .order("published_at", { ascending: false })
-      .limit(3),
-  ]);
-
-  const firstError =
-    massRes.error?.message ??
-    officeRes.error?.message ??
-    annRes.error?.message ??
-    null;
+  const { data, error } = await supabase
+    .from("announcements")
+    .select("id, title, body, published_at, created_at")
+    .eq("is_published", true)
+    .is("archived_at", null)
+    .order("published_at", { ascending: false })
+    .limit(4);
 
   return {
-    connected: firstError === null,
-    errorMessage: firstError,
-    massSlotsCount: massRes.count ?? 0,
-    officeDaysCount: officeRes.count ?? 0,
-    announcements: annRes.data ?? [],
+    announcements: data ?? [],
+    errorMessage: error?.message ?? null,
   };
 }
 
-export default async function HomePage(): Promise<React.ReactElement> {
-  const summary = await fetchFoundationSummary();
+function formatAnnouncementDate(iso: string | null, fallback: string): string {
+  const raw = iso ?? fallback;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-PH", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+export default async function LandingPage(): Promise<React.ReactElement> {
+  const [user, { announcements, errorMessage }] = await Promise.all([
+    getCurrentHeaderUser(),
+    fetchLatestAnnouncements(),
+  ]);
+
+  const portalHref =
+    user?.role === "staff" || user?.role === "admin" ? "/staff" : "/home";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-              <Church className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold tracking-tight text-primary">
-                  {PARISH_INFO.systemName}
-                </span>
-                <span className="rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground">
-                  Phase 1 · Foundation
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {PARISH_INFO.name}
-              </p>
-            </div>
-          </div>
+      <Suspense
+        fallback={
+          <div className="h-16 border-b border-border bg-card/90" />
+        }
+      >
+        <PublicHeader user={user} />
+      </Suspense>
 
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-8 sm:px-6 sm:py-12">
+        {/* Hero Welcome Section */}
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-10">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="space-y-4 lg:col-span-7">
+              <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                <span>{PARISH_INFO.greeting}</span>
+              </span>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 py-8 sm:px-6 sm:py-12">
-        {/* Hero Welcome Banner */}
-        <section className="rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-2.5 max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-                {PARISH_INFO.greeting}
-              </p>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                {PARISH_INFO.name}
+              <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                Online Parish Service Requests &amp; QR Code Ticket Claiming
               </h1>
+
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {PARISH_INFO.tagline}. Request Baptismal Certificates or submit
-                Mass Intentions online, upload requirements ahead of your visit,
-                and claim at the parish office using a single-use QR ticket.
+                Welcome to <strong>{PARISH_INFO.systemName}</strong>, the
+                official online service portal of{" "}
+                <strong>{PARISH_INFO.name}</strong>. Request a{" "}
+                <strong>Baptismal Certificate</strong> or submit a{" "}
+                <strong>Mass Intention</strong> online, upload your requirements
+                before visiting, and claim at the parish office using a
+                single-use QR ticket.
               </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {user ? (
+                  <Link
+                    href={portalHref}
+                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span>Go to My Portal</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <>
+                    <OpenAuthButton
+                      tab="signup"
+                      className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span>Create Account to Request</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </OpenAuthButton>
+                    <OpenAuthButton
+                      tab="login"
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span>Log In</span>
+                    </OpenAuthButton>
+                  </>
+                )}
+
+                <Link
+                  href="/announcements"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <Megaphone className="h-4 w-4" aria-hidden="true" />
+                  <span>Read Parish Announcements</span>
+                </Link>
+              </div>
             </div>
 
-            {/* Supabase Live Database Status Badge */}
-            <div className="shrink-0 rounded-lg border border-border bg-muted/60 p-4 md:w-80">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <Database className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>Supabase Live Status</span>
-              </div>
-              {summary.connected ? (
-                <div className="mt-2 space-y-1.5">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-success">
-                    <CheckCircle2
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>Connected &amp; RLS Active</span>
+            {/* 3-Step Claiming Process Summary */}
+            <div className="rounded-xl border border-border bg-muted/50 p-5 space-y-4 lg:col-span-5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-primary">
+                How ParoKonek Works (One Office Visit)
+              </h2>
+
+              <ol className="space-y-3.5 text-sm">
+                <li className="flex items-start gap-3">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
+                    1
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Live database synced: {summary.massSlotsCount} weekly mass
-                    slots, {summary.officeDaysCount} open office days, and{" "}
-                    {summary.announcements.length} published announcements.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
-                  <AlertCircle
-                    className="mt-0.5 h-4 w-4 shrink-0 text-warning"
-                    aria-hidden="true"
-                  />
-                  <span>{summary.errorMessage}</span>
-                </div>
-              )}
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Submit Form &amp; Upload Documents Online
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Fill out your Baptismal Certificate or Mass Intention
+                      request and attach your valid ID ahead of time.
+                    </p>
+                  </div>
+                </li>
+
+                <li className="flex items-start gap-3">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold text-xs font-bold text-gold-foreground">
+                    2
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Staff Reviews &amp; Issues Your QR Ticket
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Parish staff verify your documents online and assign your
+                      scheduled claim date and single-use QR ticket.
+                    </p>
+                  </div>
+                </li>
+
+                <li className="flex items-start gap-3">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success text-xs font-bold text-success-foreground">
+                    3
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Present QR Ticket &amp; Claim at the Office
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Visit the parish office on your scheduled date, present
+                      your QR ticket and ID, and settle fees at the counter.
+                    </p>
+                  </div>
+                </li>
+              </ol>
             </div>
           </div>
         </section>
 
         {/* Parish Services Overview */}
         <section aria-labelledby="services-heading" className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
                 id="services-heading"
-                className="text-lg font-bold tracking-tight sm:text-xl"
+                className="text-xl font-bold tracking-tight sm:text-2xl"
               >
-                Available Parish Services (v1 Scope)
+                Available Parish Services
               </h2>
               <p className="text-sm text-muted-foreground">
-                Online submission &amp; document verification with on-site QR
-                ticket claiming
+                Review the requirements below before submitting your online
+                request
               </p>
             </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Upload className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Accepted uploads: JPG, PNG, PDF (max 5 MB)
+            </span>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -188,23 +231,26 @@ export default async function HomePage(): Promise<React.ReactElement> {
                 className="flex flex-col justify-between rounded-xl border border-border bg-card p-6 shadow-xs"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
                       {service.serviceType === "baptismal_cert" ? (
-                        <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <FileCheck2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                       {service.serviceType === "baptismal_cert"
-                        ? "Certificate Service"
-                        : "Liturgical Intention"}
+                        ? "Certificate Request"
+                        : "Mass Intention"}
                     </span>
                     <span className="text-xs font-medium text-muted-foreground">
                       {service.turnaround}
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-semibold text-card-foreground">
+                  <h3 className="text-lg font-bold text-card-foreground">
                     {service.title}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
@@ -213,13 +259,13 @@ export default async function HomePage(): Promise<React.ReactElement> {
 
                   <div className="pt-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Requirements
+                      Requirements to Prepare
                     </p>
                     <ul className="mt-2 space-y-1.5 text-sm text-card-foreground">
                       {service.requirements.map((req) => (
                         <li key={req} className="flex items-start gap-2">
-                          <span
-                            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
                             aria-hidden="true"
                           />
                           <span>{req}</span>
@@ -228,9 +274,103 @@ export default async function HomePage(): Promise<React.ReactElement> {
                     </ul>
                   </div>
                 </div>
+
+                <div className="mt-6 border-t border-border pt-4">
+                  {user ? (
+                    <Link
+                      href={portalHref}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span>Proceed to Request Form</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <OpenAuthButton
+                      tab="login"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span>Sign in to request {service.title}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </OpenAuthButton>
+                  )}
+                </div>
               </article>
             ))}
           </div>
+        </section>
+
+        {/* Latest Public Parish Announcements */}
+        <section aria-labelledby="announcements-heading" className="space-y-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Megaphone
+                className="h-5 w-5 text-primary"
+                aria-hidden="true"
+              />
+              <div>
+                <h2
+                  id="announcements-heading"
+                  className="text-xl font-bold tracking-tight sm:text-2xl"
+                >
+                  Latest Parish Announcements
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Public updates from {PARISH_INFO.name} — no account needed to
+                  read
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/announcements"
+              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto"
+            >
+              <span>View All Announcements</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {errorMessage ? (
+            <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-5 text-sm text-foreground">
+              Unable to load parish announcements right now ({errorMessage}).
+            </div>
+          ) : announcements.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {announcements.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                        Parish Notice
+                      </span>
+                      <time
+                        dateTime={item.published_at ?? item.created_at}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {formatAnnouncementDate(
+                          item.published_at,
+                          item.created_at
+                        )}
+                      </time>
+                    </div>
+                    <h3 className="text-base font-bold text-card-foreground">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+              No parish announcements have been published yet.
+            </div>
+          )}
         </section>
 
         {/* Mass Schedules & Office Hours */}
@@ -238,7 +378,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
           aria-labelledby="schedules-heading"
           className="grid gap-6 lg:grid-cols-3"
         >
-          {/* Mass Schedules (2 columns on desktop) */}
+          {/* Mass Schedules */}
           <div className="space-y-4 lg:col-span-2">
             <div className="flex items-center gap-2">
               <CalendarDays
@@ -247,7 +387,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
               />
               <h2
                 id="schedules-heading"
-                className="text-lg font-bold tracking-tight sm:text-xl"
+                className="text-xl font-bold tracking-tight"
               >
                 Official Mass Schedules
               </h2>
@@ -290,7 +430,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
-              <h2 className="text-lg font-bold tracking-tight sm:text-xl">
+              <h2 className="text-xl font-bold tracking-tight">
                 Parish Office &amp; Contact
               </h2>
             </div>
@@ -349,93 +489,6 @@ export default async function HomePage(): Promise<React.ReactElement> {
             </div>
           </div>
         </section>
-
-        {/* Live Announcements from Supabase */}
-        <section aria-labelledby="announcements-heading" className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h2
-              id="announcements-heading"
-              className="text-lg font-bold tracking-tight sm:text-xl"
-            >
-              Parish Announcements (Live from Supabase)
-            </h2>
-          </div>
-
-          {summary.announcements.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              {summary.announcements.map((item) => (
-                <article
-                  key={item.id}
-                  className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-2"
-                >
-                  <h3 className="font-semibold text-card-foreground">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {item.body}
-                  </p>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-              No published announcements yet.
-            </div>
-          )}
-        </section>
-
-        {/* Design Tokens & Foundation Verification */}
-        <section
-          aria-labelledby="tokens-heading"
-          className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4"
-        >
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2
-                id="tokens-heading"
-                className="text-base font-bold tracking-tight"
-              >
-                Maroon &amp; Gold Semantic Design Tokens (WCAG AA Verified)
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Toggle Light / Dark mode in the header to inspect contrast across
-                all surface and status tokens
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
-              RA 10173 &amp; RLS Active
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-            <div className="rounded-lg bg-primary p-3 text-xs font-semibold text-primary-foreground">
-              Primary (Maroon)
-            </div>
-            <div className="rounded-lg bg-gold p-3 text-xs font-semibold text-gold-foreground">
-              Gold Accent
-            </div>
-            <div className="rounded-lg bg-secondary p-3 text-xs font-semibold text-secondary-foreground">
-              Secondary
-            </div>
-            <div className="rounded-lg bg-accent p-3 text-xs font-semibold text-accent-foreground">
-              Accent Surface
-            </div>
-            <div className="rounded-lg bg-success p-3 text-xs font-semibold text-success-foreground">
-              Success
-            </div>
-            <div className="rounded-lg bg-warning p-3 text-xs font-semibold text-warning-foreground">
-              Warning
-            </div>
-            <div className="rounded-lg bg-info p-3 text-xs font-semibold text-info-foreground">
-              Info
-            </div>
-            <div className="rounded-lg bg-destructive p-3 text-xs font-semibold text-destructive-foreground">
-              Destructive
-            </div>
-          </div>
-        </section>
       </main>
 
       {/* Footer */}
@@ -444,8 +497,11 @@ export default async function HomePage(): Promise<React.ReactElement> {
           <p>
             <strong>{PARISH_INFO.systemName}</strong> — {PARISH_INFO.name}
           </p>
-          <p>
-            Capstone Project · Polytechnic University of the Philippines – Manila
+          <p className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
+            <span>
+              Aligned with RA 10173 (Data Privacy Act of 2012) · PUP Manila
+            </span>
           </p>
         </div>
       </footer>

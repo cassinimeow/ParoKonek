@@ -2,6 +2,15 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 2 — Landing & Authentication] - 2026-11-13 (`phase-2-auth`)
+
+### Added
+- **Public Landing Page (`app/page.tsx`) & Shared Public Header (`components/public-header.tsx`):** Hero welcome section with 3-step claiming guide, available v1 services with requirements, live parish announcements preview, official mass schedules, parish office hours, and persistent Light/Dark mode toggle.
+- **Public Announcements Feed (`app/announcements/page.tsx`, `components/announcements/announcements-feed.tsx`):** Account-free public announcements list with real-time keyword search, skeleton loading state, empty state, and error boundary.
+- **Slide-in Authentication Sheet (`components/auth/auth-sheet.tsx`, `components/auth/open-auth-button.tsx`):** Right-side slide-in drawer over the landing page supporting Log In and Sign Up tabs without losing page context.
+- **Shared Zod Schemas & Server Actions (`lib/validations/auth.ts`, `lib/actions/auth.ts`):** Client and server validation with React Hook Form + Zod for Email + **4-Digit MPIN**, 5-attempt / 15-minute brute-force lockout (`20261113000004_mpin_login_attempts.sql`), RA 10173 Data Privacy Notice consent at sign-up, hCaptcha widget integration (`@hcaptcha/react-hcaptcha`), and resend-verification support.
+- **Email Verification & Role-Aware Routing (`app/auth/callback/route.ts`, `lib/supabase/middleware.ts`, `app/home/page.tsx`, `app/staff/page.tsx`):** PKCE code-exchange callback route and middleware route protection redirecting unauthenticated users to `/?auth=login&next=...` and routing authenticated parishioners to `/home` and staff/admin to `/staff`.
+
 ## [Phase 1 — Foundation] - 2026-11-12 (`phase-1-foundation`)
 
 ### Added
