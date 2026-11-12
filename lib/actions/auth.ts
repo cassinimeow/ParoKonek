@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   loginSchema,
   signUpSchema,
+  verifyOtpSchema,
   type LoginInput,
   type SignUpInput,
+  type VerifyOtpInput,
 } from "@/lib/validations/auth";
 
 export interface AuthActionResult {
@@ -206,7 +208,7 @@ export async function signUpAction(
       emailRedirectTo: `${siteUrl}/auth/callback`,
       data: {
         full_name: parsed.data.fullName,
-        contact_number: parsed.data.contactNumber,
+        contact_number: parsed.data.contactNumber || null,
       },
       ...(parsed.data.captchaToken
         ? { captchaToken: parsed.data.captchaToken }
@@ -248,7 +250,61 @@ export async function signUpAction(
     requiresEmailVerification: true,
     email: normalizedEmail,
     message:
-      "Registration submitted! We sent a verification link to your email address. Please verify your email before logging in with your 4-digit MPIN.",
+      "Registration submitted! We sent a 6-digit OTP code to your email address. Enter it below to verify your account.",
+  };
+}
+
+export async function verifySignUpOtpAction(
+  rawInput: VerifyOtpInput
+): Promise<AuthActionResult> {
+  const parsed = verifyOtpSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid 6-digit OTP code.",
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return {
+      success: false,
+      message: "Database connection is not configured.",
+    };
+  }
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: normalizedEmail,
+    token: parsed.data.token.trim(),
+    type: "signup",
+  });
+
+  if (error || !data.user) {
+    return {
+      success: false,
+      message:
+        error?.message ||
+        "Invalid or expired 6-digit OTP code. Please try again or resend a new code.",
+    };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", data.user.id)
+    .single();
+
+  const destination =
+    profile?.role === "staff" || profile?.role === "admin" ? "/staff" : "/home";
+
+  revalidatePath("/", "layout");
+
+  return {
+    success: true,
+    message: "Email verified! Welcome to ParoKonek.",
+    redirectTo: `${destination}?verified=1`,
   };
 }
 
