@@ -59,3 +59,18 @@ Rules:
 - Database changes go through migration files in `supabase/migrations/`, never manual edits only.
 - Update `README.md` when setup steps change, and add a short entry to `CHANGELOG.md` at the end of each phase.
 
+## 8. Phase Accomplishment Reports
+- When a phase is finished, create an **accomplishment report** before the phase is merged:
+  - Save it in the repo at `docs/accomplishments/<branch-name>.md` (e.g., `docs/accomplishments/phase-1-foundation.md`) and commit it on that phase branch.
+  - Also present it to the user as an artifact.
+- Each report must include:
+  1. **Summary** — what the phase delivered, in plain language.
+  2. **Features / tasks completed** — checked against the plan's scope for that phase.
+  3. **Files and modules added or changed** — with a one-line purpose each.
+  4. **Database changes** — migrations, tables, RLS policies (if any).
+  5. **Testing done** — what was verified and how.
+  6. **Screenshots** — of key screens, when the phase has UI.
+  7. **Issues and deviations** — anything not done, changed from the plan, or deferred, with reasons.
+  8. **Next steps** — what the next phase picks up.
+- Write it so the team can use it directly in capstone documentation and panel defense.
+
