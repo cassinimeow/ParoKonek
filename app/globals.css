@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #fbf8f3;
+  --foreground: #221a17;
+  --card: #ffffff;
+  --card-foreground: #221a17;
+  --popover: #ffffff;
+  --popover-foreground: #221a17;
+  --primary: #7b1e2b;
+  --primary-foreground: #ffffff;
+  --secondary: #f5e9c8;
+  --secondary-foreground: #4a3500;
+  --muted: #f1ece4;
+  --muted-foreground: #685a53;
+  --accent: #f7edd3;
+  --accent-foreground: #5c1520;
+  --gold: #d4a024;
+  --gold-foreground: #2a1e00;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #17703a;
+  --success-foreground: #ffffff;
+  --warning: #9a4a06;
+  --warning-foreground: #ffffff;
+  --info: #1d5fa8;
+  --info-foreground: #ffffff;
+  --border: #e4dacb;
+  --input: #8e7f72;
+  --ring: #7b1e2b;
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #17110f;
+  --foreground: #f4ede4;
+  --card: #211917;
+  --card-foreground: #f4ede4;
+  --popover: #211917;
+  --popover-foreground: #f4ede4;
+  --primary: #e9b8bf;
+  --primary-foreground: #3d0b14;
+  --secondary: #3a2c12;
+  --secondary-foreground: #f3d98b;
+  --muted: #2a211e;
+  --muted-foreground: #b9aba1;
+  --accent: #34261f;
+  --accent-foreground: #f4ede4;
+  --gold: #e3b341;
+  --gold-foreground: #241800;
+  --destructive: #f2867b;
+  --destructive-foreground: #2b0603;
+  --success: #6fcf97;
+  --success-foreground: #062814;
+  --warning: #f5b66b;
+  --warning-foreground: #2e1600;
+  --info: #8dbdf2;
+  --info-foreground: #06203d;
+  --border: #3d302b;
+  --input: #7a6a62;
+  --ring: #e3b341;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  }
+}

@@ -1,0 +1,413 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type UserRole = "parishioner" | "staff" | "admin";
+
+export type ServiceType = "baptismal_cert" | "mass_intention";
+
+export type RequestStatus =
+  | "pending"
+  | "under_review"
+  | "returned"
+  | "approved"
+  | "completed"
+  | "declined"
+  | "expired"
+  | "cancelled";
+
+export type DocumentReviewStatus = "pending" | "accepted" | "rejected";
+
+export type TicketStatus = "active" | "used" | "expired";
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          email: string;
+          full_name: string;
+          contact_number: string | null;
+          role: UserRole;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          email: string;
+          full_name?: string;
+          contact_number?: string | null;
+          role?: UserRole;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          full_name?: string;
+          contact_number?: string | null;
+          role?: UserRole;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      mass_schedules: {
+        Row: {
+          id: string;
+          day_of_week: number;
+          mass_time: string;
+          label: string;
+          language: string;
+          intention_capacity: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          day_of_week: number;
+          mass_time: string;
+          label: string;
+          language?: string;
+          intention_capacity?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          day_of_week?: number;
+          mass_time?: string;
+          label?: string;
+          language?: string;
+          intention_capacity?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      office_hours: {
+        Row: {
+          day_of_week: number;
+          day_name: string;
+          is_open: boolean;
+          open_time: string;
+          close_time: string;
+          break_start: string | null;
+          break_end: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          day_of_week: number;
+          day_name: string;
+          is_open?: boolean;
+          open_time?: string;
+          close_time?: string;
+          break_start?: string | null;
+          break_end?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          day_of_week?: number;
+          day_name?: string;
+          is_open?: boolean;
+          open_time?: string;
+          close_time?: string;
+          break_start?: string | null;
+          break_end?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      closed_dates: {
+        Row: {
+          id: string;
+          closed_date: string;
+          reason: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          closed_date: string;
+          reason: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          closed_date?: string;
+          reason?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      service_settings: {
+        Row: {
+          service_type: ServiceType;
+          display_name: string;
+          min_lead_days: number;
+          processing_working_days: number;
+          ticket_validity_working_days: number;
+          default_capacity: number;
+          is_accepting_requests: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          service_type: ServiceType;
+          display_name: string;
+          min_lead_days?: number;
+          processing_working_days?: number;
+          ticket_validity_working_days?: number;
+          default_capacity?: number;
+          is_accepting_requests?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          service_type?: ServiceType;
+          display_name?: string;
+          min_lead_days?: number;
+          processing_working_days?: number;
+          ticket_validity_working_days?: number;
+          default_capacity?: number;
+          is_accepting_requests?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      service_requests: {
+        Row: {
+          id: string;
+          reference_no: string;
+          user_id: string;
+          service_type: ServiceType;
+          status: RequestStatus;
+          form_payload: Json;
+          mass_schedule_id: string | null;
+          mass_date: string | null;
+          staff_remarks: string | null;
+          claim_date: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          archived_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          reference_no?: string;
+          user_id: string;
+          service_type: ServiceType;
+          status?: RequestStatus;
+          form_payload?: Json;
+          mass_schedule_id?: string | null;
+          mass_date?: string | null;
+          staff_remarks?: string | null;
+          claim_date?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          reference_no?: string;
+          user_id?: string;
+          service_type?: ServiceType;
+          status?: RequestStatus;
+          form_payload?: Json;
+          mass_schedule_id?: string | null;
+          mass_date?: string | null;
+          staff_remarks?: string | null;
+          claim_date?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      request_documents: {
+        Row: {
+          id: string;
+          request_id: string;
+          storage_path: string;
+          label: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          review_status: DocumentReviewStatus;
+          remarks: string | null;
+          uploaded_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          storage_path: string;
+          label: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          review_status?: DocumentReviewStatus;
+          remarks?: string | null;
+          uploaded_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          storage_path?: string;
+          label?: string;
+          file_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          review_status?: DocumentReviewStatus;
+          remarks?: string | null;
+          uploaded_at?: string;
+        };
+        Relationships: [];
+      };
+      tickets: {
+        Row: {
+          id: string;
+          request_id: string;
+          ticket_code: string;
+          status: TicketStatus;
+          valid_until: string;
+          amount_received: number | null;
+          scanned_by: string | null;
+          scanned_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          ticket_code: string;
+          status?: TicketStatus;
+          valid_until: string;
+          amount_received?: number | null;
+          scanned_by?: string | null;
+          scanned_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          ticket_code?: string;
+          status?: TicketStatus;
+          valid_until?: string;
+          amount_received?: number | null;
+          scanned_by?: string | null;
+          scanned_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          title: string;
+          body: string;
+          posted_by: string | null;
+          is_published: boolean;
+          published_at: string | null;
+          archived_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          body: string;
+          posted_by?: string | null;
+          is_published?: boolean;
+          published_at?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          body?: string;
+          posted_by?: string | null;
+          is_published?: boolean;
+          published_at?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          entity: string;
+          entity_id: string;
+          old_status: string | null;
+          new_status: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          action: string;
+          entity: string;
+          entity_id: string;
+          old_status?: string | null;
+          new_status?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          actor_id?: string | null;
+          action?: string;
+          entity?: string;
+          entity_id?: string;
+          old_status?: string | null;
+          new_status?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      current_user_role: {
+        Args: Record<PropertyKey, never>;
+        Returns: UserRole;
+      };
+      is_staff_or_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      user_role: UserRole;
+      service_type: ServiceType;
+      request_status: RequestStatus;
+      document_review_status: DocumentReviewStatus;
+      ticket_status: TicketStatus;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+}
+
