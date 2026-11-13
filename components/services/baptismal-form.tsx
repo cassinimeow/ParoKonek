@@ -63,14 +63,20 @@ export function BaptismalForm(): React.ReactElement {
     formData.set("purpose", values.purpose);
     formData.set("document", selectedFile);
 
-    const result = await submitBaptismalRequestAction(formData);
-    if (!result.success) {
-      setServerError(result.message);
-      return;
-    }
+    try {
+      const result = await submitBaptismalRequestAction(formData);
+      if (!result.success) {
+        setServerError(result.message);
+        return;
+      }
 
-    router.push("/ticket?submitted=1");
-    router.refresh();
+      router.push("/ticket?submitted=1");
+      router.refresh();
+    } catch {
+      setServerError(
+        "Upload failed before reaching the server. Please make sure your ID file is 5 MB or smaller and try again."
+      );
+    }
   };
 
   return (
