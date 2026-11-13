@@ -16,3 +16,4 @@ export function deriveSupabasePasswordFromMpin(
     .slice(0, 16);
   return `PK#${mpin.trim()}!${digest}`;
 }
+

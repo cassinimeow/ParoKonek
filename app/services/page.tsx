@@ -1,9 +1,7 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { FileCheck2, QrCode, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
-import { PublicHeader } from "@/components/public-header";
-import { ParishionerNav } from "@/components/parishioner-nav";
+import { PortalShell } from "@/components/portal/portal-shell";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { SERVICES_OVERVIEW } from "@/lib/constants/parish";
@@ -29,14 +27,8 @@ export default async function ServicesPage(): Promise<React.ReactElement> {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Suspense fallback={<div className="h-16 border-b border-border bg-card/90" />}>
-        <PublicHeader user={user} />
-      </Suspense>
-      <ParishionerNav />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="space-y-1">
+    <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-6">
+      <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Parish Services</h1>
           <p className="text-sm text-muted-foreground">
             Choose a service below. You may have at most one active request per service type at a time.
@@ -112,9 +104,8 @@ export default async function ServicesPage(): Promise<React.ReactElement> {
               </article>
             );
           })}
-        </div>
-      </main>
-    </div>
+      </div>
+    </PortalShell>
   );
 }
 

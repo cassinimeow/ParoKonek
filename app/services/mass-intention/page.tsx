@@ -1,9 +1,7 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { PublicHeader } from "@/components/public-header";
-import { ParishionerNav } from "@/components/parishioner-nav";
+import { PortalShell } from "@/components/portal/portal-shell";
 import { MassIntentionForm } from "@/components/services/mass-intention-form";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
@@ -30,30 +28,23 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
   const minDateIso = minDate.toISOString().split("T")[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Suspense fallback={<div className="h-16 border-b border-border bg-card/90" />}>
-        <PublicHeader user={user} />
-      </Suspense>
-      <ParishionerNav />
+    <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 max-w-3xl mx-auto space-y-6">
+      <div className="space-y-2">
+        <Link
+          href="/services"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to Services</span>
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight">Mass Intention</h1>
+        <p className="text-sm text-muted-foreground">
+          Submit intentions at least 2 days before your preferred mass date. Voluntary stipends/donations are settled at the parish office.
+        </p>
+      </div>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="space-y-2">
-          <Link
-            href="/services"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Services</span>
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight">Mass Intention</h1>
-          <p className="text-sm text-muted-foreground">
-            Submit intentions at least 2 days before your preferred mass date. Voluntary stipends/donations are settled at the parish office.
-          </p>
-        </div>
-
-        <MassIntentionForm schedules={schedules ?? []} minDateIso={minDateIso} />
-      </main>
-    </div>
+      <MassIntentionForm schedules={schedules ?? []} minDateIso={minDateIso} />
+    </PortalShell>
   );
 }
 

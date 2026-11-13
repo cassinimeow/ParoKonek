@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, FilePlus2, Ticket, User } from "lucide-react";
-
-const NAV_ITEMS = [
-  { href: "/home", label: "Dashboard", icon: Home },
-  { href: "/services", label: "Services", icon: FilePlus2 },
-  { href: "/ticket", label: "My Ticket", icon: Ticket },
-  { href: "/profile", label: "Profile", icon: User },
-] as const;
+import { PARISHIONER_NAV_ITEMS } from "@/components/portal/portal-nav-items";
 
 export function ParishionerNav(): React.ReactElement {
   const pathname = usePathname();
@@ -17,10 +10,10 @@ export function ParishionerNav(): React.ReactElement {
   return (
     <nav
       aria-label="Parishioner portal navigation"
-      className="border-b border-border bg-muted/40"
+      className="border-b border-border bg-muted/40 md:hidden"
     >
-      <div className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6">
-        {NAV_ITEMS.map((item) => {
+      <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6">
+        {PARISHIONER_NAV_ITEMS.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;

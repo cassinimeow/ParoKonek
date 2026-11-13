@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
@@ -9,8 +8,7 @@ import {
   ArrowRight,
   Clock,
 } from "lucide-react";
-import { PublicHeader } from "@/components/public-header";
-import { ParishionerNav } from "@/components/parishioner-nav";
+import { PortalShell } from "@/components/portal/portal-shell";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
@@ -67,14 +65,8 @@ export default async function ParishionerHomePage({
   const announcements = annRes.data ?? [];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Suspense fallback={<div className="h-16 border-b border-border bg-card/90" />}>
-        <PublicHeader user={user} />
-      </Suspense>
-      <ParishionerNav />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-        {params.verified === "1" && (
+    <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
+      {params.verified === "1" && (
           <div className="flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-sm text-foreground">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div>
@@ -225,8 +217,7 @@ export default async function ParishionerHomePage({
               No announcements at this time.
             </div>
           )}
-        </section>
-      </main>
-    </div>
+      </section>
+    </PortalShell>
   );
 }

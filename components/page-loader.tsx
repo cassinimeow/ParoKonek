@@ -11,3 +11,4 @@ export function PageLoader({ label }: { label: string }): React.ReactElement {
     </div>
   );
 }
+
