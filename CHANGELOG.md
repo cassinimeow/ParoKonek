@@ -2,6 +2,15 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 3 — Service Requests & Parishioner Portal] - 2026-11-13 (`phase-3-service-requests`)
+
+### Added
+- **Parishioner Portal Navigation (`components/parishioner-nav.tsx`):** Persistent navigation bar linking `/home`, `/services`, `/ticket`, and `/profile`.
+- **Parishioner Home (`app/home/page.tsx`):** Personalized greeting, active service request cards (or empty state), quick links, and latest published announcements.
+- **Services & Request Forms (`app/services/page.tsx`, `app/services/baptismal/page.tsx`, `app/services/mass-intention/page.tsx`):** Baptismal Certificate request form with private Supabase Storage document upload (`request-documents` bucket, JPG/PNG/PDF max 5 MB) and Mass Intention form with 2-day advance cutoff and live schedule filtering.
+- **My Ticket & Status Tracking (`app/ticket/page.tsx`, `components/ticket/request-actions.tsx`):** Active request status timeline (`Pending` → `Under Review` → `Approved` → `Completed`), cancel button while `Pending`, document re-upload when `Returned`, and request history.
+- **Profile Management (`app/profile/page.tsx`, `components/profile/profile-form.tsx`):** Editable Full Name & optional Mobile Number, Light/Dark theme toggle, and Sign Out.
+
 ## [Phase 2 — Landing & Authentication] - 2026-11-13 (`phase-2-auth`)
 
 ### Added
