@@ -4,32 +4,168 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CalendarDays,
+  CalendarOff,
   Clock,
-  Phone,
   Mail,
+  Phone,
   ShieldCheck,
 } from "lucide-react";
-import { PublicHeader } from "@/components/public-header";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { PublicHeader } from "@/components/public-header";
 import {
-  PARISH_INFO,
   DEFAULT_MASS_SCHEDULE_GROUPS,
+  PARISH_INFO,
 } from "@/lib/constants/parish";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { fetchPublicParishScheduleData } from "@/lib/supabase/parish-data";
+import { format24hTimeTo12h } from "@/lib/utils/requests-display";
+import { formatReadableDate } from "@/lib/utils/scheduling";
+import type { Database } from "@/types/database";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Mass & Office Schedules — ${PARISH_INFO.systemName}`,
   description: `Official Mass schedules, parish office hours, and contact information for ${PARISH_INFO.name}.`,
 };
 
+type MassScheduleRow = Database["public"]["Tables"]["mass_schedules"]["Row"];
+type OfficeHourRow = Database["public"]["Tables"]["office_hours"]["Row"];
+
+const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+interface DisplayMassSlot {
+  key: string;
+  timeLabel: string;
+  label: string;
+}
+
+interface DisplayMassGroup {
+  groupTitle: string;
+  daysSubtitle: string;
+  slots: DisplayMassSlot[];
+}
+
+function buildDisplayMassGroups(rows: MassScheduleRow[]): DisplayMassGroup[] {
+  if (rows.length === 0) {
+    return DEFAULT_MASS_SCHEDULE_GROUPS.map((g) => ({
+      groupTitle: g.groupTitle,
+      daysSubtitle: g.daysSubtitle,
+      slots: g.slots.map((s) => ({
+        key: `${g.groupTitle}-${s.timeLabel}`,
+        timeLabel: s.timeLabel,
+        label: s.label,
+      })),
+    }));
+  }
+
+  const sundayRows = rows.filter((r) => r.day_of_week === 0);
+  const weekdayRows = rows.filter(
+    (r) => r.day_of_week >= 1 && r.day_of_week <= 5
+  );
+  const saturdayRows = rows.filter((r) => r.day_of_week === 6);
+
+  const groups: DisplayMassGroup[] = [];
+
+  if (sundayRows.length > 0) {
+    groups.push({
+      groupTitle: "Sunday Masses",
+      daysSubtitle: "Every Sunday",
+      slots: sundayRows.map((r) => ({
+        key: r.id,
+        timeLabel: format24hTimeTo12h(r.mass_time),
+        label: r.language,
+      })),
+    });
+  }
+
+  if (weekdayRows.length > 0) {
+    const slotDaysMap = new Map<
+      string,
+      { time: string; language: string; days: number[] }
+    >();
+    for (const r of weekdayRows) {
+      const cleanLabel = r.label.replace(/^[^-]+-\s*/, "").trim();
+      const badgeText =
+        cleanLabel && cleanLabel.toLowerCase() !== r.language.toLowerCase()
+          ? cleanLabel
+          : r.language;
+      const mapKey = `${r.mass_time}|${badgeText}`;
+      const existing = slotDaysMap.get(mapKey);
+      if (existing) {
+        if (!existing.days.includes(r.day_of_week)) {
+          existing.days.push(r.day_of_week);
+        }
+      } else {
+        slotDaysMap.set(mapKey, {
+          time: r.mass_time,
+          language: badgeText,
+          days: [r.day_of_week],
+        });
+      }
+    }
+
+    const weekdaySlots: DisplayMassSlot[] = Array.from(slotDaysMap.entries())
+      .sort((a, b) => a[1].time.localeCompare(b[1].time))
+      .map(([mapKey, info]) => {
+        const allWeekdays = info.days.length === 5;
+        const dayHint = allWeekdays
+          ? info.language
+          : `${info.language} (${info.days
+              .sort((x, y) => x - y)
+              .map((d) => SHORT_DAYS[d])
+              .join(", ")})`;
+        return {
+          key: mapKey,
+          timeLabel: format24hTimeTo12h(info.time),
+          label: dayHint,
+        };
+      });
+
+    groups.push({
+      groupTitle: "Weekday Masses",
+      daysSubtitle: "Monday - Friday",
+      slots: weekdaySlots,
+    });
+  }
+
+  if (saturdayRows.length > 0) {
+    groups.push({
+      groupTitle: "Saturday Masses",
+      daysSubtitle: "Saturday & Anticipated",
+      slots: saturdayRows.map((r) => {
+        const cleanLabel = r.label.replace(/^[^-]+-\s*/, "").trim();
+        return {
+          key: r.id,
+          timeLabel: format24hTimeTo12h(r.mass_time),
+          label: cleanLabel || r.language,
+        };
+      }),
+    });
+  }
+
+  return groups;
+}
+
+function summarizeOfficeHours(rows: OfficeHourRow[]): {
+  isFallback: boolean;
+  rows: OfficeHourRow[];
+} {
+  return {
+    isFallback: rows.length === 0,
+    rows,
+  };
+}
+
 export default async function SchedulesPage({
   searchParams,
 }: {
   searchParams: Promise<{ from?: string }>;
 }): Promise<React.ReactElement> {
-  const [user, params] = await Promise.all([
+  const [user, params, scheduleData] = await Promise.all([
     getCurrentHeaderUser(),
     searchParams,
+    fetchPublicParishScheduleData(),
   ]);
 
   const fromDashboard = Boolean(user && params.from === "dashboard");
@@ -39,6 +175,9 @@ export default async function SchedulesPage({
       : "/home"
     : "/";
   const backLabel = fromDashboard ? "Back to Dashboard" : "Back to Home";
+
+  const massGroups = buildDisplayMassGroups(scheduleData.massSchedules);
+  const officeSummary = summarizeOfficeHours(scheduleData.officeHours);
 
   const pageContent = (
     <>
@@ -94,7 +233,7 @@ export default async function SchedulesPage({
               fromDashboard ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-3"
             }`}
           >
-            {DEFAULT_MASS_SCHEDULE_GROUPS.map((group) => (
+            {massGroups.map((group) => (
               <div
                 key={group.groupTitle}
                 className="rounded-xl border border-border bg-card p-5 shadow-xs"
@@ -109,13 +248,13 @@ export default async function SchedulesPage({
                 <ul className="mt-4 space-y-2.5">
                   {group.slots.map((slot) => (
                     <li
-                      key={`${group.groupTitle}-${slot.timeLabel}`}
+                      key={slot.key}
                       className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2 text-sm"
                     >
                       <span className="font-semibold text-foreground">
                         {slot.timeLabel}
                       </span>
-                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 text-right text-xs font-medium text-secondary-foreground">
                         {slot.label}
                       </span>
                     </li>
@@ -124,6 +263,31 @@ export default async function SchedulesPage({
               </div>
             ))}
           </div>
+
+          {scheduleData.upcomingClosedDates.length > 0 && (
+            <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <CalendarOff
+                  className="h-4 w-4 text-warning"
+                  aria-hidden="true"
+                />
+                <span>Upcoming Parish Office Closures / Holidays</span>
+              </div>
+              <ul className="mt-2.5 space-y-1.5 text-xs text-foreground">
+                {scheduleData.upcomingClosedDates.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card/80 px-3 py-2"
+                  >
+                    <span className="font-semibold">
+                      {formatReadableDate(item.closed_date)}
+                    </span>
+                    <span className="text-muted-foreground">{item.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Office Hours & Contact Card */}
@@ -140,18 +304,51 @@ export default async function SchedulesPage({
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Office Hours
               </p>
-              <p className="mt-1 text-base font-semibold text-foreground">
-                {PARISH_INFO.officeHours.daysLabel}
-              </p>
-              <p className="text-sm text-foreground">
-                {PARISH_INFO.officeHours.hoursLabel}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Lunch Break: {PARISH_INFO.officeHours.lunchBreakLabel}
-              </p>
+
+              {officeSummary.isFallback ? (
+                <>
+                  <p className="mt-1 text-base font-semibold text-foreground">
+                    {PARISH_INFO.officeHours.daysLabel}
+                  </p>
+                  <p className="text-sm text-foreground">
+                    {PARISH_INFO.officeHours.hoursLabel}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Lunch Break: {PARISH_INFO.officeHours.lunchBreakLabel}
+                  </p>
+                </>
+              ) : (
+                <ul className="mt-2 space-y-1.5 text-xs">
+                  {officeSummary.rows.map((day) => (
+                    <li
+                      key={day.day_of_week}
+                      className="flex items-center justify-between gap-2 rounded-md px-2 py-1 odd:bg-muted/40"
+                    >
+                      <span className="font-semibold text-foreground">
+                        {day.day_name}
+                      </span>
+                      {day.is_open ? (
+                        <span className="text-right text-muted-foreground">
+                          {format24hTimeTo12h(day.open_time)} –{" "}
+                          {format24hTimeTo12h(day.close_time)}
+                          {day.break_start && day.break_end
+                            ? ` (Break ${format24hTimeTo12h(
+                                day.break_start
+                              )}–${format24hTimeTo12h(day.break_end)})`
+                            : ""}
+                        </span>
+                      ) : (
+                        <span className="font-medium text-muted-foreground">
+                          Closed
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            <div className="border-t border-border pt-4 space-y-2.5 text-sm">
+            <div className="space-y-2.5 border-t border-border pt-4 text-sm">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Contact Details
               </p>
@@ -220,8 +417,12 @@ export default async function SchedulesPage({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Suspense fallback={<div className="h-16 border-b border-border bg-card/90" />}>
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <Suspense
+        fallback={
+          <div className="h-16 border-b border-border bg-card/90" />
+        }
+      >
         <PublicHeader user={user} />
       </Suspense>
 
@@ -233,4 +434,3 @@ export default async function SchedulesPage({
     </div>
   );
 }
-

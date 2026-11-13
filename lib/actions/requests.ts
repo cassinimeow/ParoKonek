@@ -70,6 +70,21 @@ export async function submitBaptismalRequestAction(
     return { success: false, message: fileError };
   }
 
+  // Enforce live parish intake toggle from service_settings
+  const { data: serviceSetting } = await supabase
+    .from("service_settings")
+    .select("is_accepting_requests")
+    .eq("service_type", "baptismal_cert")
+    .maybeSingle();
+
+  if (serviceSetting && !serviceSetting.is_accepting_requests) {
+    return {
+      success: false,
+      message:
+        "Online requests for Baptismal Certificates are currently paused by the parish office.",
+    };
+  }
+
   // 1. Insert service_request (DB partial unique index enforces max 1 active per type)
   const { data: insertedRequest, error: insertError } = await supabase
     .from("service_requests")
@@ -198,6 +213,21 @@ export async function submitMassIntentionAction(
     return {
       success: false,
       message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+    };
+  }
+
+  // Enforce live parish intake toggle from service_settings
+  const { data: serviceSetting } = await supabase
+    .from("service_settings")
+    .select("is_accepting_requests")
+    .eq("service_type", "mass_intention")
+    .maybeSingle();
+
+  if (serviceSetting && !serviceSetting.is_accepting_requests) {
+    return {
+      success: false,
+      message:
+        "Online submissions for Mass Intentions are currently paused by the parish office.",
     };
   }
 
