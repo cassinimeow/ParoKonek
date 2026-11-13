@@ -125,7 +125,7 @@ export default async function AnnouncementsPage({
     return (
       <PortalShell
         user={user}
-        showParishionerNav={user.role !== "staff" && user.role !== "admin"}
+        showParishionerNav={true}
         contentClassName="min-w-0 flex-1 space-y-8"
         footer={footer}
       >
