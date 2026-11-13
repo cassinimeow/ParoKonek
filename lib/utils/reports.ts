@@ -1,0 +1,356 @@
+import { formatManilaTimestamp, readPayloadString } from "@/lib/utils/requests-display";
+import type { Json, RequestStatus, ServiceType, TicketStatus } from "@/types/database";
+
+export interface ReportRequestRecord {
+  id: string;
+  reference_no: string;
+  user_id: string;
+  service_type: ServiceType;
+  status: RequestStatus;
+  mass_date: string | null;
+  claim_date: string | null;
+  reviewed_at: string | null;
+  form_payload: Json;
+  created_at: string;
+}
+
+export interface ReportTicketRecord {
+  request_id: string;
+  ticket_code: string;
+  status: TicketStatus;
+  valid_until: string;
+  amount_received: number | null;
+  scanned_at: string | null;
+}
+
+export interface ReportProfileRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  contact_number: string | null;
+}
+
+export interface MonthlyTrendPoint {
+  monthKey: string;
+  label: string;
+  totalRequests: number;
+  baptismalCount: number;
+  massIntentionCount: number;
+  completedCount: number;
+  amountCollected: number;
+}
+
+export interface MonthlyReportSummary {
+  periodKey: string;
+  periodLabel: string;
+  totalRequests: number;
+  baptismalCount: number;
+  massIntentionCount: number;
+  completedCount: number;
+  approvedCount: number;
+  inProgressCount: number;
+  declinedOrExpiredCount: number;
+  completionRatePercent: number;
+  totalAmountCollected: number;
+  settledWithAmountCount: number;
+  statusCounts: Record<RequestStatus, number>;
+  intentionCounts: Record<string, number>;
+  trend: MonthlyTrendPoint[];
+}
+
+const MONTH_NAME_FORMATTER = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  month: "long",
+  year: "numeric",
+});
+
+const MONTH_SHORT_FORMATTER = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  month: "short",
+  year: "numeric",
+});
+
+const MANILA_YEAR_MONTH_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Manila",
+  year: "numeric",
+  month: "2-digit",
+});
+
+export function getManilaCurrentMonthKey(): string {
+  return MANILA_YEAR_MONTH_FORMATTER.format(new Date()).slice(0, 7);
+}
+
+export function getManilaMonthKeyFromTimestamp(isoTimestamp: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) return "";
+  return MANILA_YEAR_MONTH_FORMATTER.format(date).slice(0, 7);
+}
+
+export function formatMonthKeyLabel(monthKey: string, short = false): string {
+  if (monthKey === "all") return "All Recorded Months";
+  const [yStr, mStr] = monthKey.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!y || !m) return monthKey;
+  const dt = new Date(Date.UTC(y, m - 1, 15, 12, 0, 0));
+  return (short ? MONTH_SHORT_FORMATTER : MONTH_NAME_FORMATTER).format(dt);
+}
+
+export function buildRecentMonthOptions(
+  rows: ReportRequestRecord[],
+  minMonths = 6
+): { value: string; label: string }[] {
+  const set = new Set<string>();
+  const current = getManilaCurrentMonthKey();
+  set.add(current);
+
+  const [curYear, curMonth] = current.split("-").map(Number);
+  if (curYear && curMonth) {
+    for (let i = 1; i < minMonths; i += 1) {
+      const dt = new Date(Date.UTC(curYear, curMonth - 1 - i, 15, 12, 0, 0));
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      set.add(`${y}-${m}`);
+    }
+  }
+
+  for (const row of rows) {
+    const key = getManilaMonthKeyFromTimestamp(row.created_at);
+    if (key) set.add(key);
+  }
+
+  return Array.from(set)
+    .sort((a, b) => b.localeCompare(a))
+    .map((key) => ({ value: key, label: formatMonthKeyLabel(key) }));
+}
+
+export function filterRequestsByMonth(
+  rows: ReportRequestRecord[],
+  monthKey: string
+): ReportRequestRecord[] {
+  if (monthKey === "all") return rows;
+  return rows.filter(
+    (row) => getManilaMonthKeyFromTimestamp(row.created_at) === monthKey
+  );
+}
+
+export function buildMonthlyReportSummary(
+  allRows: ReportRequestRecord[],
+  ticketByRequestId: Map<string, ReportTicketRecord>,
+  selectedMonth: string
+): MonthlyReportSummary {
+  const periodRows = filterRequestsByMonth(allRows, selectedMonth);
+
+  const statusCounts: Record<RequestStatus, number> = {
+    pending: 0,
+    under_review: 0,
+    returned: 0,
+    approved: 0,
+    completed: 0,
+    declined: 0,
+    expired: 0,
+    cancelled: 0,
+  };
+
+  const intentionCounts: Record<string, number> = {
+    thanksgiving: 0,
+    healing: 0,
+    departed_souls: 0,
+    special_intention: 0,
+  };
+
+  let baptismalCount = 0;
+  let massIntentionCount = 0;
+  let totalAmountCollected = 0;
+  let settledWithAmountCount = 0;
+
+  for (const row of periodRows) {
+    statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+
+    if (row.service_type === "baptismal_cert") {
+      baptismalCount += 1;
+    } else {
+      massIntentionCount += 1;
+      const intentionType = readPayloadString(
+        row.form_payload,
+        "intention_type",
+        ""
+      ).toLowerCase();
+      if (intentionType) {
+        intentionCounts[intentionType] =
+          (intentionCounts[intentionType] ?? 0) + 1;
+      }
+    }
+
+    const ticket = ticketByRequestId.get(row.id);
+    if (
+      ticket &&
+      ticket.amount_received !== null &&
+      Number.isFinite(Number(ticket.amount_received))
+    ) {
+      const amount = Number(ticket.amount_received);
+      totalAmountCollected += amount;
+      if (amount > 0) {
+        settledWithAmountCount += 1;
+      }
+    }
+  }
+
+  const totalRequests = periodRows.length;
+  const completedCount = statusCounts.completed;
+  const approvedCount = statusCounts.approved;
+  const inProgressCount =
+    statusCounts.pending + statusCounts.under_review + statusCounts.returned;
+  const declinedOrExpiredCount =
+    statusCounts.declined + statusCounts.expired + statusCounts.cancelled;
+
+  const completionRatePercent =
+    totalRequests > 0 ? Math.round((completedCount / totalRequests) * 100) : 0;
+
+  // Compute last 6 months trend chronologically (oldest -> newest)
+  const current = getManilaCurrentMonthKey();
+  const [curYear, curMonth] = current.split("-").map(Number);
+  const recentKeys: string[] = [];
+  if (curYear && curMonth) {
+    for (let i = 5; i >= 0; i -= 1) {
+      const dt = new Date(Date.UTC(curYear, curMonth - 1 - i, 15, 12, 0, 0));
+      recentKeys.push(
+        `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`
+      );
+    }
+  }
+
+  const trendMap = new Map<string, MonthlyTrendPoint>();
+  for (const key of recentKeys) {
+    trendMap.set(key, {
+      monthKey: key,
+      label: formatMonthKeyLabel(key, true),
+      totalRequests: 0,
+      baptismalCount: 0,
+      massIntentionCount: 0,
+      completedCount: 0,
+      amountCollected: 0,
+    });
+  }
+
+  for (const row of allRows) {
+    const key = getManilaMonthKeyFromTimestamp(row.created_at);
+    const bucket = trendMap.get(key);
+    if (!bucket) continue;
+
+    bucket.totalRequests += 1;
+    if (row.service_type === "baptismal_cert") {
+      bucket.baptismalCount += 1;
+    } else {
+      bucket.massIntentionCount += 1;
+    }
+    if (row.status === "completed") {
+      bucket.completedCount += 1;
+    }
+
+    const ticket = ticketByRequestId.get(row.id);
+    if (ticket && ticket.amount_received !== null) {
+      const amt = Number(ticket.amount_received);
+      if (Number.isFinite(amt)) {
+        bucket.amountCollected += amt;
+      }
+    }
+  }
+
+  return {
+    periodKey: selectedMonth,
+    periodLabel: formatMonthKeyLabel(selectedMonth),
+    totalRequests,
+    baptismalCount,
+    massIntentionCount,
+    completedCount,
+    approvedCount,
+    inProgressCount,
+    declinedOrExpiredCount,
+    completionRatePercent,
+    totalAmountCollected,
+    settledWithAmountCount,
+    statusCounts,
+    intentionCounts,
+    trend: Array.from(trendMap.values()),
+  };
+}
+
+/**
+ * Neutralizes spreadsheet formula prefixes (`=`, `+`, `-`, `@`, tab, CR)
+ * and safely quotes CSV values per RFC 4180.
+ */
+function sanitizeCsvCell(raw: string | number | null | undefined): string {
+  if (raw === null || raw === undefined) return "";
+  let text = String(raw).replace(/\r?\n/g, " ");
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  const escaped = text.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+export function generateRequestsCsv(
+  rows: ReportRequestRecord[],
+  profileMap: Map<string, ReportProfileRecord>,
+  ticketByRequestId: Map<string, ReportTicketRecord>
+): string {
+  const headers = [
+    "Reference No",
+    "Service Type",
+    "Status",
+    "Requester Name",
+    "Requester Email",
+    "Subject / Intention",
+    "Submitted At (Manila)",
+    "Mass Date",
+    "Scheduled Claim Date",
+    "Ticket Code",
+    "Ticket Status",
+    "Claimed At (Manila)",
+    "Amount Received (PHP)",
+  ];
+
+  const lines = [headers.map(sanitizeCsvCell).join(",")];
+
+  for (const row of rows) {
+    const requester = profileMap.get(row.user_id);
+    const ticket = ticketByRequestId.get(row.id);
+
+    const subject =
+      row.service_type === "baptismal_cert"
+        ? readPayloadString(row.form_payload, "baptized_full_name", "—")
+        : `${readPayloadString(row.form_payload, "intention_type", "")}: ${readPayloadString(
+            row.form_payload,
+            "intention_names",
+            "—"
+          )}`;
+
+    const line = [
+      row.reference_no,
+      row.service_type === "baptismal_cert"
+        ? "Baptismal Certificate"
+        : "Mass Intention",
+      row.status,
+      requester?.full_name ?? "Parishioner",
+      requester?.email ?? "",
+      subject,
+      formatManilaTimestamp(row.created_at),
+      row.mass_date ?? "",
+      row.claim_date ?? "",
+      ticket?.ticket_code ?? "",
+      ticket?.status ?? "",
+      ticket?.scanned_at ? formatManilaTimestamp(ticket.scanned_at) : "",
+      ticket?.amount_received !== null && ticket?.amount_received !== undefined
+        ? Number(ticket.amount_received).toFixed(2)
+        : "",
+    ]
+      .map(sanitizeCsvCell)
+      .join(",");
+
+    lines.push(line);
+  }
+
+  // UTF-8 BOM ensures Excel opens accented Filipino/Spanish names cleanly
+  return `\uFEFF${lines.join("\r\n")}`;
+}
