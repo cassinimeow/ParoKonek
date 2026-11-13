@@ -199,7 +199,7 @@ export default async function ParishionerHomePage({
               </h2>
             </div>
             <Link
-              href="/announcements"
+              href="/announcements?from=dashboard"
               className="text-xs font-semibold text-primary hover:underline"
             >
               View All

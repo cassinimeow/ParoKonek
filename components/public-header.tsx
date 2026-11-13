@@ -82,6 +82,13 @@ export function PublicHeader({ user }: PublicHeaderProps): React.ReactElement {
   const dashboardHref =
     user?.role === "staff" || user?.role === "admin" ? "/staff" : "/home";
 
+  const isInPortal =
+    ["/home", "/services", "/ticket", "/profile", "/staff"].some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    ) || searchParams.get("from") === "dashboard";
+
+  const fromQuery = user && isInPortal ? "?from=dashboard" : "";
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
@@ -126,7 +133,7 @@ export function PublicHeader({ user }: PublicHeaderProps): React.ReactElement {
                 Home
               </Link>
               <Link
-                href="/announcements"
+                href={`/announcements${fromQuery}`}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                   pathname.startsWith("/announcements")
                     ? "bg-accent text-accent-foreground"
@@ -137,7 +144,7 @@ export function PublicHeader({ user }: PublicHeaderProps): React.ReactElement {
                 <span>Announcements</span>
               </Link>
               <Link
-                href="/schedules"
+                href={`/schedules${fromQuery}`}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                   pathname.startsWith("/schedules")
                     ? "bg-accent text-accent-foreground"

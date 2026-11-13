@@ -41,11 +41,24 @@ async function fetchPublishedAnnouncements(): Promise<{
   };
 }
 
-export default async function AnnouncementsPage(): Promise<React.ReactElement> {
-  const [user, { items, errorMessage }] = await Promise.all([
+export default async function AnnouncementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>;
+}): Promise<React.ReactElement> {
+  const [user, { items, errorMessage }, params] = await Promise.all([
     getCurrentHeaderUser(),
     fetchPublishedAnnouncements(),
+    searchParams,
   ]);
+
+  const fromDashboard = Boolean(user && params.from === "dashboard");
+  const backHref = fromDashboard
+    ? user?.role === "staff" || user?.role === "admin"
+      ? "/staff"
+      : "/home"
+    : "/";
+  const backLabel = fromDashboard ? "Back to Dashboard" : "Back to Home";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -60,11 +73,11 @@ export default async function AnnouncementsPage(): Promise<React.ReactElement> {
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-3">
           <Link
-            href="/"
+            href={backHref}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Landing Page</span>
+            <span>{backLabel}</span>
           </Link>
 
           <div className="flex items-center gap-3">

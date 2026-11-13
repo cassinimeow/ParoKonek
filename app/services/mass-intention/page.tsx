@@ -56,3 +56,4 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
     </div>
   );
 }
+

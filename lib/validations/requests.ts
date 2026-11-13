@@ -91,6 +91,31 @@ export const profileUpdateSchema = z.object({
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
 
+export const changeMpinSchema = z
+  .object({
+    otpCode: z
+      .string()
+      .trim()
+      .regex(
+        /^\d{6,8}$/,
+        "Please enter the 6 to 8-digit verification code sent to your email."
+      ),
+    newMpin: z
+      .string()
+      .trim()
+      .regex(/^\d{4}$/, "Your new MPIN must be exactly 4 digits (0–9)."),
+    confirmNewMpin: z
+      .string()
+      .trim()
+      .min(1, "Please confirm your new 4-digit MPIN."),
+  })
+  .refine((data) => data.newMpin === data.confirmNewMpin, {
+    path: ["confirmNewMpin"],
+    message: "New 4-digit MPINs do not match.",
+  });
+
+export type ChangeMpinInput = z.infer<typeof changeMpinSchema>;
+
 export function validateDocumentFile(file: File): string | null {
   if (!file || file.size === 0) {
     return "Please attach a valid government ID (JPG, PNG, or PDF).";
@@ -107,3 +132,4 @@ export function validateDocumentFile(file: File): string | null {
   }
   return null;
 }
+

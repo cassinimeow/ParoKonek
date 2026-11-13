@@ -10,7 +10,7 @@
 
 ## 1. Summary
 
-Phase 3 delivered the complete **Parishioner Portal** and **Service Request** workflows on branch `phase-3-service-requests`. Signed-in parishioners can now navigate seamlessly across the four core portal pages (`/home`, `/services`, `/ticket`, and `/profile`), submit **Baptismal Certificate requests** with private **Supabase Storage** document uploads (`request-documents` bucket), submit **Mass Intentions** against live parish mass schedules with the 2-day advance cutoff, track their request status timeline, cancel *Pending* requests, re-upload documents when *Returned*, and update their profile details.
+Phase 3 delivered the complete **Parishioner Portal** and **Service Request** workflows on branch `phase-3-service-requests`. Signed-in parishioners can now navigate seamlessly across the four core portal pages (`/home` labeled **Dashboard**, `/services`, `/ticket`, and `/profile`), check parish Mass Schedules, Office Hours, and Contact Details on `/schedules` with context-aware Back navigation (`?from=dashboard` returning to Dashboard or Home depending on origin), view route-specific loading spinners (`PageLoader`), submit **Baptismal Certificate requests** with private **Supabase Storage** document uploads (`request-documents` bucket), submit **Mass Intentions** against live parish mass schedules with the 2-day advance cutoff, track their request status timeline, cancel *Pending* requests, re-upload documents when *Returned*, update their profile details, and change their 4-digit MPIN via email OTP verification.
 
 ---
 
@@ -18,12 +18,12 @@ Phase 3 delivered the complete **Parishioner Portal** and **Service Request** wo
 
 | Phase 3 Scope Item | Status | Details |
 | :--- | :---: | :--- |
-| **Four Main Parishioner Pages** | ✅ Completed | Built `/home`, `/services`, `/ticket`, and `/profile` with shared `ParishionerNav` and loading/empty/error handling. |
+| **Four Main Parishioner Pages & Schedules** | ✅ Completed | Built `/home` (**Dashboard**), `/services`, `/ticket`, `/profile`, and `/schedules` with shared `ParishionerNav`, context-aware `?from=dashboard` Back navigation on `/announcements` and `/schedules`, page-specific `PageLoader` spinners, and empty/error handling. |
 | **Baptismal Certificate Request Form (`/services/baptismal`)** | ✅ Completed | Captures baptized person's name, approximate baptism date, parents' names, purpose, and 1 valid government ID (JPG/PNG/PDF, max 5 MB). |
 | **Mass Intention Form (`/services/mass-intention`)** | ✅ Completed | Captures intention type, names, preferred mass date (minimum 2 days ahead), and filters active `mass_schedules` by day of week. |
 | **Private Document Upload (`request-documents`)** | ✅ Completed | Uploads files to `<user_id>/<request_id>/<timestamp>-<filename>` in the private Supabase Storage bucket and records metadata in `request_documents`. |
 | **Status Tracking, Cancel & Re-upload (`/ticket`)** | ✅ Completed | Displays 4-step status timeline, staff remarks, cancel button for `pending` requests, document re-upload form for `returned` requests, and request history. |
-| **Profile Management (`/profile`)** | ✅ Completed | Allows parishioners to update Full Name and optional Mobile Number, switch Light/Dark theme, and sign out. |
+| **Profile Management & MPIN Change (`/profile`)** | ✅ Completed | Allows parishioners to update Full Name and optional Mobile Number, change their 4-digit MPIN after verifying a 6–8 digit email OTP, switch Light/Dark theme, and sign out. |
 
 ---
 
@@ -31,17 +31,17 @@ Phase 3 delivered the complete **Parishioner Portal** and **Service Request** wo
 
 | File / Module | Purpose |
 | :--- | :--- |
-| `lib/validations/requests.ts` | Shared Zod schemas (`baptismalRequestSchema`, `massIntentionSchema`, `profileUpdateSchema`) and `validateDocumentFile` helper (JPG/PNG/PDF, max 5 MB). |
-| `lib/actions/requests.ts` | Server Actions (`submitBaptismalRequestAction`, `submitMassIntentionAction`, `cancelPendingRequestAction`, `resubmitReturnedDocumentAction`, `updateProfileAction`). |
+| `lib/validations/requests.ts` | Shared Zod schemas (`baptismalRequestSchema`, `massIntentionSchema`, `profileUpdateSchema`, `changeMpinSchema`) and `validateDocumentFile` helper (JPG/PNG/PDF, max 5 MB). |
+| `lib/actions/requests.ts` | Server Actions (`submitBaptismalRequestAction`, `submitMassIntentionAction`, `cancelPendingRequestAction`, `resubmitReturnedDocumentAction`, `updateProfileAction`, `requestMpinChangeOtpAction`, `confirmMpinChangeAction`). |
 | `components/parishioner-nav.tsx` | Responsive navigation bar for `/home` (**Dashboard**), `/services`, `/ticket`, and `/profile`. |
-| `app/schedules/page.tsx` & `components/public-header.tsx` | Dedicated public `/schedules` page for Mass Schedules, Office Hours, and Contact Details, linked from the header and landing page. |
-| `app/loading.tsx` & `app/announcements/loading.tsx` | Centered loading spinner shown during page transitions. |
+| `app/schedules/page.tsx`, `app/announcements/page.tsx`, `app/home/page.tsx` & `components/public-header.tsx` | Dedicated `/schedules` page for Mass Schedules, Office Hours, and Contact Details, plus `?from=dashboard` context-aware Back navigation returning portal users to Dashboard (`/home` or `/staff`) and public visitors to Home (`/`). |
+| `components/page-loader.tsx` & `app/**/loading.tsx` | Shared centered `Loader2` spinner component displaying page-specific `"Loading <Page Name>..."` text across 10 route loading files (`/`, `/announcements`, `/schedules`, `/home`, `/services`, `/services/baptismal`, `/services/mass-intention`, `/ticket`, `/profile`, `/staff`). |
 | `app/home/page.tsx` | Parishioner home dashboard with active request cards, empty state, and latest announcements. |
 | `app/services/page.tsx` | Service selector enforcing at most 1 active request per service type. |
 | `components/services/baptismal-form.tsx` & `app/services/baptismal/page.tsx` | Baptismal Certificate request form with private document upload. |
 | `components/services/mass-intention-form.tsx` & `app/services/mass-intention/page.tsx` | Mass Intention form with 2-day cutoff and day-of-week schedule filtering. |
 | `components/ticket/request-actions.tsx` & `app/ticket/page.tsx` | Active request status timeline, `Pending` cancellation, `Returned` document re-upload, and request history. |
-| `components/profile/profile-form.tsx` & `app/profile/page.tsx` | Profile editor, theme preference toggle, and Sign Out. |
+| `components/profile/profile-form.tsx`, `components/profile/change-mpin-form.tsx`, `lib/utils/mpin.ts`, `lib/actions/auth.ts`, `lib/validations/requests.ts`, `lib/actions/requests.ts` & `app/profile/page.tsx` | Profile editor, theme preference toggle, Sign Out, and 4-digit MPIN change protected by 6–8 digit email OTP verification (`requestMpinChangeOtpAction`, `confirmMpinChangeAction`). |
 | `CHANGELOG.md` | Recorded Phase 3 deliverables. |
 
 ---

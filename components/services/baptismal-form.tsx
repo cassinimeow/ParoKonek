@@ -229,3 +229,4 @@ export function BaptismalForm(): React.ReactElement {
     </form>
   );
 }
+

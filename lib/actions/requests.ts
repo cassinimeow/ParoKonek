@@ -6,10 +6,13 @@ import {
   baptismalRequestSchema,
   massIntentionSchema,
   profileUpdateSchema,
+  changeMpinSchema,
   validateDocumentFile,
   type MassIntentionInput,
   type ProfileUpdateInput,
+  type ChangeMpinInput,
 } from "@/lib/validations/requests";
+import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 
 export interface ActionResult {
   success: boolean;
@@ -411,3 +414,108 @@ export async function updateProfileAction(
     message: "Your profile has been updated.",
   };
 }
+
+export async function requestMpinChangeOtpAction(): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, message: "Database connection is not configured." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user || !user.email) {
+    return { success: false, message: "Please sign in first." };
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: user.email,
+    options: {
+      shouldCreateUser: false,
+    },
+  });
+
+  if (error) {
+    return {
+      success: false,
+      message: error.message || "Could not send verification code.",
+    };
+  }
+
+  return {
+    success: true,
+    message: `We sent an 8-digit verification code to ${user.email}. Enter it below along with your new 4-digit MPIN.`,
+  };
+}
+
+export async function confirmMpinChangeAction(
+  rawInput: ChangeMpinInput
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, message: "Database connection is not configured." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user || !user.email) {
+    return { success: false, message: "Please sign in first." };
+  }
+
+  const parsed = changeMpinSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Please check your verification details.",
+    };
+  }
+
+  const { error: otpError } = await supabase.auth.verifyOtp({
+    email: user.email,
+    token: parsed.data.otpCode.trim(),
+    type: "email",
+  });
+
+  if (otpError) {
+    return {
+      success: false,
+      message:
+        otpError.message ||
+        "Invalid or expired verification code. Please request a new code.",
+    };
+  }
+
+  const derivedPassword = deriveSupabasePasswordFromMpin(
+    user.email,
+    parsed.data.newMpin
+  );
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: derivedPassword,
+  });
+
+  if (updateError) {
+    return {
+      success: false,
+      message: updateError.message || "Could not update your 4-digit MPIN.",
+    };
+  }
+
+  // Clear any previous lockout count for this email
+  await supabase.rpc("record_login_attempt", {
+    p_email: user.email,
+    p_success: true,
+  });
+
+  revalidatePath("/profile");
+
+  return {
+    success: true,
+    message: "Your 4-digit MPIN has been updated successfully.",
+  };
+}
+

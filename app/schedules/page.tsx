@@ -21,8 +21,23 @@ export const metadata: Metadata = {
   description: `Official Mass schedules, parish office hours, and contact information for ${PARISH_INFO.name}.`,
 };
 
-export default async function SchedulesPage(): Promise<React.ReactElement> {
-  const user = await getCurrentHeaderUser();
+export default async function SchedulesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>;
+}): Promise<React.ReactElement> {
+  const [user, params] = await Promise.all([
+    getCurrentHeaderUser(),
+    searchParams,
+  ]);
+
+  const fromDashboard = Boolean(user && params.from === "dashboard");
+  const backHref = fromDashboard
+    ? user?.role === "staff" || user?.role === "admin"
+      ? "/staff"
+      : "/home"
+    : "/";
+  const backLabel = fromDashboard ? "Back to Dashboard" : "Back to Home";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -33,11 +48,11 @@ export default async function SchedulesPage(): Promise<React.ReactElement> {
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-3">
           <Link
-            href="/"
+            href={backHref}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Home</span>
+            <span>{backLabel}</span>
           </Link>
 
           <div className="flex items-center gap-3">
@@ -188,3 +203,4 @@ export default async function SchedulesPage(): Promise<React.ReactElement> {
     </div>
   );
 }
+

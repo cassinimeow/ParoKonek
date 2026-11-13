@@ -5,6 +5,7 @@ import { PublicHeader } from "@/components/public-header";
 import { ParishionerNav } from "@/components/parishioner-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { ChangeMpinForm } from "@/components/profile/change-mpin-form";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/lib/actions/auth";
@@ -45,6 +46,8 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
           email={user.email}
         />
 
+        <ChangeMpinForm email={user.email} />
+
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-xs">
           <div className="space-y-1">
             <h2 className="text-sm font-bold">Appearance &amp; Session</h2>
@@ -69,3 +72,4 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
     </div>
   );
 }
+
