@@ -33,7 +33,9 @@ Phase 3 delivered the complete **Parishioner Portal** and **Service Request** wo
 | :--- | :--- |
 | `lib/validations/requests.ts` | Shared Zod schemas (`baptismalRequestSchema`, `massIntentionSchema`, `profileUpdateSchema`) and `validateDocumentFile` helper (JPG/PNG/PDF, max 5 MB). |
 | `lib/actions/requests.ts` | Server Actions (`submitBaptismalRequestAction`, `submitMassIntentionAction`, `cancelPendingRequestAction`, `resubmitReturnedDocumentAction`, `updateProfileAction`). |
-| `components/parishioner-nav.tsx` | Responsive navigation bar for `/home`, `/services`, `/ticket`, and `/profile`. |
+| `components/parishioner-nav.tsx` | Responsive navigation bar for `/home` (**Dashboard**), `/services`, `/ticket`, and `/profile`. |
+| `app/schedules/page.tsx` & `components/public-header.tsx` | Dedicated public `/schedules` page for Mass Schedules, Office Hours, and Contact Details, linked from the header and landing page. |
+| `app/loading.tsx` & `app/announcements/loading.tsx` | Centered loading spinner shown during page transitions. |
 | `app/home/page.tsx` | Parishioner home dashboard with active request cards, empty state, and latest announcements. |
 | `app/services/page.tsx` | Service selector enforcing at most 1 active request per service type. |
 | `components/services/baptismal-form.tsx` & `app/services/baptismal/page.tsx` | Baptismal Certificate request form with private document upload. |
@@ -64,3 +66,4 @@ Phase 4 will branch into `phase-4-staff-review` to build the **Staff & Admin Por
 1. `/staff` dashboard with queue counts and today's scheduled claims.
 2. `/staff/requests` review queue with signed-URL document viewer and **Approve / Return / Decline** actions with remarks.
 3. Claim date scheduling respecting parish office hours and closed dates, plus `audit_logs` viewer.
+

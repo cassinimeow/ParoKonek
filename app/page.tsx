@@ -1,10 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import {
-  Clock,
   CalendarDays,
-  Phone,
-  Mail,
   ShieldCheck,
   FileCheck2,
   QrCode,
@@ -17,7 +14,6 @@ import { PublicHeader } from "@/components/public-header";
 import { OpenAuthButton } from "@/components/auth/open-auth-button";
 import {
   PARISH_INFO,
-  DEFAULT_MASS_SCHEDULE_GROUPS,
   SERVICES_OVERVIEW,
 } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
@@ -373,121 +369,29 @@ export default async function LandingPage(): Promise<React.ReactElement> {
           )}
         </section>
 
-        {/* Mass Schedules & Office Hours */}
-        <section
-          aria-labelledby="schedules-heading"
-          className="grid gap-6 lg:grid-cols-3"
-        >
-          {/* Mass Schedules */}
-          <div className="space-y-4 lg:col-span-2">
-            <div className="flex items-center gap-2">
-              <CalendarDays
-                className="h-5 w-5 text-primary"
-                aria-hidden="true"
-              />
-              <h2
-                id="schedules-heading"
-                className="text-xl font-bold tracking-tight"
-              >
-                Official Mass Schedules
-              </h2>
+        {/* Schedules & Contact Quick Link */}
+        <section className="rounded-xl border border-border bg-card p-6 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+              <CalendarDays className="h-5 w-5" aria-hidden="true" />
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              {DEFAULT_MASS_SCHEDULE_GROUPS.map((group) => (
-                <div
-                  key={group.groupTitle}
-                  className="rounded-xl border border-border bg-card p-5 shadow-xs"
-                >
-                  <h3 className="font-semibold text-primary">
-                    {group.groupTitle}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {group.daysSubtitle}
-                  </p>
-
-                  <ul className="mt-4 space-y-2.5">
-                    {group.slots.map((slot) => (
-                      <li
-                        key={`${group.groupTitle}-${slot.timeLabel}`}
-                        className="flex items-center justify-between rounded-lg bg-muted/70 px-3 py-2 text-sm"
-                      >
-                        <span className="font-semibold text-foreground">
-                          {slot.timeLabel}
-                        </span>
-                        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-                          {slot.label}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+            <div>
+              <h2 className="text-base font-bold text-card-foreground">
+                Mass Schedules, Office Hours &amp; Parish Contact
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                View our daily Tagalog/English mass times, office hours (9:00 AM – 6:00 PM), and contact numbers.
+              </p>
             </div>
           </div>
 
-          {/* Office Hours & Contact Card */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
-              <h2 className="text-xl font-bold tracking-tight">
-                Parish Office &amp; Contact
-              </h2>
-            </div>
-
-            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Office Hours
-                </p>
-                <p className="mt-1 text-base font-semibold text-foreground">
-                  {PARISH_INFO.officeHours.daysLabel}
-                </p>
-                <p className="text-sm text-foreground">
-                  {PARISH_INFO.officeHours.hoursLabel}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Lunch Break: {PARISH_INFO.officeHours.lunchBreakLabel}
-                </p>
-              </div>
-
-              <div className="border-t border-border pt-4 space-y-2.5 text-sm">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Contact Details
-                </p>
-                <div className="flex items-center gap-2.5">
-                  <Phone
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Landline: <strong>{PARISH_INFO.contact.landline}</strong>
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Phone
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Mobile: <strong>{PARISH_INFO.contact.mobile}</strong>
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Mail
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <a
-                    href={`mailto:${PARISH_INFO.contact.email}`}
-                    className="font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    {PARISH_INFO.contact.email}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+          <Link
+            href="/schedules"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span>View Schedules &amp; Contact</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </section>
       </main>
 

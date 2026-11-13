@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Home, FilePlus2, Ticket, User } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/home", label: "Home", icon: Home },
+  { href: "/home", label: "Dashboard", icon: Home },
   { href: "/services", label: "Services", icon: FilePlus2 },
   { href: "/ticket", label: "My Ticket", icon: Ticket },
   { href: "/profile", label: "Profile", icon: User },
@@ -43,3 +43,4 @@ export function ParishionerNav(): React.ReactElement {
     </nav>
   );
 }
+

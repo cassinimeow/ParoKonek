@@ -5,7 +5,9 @@ All notable changes to **ParoKonek** are documented in this file by development 
 ## [Phase 3 — Service Requests & Parishioner Portal] - 2026-11-13 (`phase-3-service-requests`)
 
 ### Added
-- **Parishioner Portal Navigation (`components/parishioner-nav.tsx`):** Persistent navigation bar linking `/home`, `/services`, `/ticket`, and `/profile`.
+- **Parishioner Portal Navigation (`components/parishioner-nav.tsx`):** Persistent navigation bar linking `/home` (**Dashboard**), `/services`, `/ticket`, and `/profile`.
+- **Dedicated Schedules & Contact Page (`app/schedules/page.tsx`, `components/public-header.tsx`, `app/page.tsx`):** Moved Mass Schedules, Office Hours, and Contact Details to `/schedules` and added a `Schedules` link in the public header.
+- **Loading Spinner (`app/loading.tsx`, `app/announcements/loading.tsx`):** Replaced blank skeleton boxes with a clean centered loading spinner during page transitions.
 - **Parishioner Home (`app/home/page.tsx`):** Personalized greeting, active service request cards (or empty state), quick links, and latest published announcements.
 - **Services & Request Forms (`app/services/page.tsx`, `app/services/baptismal/page.tsx`, `app/services/mass-intention/page.tsx`):** Baptismal Certificate request form with private Supabase Storage document upload (`request-documents` bucket, JPG/PNG/PDF max 5 MB) and Mass Intention form with 2-day advance cutoff and live schedule filtering.
 - **My Ticket & Status Tracking (`app/ticket/page.tsx`, `components/ticket/request-actions.tsx`):** Active request status timeline (`Pending` → `Under Review` → `Approved` → `Completed`), cancel button while `Pending`, document re-upload when `Returned`, and request history.

@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  CalendarDays,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthSheet, type AuthTab } from "@/components/auth/auth-sheet";
@@ -134,6 +135,17 @@ export function PublicHeader({ user }: PublicHeaderProps): React.ReactElement {
               >
                 <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Announcements</span>
+              </Link>
+              <Link
+                href="/schedules"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  pathname.startsWith("/schedules")
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Schedules</span>
               </Link>
             </nav>
           </div>
