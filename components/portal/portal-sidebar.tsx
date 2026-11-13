@@ -1,10 +1,19 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Home, Megaphone, CalendarDays, PanelLeftClose } from "lucide-react";
+import { CalendarDays, Home, Megaphone, X } from "lucide-react";
+import {
+  ADMIN_ONLY_NAV_ITEMS,
+  PARISHIONER_NAV_ITEMS,
+  STAFF_NAV_ITEMS,
+} from "@/components/portal/portal-nav-items";
+import { PARISH_INFO } from "@/lib/constants/parish";
+import type { UserRole } from "@/types/database";
 
-const SIDEBAR_LINKS = [
+const PARISH_PAGE_LINKS = [
   {
     href: "/",
     matchPrefix: null,
@@ -26,75 +35,241 @@ const SIDEBAR_LINKS = [
 ] as const;
 
 interface PortalSidebarProps {
-  isDesktopOpen: boolean;
-  isMobileOpen: boolean;
-  onCollapseDesktop: () => void;
-  onCloseMobile: () => void;
+  userRole?: UserRole | null;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export function PortalSidebar({
-  isDesktopOpen,
-  isMobileOpen,
-  onCollapseDesktop,
-  onCloseMobile,
-}: PortalSidebarProps): React.ReactElement | null {
+  userRole,
+  isOpen,
+  onClose,
+}: PortalSidebarProps): React.ReactElement {
   const pathname = usePathname();
 
-  if (!isDesktopOpen && !isMobileOpen) {
-    return null;
-  }
+  React.useEffect(() => {
+    if (!isOpen) return;
 
-  const visibilityClasses = [
-    isMobileOpen ? "block" : "hidden",
-    isDesktopOpen ? "md:block" : "md:hidden",
-  ].join(" ");
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  const isStaffOrAdmin = userRole === "staff" || userRole === "admin";
+  const isAdmin = userRole === "admin";
 
   return (
-    <aside
-      aria-label="Parish public navigation"
-      className={`${visibilityClasses} w-full shrink-0 print:hidden md:sticky md:top-24 md:w-52 md:self-start lg:w-56`}
+    <div
+      className={`fixed inset-0 z-50 flex justify-start transition-[visibility] duration-200 print:hidden ${
+        isOpen ? "pointer-events-auto visible" : "pointer-events-none invisible"
+      }`}
+      role="dialog"
+      aria-modal="true"
+      aria-hidden={!isOpen}
+      aria-labelledby="portal-drawer-title"
     >
-      <div className="rounded-xl border border-border bg-card p-2 shadow-xs">
-        <div className="flex items-center justify-between px-3 pb-1.5 pt-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Parish Pages
-          </p>
+      {/* Backdrop overlay */}
+      <div
+        className={`fixed inset-0 bg-foreground/40 backdrop-blur-xs transition-opacity duration-200 ${
+          isOpen ? "opacity-100" : "opacity-0"
+        }`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Slide-in left drawer */}
+      <aside
+        aria-label="Portal drawer navigation"
+        className={`relative z-10 flex h-full w-full max-w-xs flex-col overflow-y-auto border-r border-border bg-card text-card-foreground shadow-2xl transition-transform duration-200 ease-out ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Drawer Header */}
+        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-5 py-4 backdrop-blur-md">
+          <div className="flex items-center gap-2.5">
+            <Image
+              src="/parokonek-logo.jpg"
+              alt="ParoKonek Logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-lg border border-border bg-white object-cover"
+            />
+            <div>
+              <h2
+                id="portal-drawer-title"
+                className="text-base font-bold tracking-tight text-primary"
+              >
+                {PARISH_INFO.systemName} Menu
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {PARISH_INFO.name}
+              </p>
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={onCollapseDesktop}
-            aria-label="Collapse parish sidebar"
-            title="Collapse sidebar"
-            className="hidden md:inline-flex items-center justify-center rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            className="rounded-lg border border-border bg-background p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <nav className="flex flex-col gap-1">
-          {SIDEBAR_LINKS.map((item) => {
-            const isActive = item.matchPrefix
-              ? pathname.startsWith(item.matchPrefix)
-              : pathname === "/";
-            const Icon = item.icon;
+        {/* Drawer Body */}
+        <div className="flex-1 space-y-5 p-4">
+          <section className="space-y-1.5">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Parish Pages
+            </p>
+            <nav
+              aria-label="Parish public navigation"
+              className="flex flex-col gap-1"
+            >
+              {PARISH_PAGE_LINKS.map((item) => {
+                const isActive = item.matchPrefix
+                  ? pathname.startsWith(item.matchPrefix)
+                  : pathname === "/";
+                const Icon = item.icon;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onCloseMobile}
-                className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                  isActive
-                    ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      isActive
+                        ? "bg-accent font-semibold text-accent-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </section>
+
+          {!isStaffOrAdmin && (
+            <section className="space-y-1.5 border-t border-border pt-4">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Parishioner Portal
+              </p>
+              <nav
+                aria-label="Parishioner portal links"
+                className="flex flex-col gap-1"
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-    </aside>
+                {PARISHIONER_NAV_ITEMS.map((item) => {
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                        isActive
+                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </section>
+          )}
+
+          {isStaffOrAdmin && (
+            <section className="space-y-1.5 border-t border-border pt-4">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Staff Workspace
+              </p>
+              <nav
+                aria-label="Staff workspace navigation"
+                className="flex flex-col gap-1"
+              >
+                {STAFF_NAV_ITEMS.map((item) => {
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                        isActive
+                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </section>
+          )}
+
+          {isAdmin && (
+            <section className="space-y-1.5 border-t border-border pt-4">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Administration
+              </p>
+              <nav
+                aria-label="Administrator tools navigation"
+                className="flex flex-col gap-1"
+              >
+                {ADMIN_ONLY_NAV_ITEMS.map((item) => {
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                        isActive
+                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </section>
+          )}
+        </div>
+      </aside>
+    </div>
   );
 }

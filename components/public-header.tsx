@@ -11,12 +11,11 @@ import {
   LogOut,
   Megaphone,
   CalendarDays,
-  PanelLeftOpen,
-  PanelLeftClose,
+  Menu,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthSheet, type AuthTab } from "@/components/auth/auth-sheet";
-import { getPortalNavItems } from "@/components/portal/portal-nav-items";
+import { getHeaderPortalNavItems } from "@/components/portal/portal-nav-items";
 import { signOutAction } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import type { UserRole } from "@/types/database";
@@ -30,18 +29,14 @@ export interface PublicHeaderUser {
 
 interface PublicHeaderProps {
   user: PublicHeaderUser | null;
-  isDesktopSidebarOpen?: boolean;
-  onToggleDesktopSidebar?: () => void;
-  isMobileSidebarOpen?: boolean;
-  onToggleMobileSidebar?: () => void;
+  isSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
 }
 
 export function PublicHeader({
   user,
-  isDesktopSidebarOpen = true,
-  onToggleDesktopSidebar,
-  isMobileSidebarOpen = false,
-  onToggleMobileSidebar,
+  isSidebarOpen = false,
+  onToggleSidebar,
 }: PublicHeaderProps): React.ReactElement {
   const pathname = usePathname();
   const router = useRouter();
@@ -104,58 +99,36 @@ export function PublicHeader({
 
   const fromQuery = isInPortal ? "?from=dashboard" : "";
 
-  const portalNavItems = getPortalNavItems(user?.role);
+  const portalNavItems = getHeaderPortalNavItems(user?.role);
 
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          {/* Left: Sidebar toggle (portal), Brand identity & navigation links */}
-          <div className="flex items-center gap-3 sm:gap-5">
-            {isInPortal && onToggleDesktopSidebar && (
-              <button
-                type="button"
-                onClick={onToggleDesktopSidebar}
-                aria-label={
-                  isDesktopSidebarOpen
-                    ? "Collapse parish sidebar"
-                    : "Expand parish sidebar"
-                }
-                aria-expanded={isDesktopSidebarOpen}
-                title={
-                  isDesktopSidebarOpen
-                    ? "Collapse parish sidebar"
-                    : "Expand parish sidebar"
-                }
-                className="hidden md:inline-flex items-center justify-center rounded-lg border border-border bg-card p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {isDesktopSidebarOpen ? (
-                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            )}
+        <div className="flex w-full items-center gap-3 px-3 py-3.5 sm:px-5">
+          {isInPortal && onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label={
+                isSidebarOpen
+                  ? "Close navigation menu"
+                  : "Open navigation menu"
+              }
+              aria-expanded={isSidebarOpen}
+              title={
+                isSidebarOpen
+                  ? "Close navigation menu"
+                  : "Open navigation menu"
+              }
+              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-border bg-card p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
 
-            {isInPortal && onToggleMobileSidebar && (
-              <button
-                type="button"
-                onClick={onToggleMobileSidebar}
-                aria-label={
-                  isMobileSidebarOpen
-                    ? "Close parish sidebar"
-                    : "Open parish sidebar"
-                }
-                aria-expanded={isMobileSidebarOpen}
-                className="inline-flex md:hidden items-center justify-center rounded-lg border border-border bg-card p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {isMobileSidebarOpen ? (
-                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            )}
+          <div className="mx-auto flex min-w-0 w-full max-w-6xl flex-1 items-center justify-between gap-3 sm:px-1">
+            {/* Left: Brand identity & navigation links */}
+            <div className="flex items-center gap-3 sm:gap-5">
 
             <Link
               href="/"
@@ -299,6 +272,7 @@ export function PublicHeader({
                 </button>
               </div>
             )}
+          </div>
           </div>
         </div>
       </header>
