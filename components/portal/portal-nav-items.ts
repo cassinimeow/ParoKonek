@@ -4,6 +4,7 @@ import {
   Ticket,
   User,
   ClipboardList,
+  ScanQrCode,
   ScrollText,
 } from "lucide-react";
 import type { UserRole } from "@/types/database";
@@ -21,6 +22,12 @@ export const STAFF_NAV_ITEMS = [
     href: "/staff/requests",
     label: "Review Queue",
     icon: ClipboardList,
+    exact: false,
+  },
+  {
+    href: "/staff/scanner",
+    label: "QR Scanner",
+    icon: ScanQrCode,
     exact: false,
   },
 ] as const;
