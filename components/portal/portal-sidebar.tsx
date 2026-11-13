@@ -52,7 +52,7 @@ export function PortalSidebar({
   return (
     <aside
       aria-label="Parish public navigation"
-      className={`${visibilityClasses} w-full shrink-0 md:sticky md:top-24 md:w-52 md:self-start lg:w-56`}
+      className={`${visibilityClasses} w-full shrink-0 print:hidden md:sticky md:top-24 md:w-52 md:self-start lg:w-56`}
     >
       <div className="rounded-xl border border-border bg-card p-2 shadow-xs">
         <div className="flex items-center justify-between px-3 pb-1.5 pt-1">

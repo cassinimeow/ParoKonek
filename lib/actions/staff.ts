@@ -11,10 +11,24 @@ import {
 } from "@/lib/validations/staff";
 import {
   computeEarliestClaimDateIso,
+  computeTicketExpiryTimestamptz,
+  formatReadableDate,
   getManilaTodayIso,
   validateClaimDateForRequest,
+  type ClosedDateRule,
+  type OfficeHourRule,
 } from "@/lib/utils/scheduling";
-import type { UserRole } from "@/types/database";
+import {
+  formatManilaTimestamp,
+  formatServiceTypeLabel,
+} from "@/lib/utils/requests-display";
+import { generateRandomTicketCode } from "@/lib/utils/tickets";
+import {
+  notifyRequestApproved,
+  notifyRequestDeclined,
+  notifyRequestReturned,
+} from "@/lib/email/resend";
+import type { ServiceType, UserRole } from "@/types/database";
 
 export interface StaffActionResult {
   success: boolean;
@@ -67,10 +81,60 @@ function revalidateStaffAndParishionerPaths(requestId: string): void {
   revalidatePath("/staff");
   revalidatePath("/staff/requests");
   revalidatePath(`/staff/requests/${requestId}`);
+  revalidatePath("/staff/scanner");
   revalidatePath("/staff/audit-logs");
   revalidatePath("/home");
   revalidatePath("/services");
   revalidatePath("/ticket");
+}
+
+async function issueUniqueTicketRow(params: {
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>;
+  requestId: string;
+  validUntilIso: string;
+}): Promise<{ ok: true; ticketCode: string } | { ok: false; message: string }> {
+  const { supabase, requestId, validUntilIso } = params;
+
+  const { data: existingTicket } = await supabase
+    .from("tickets")
+    .select("ticket_code")
+    .eq("request_id", requestId)
+    .maybeSingle();
+
+  if (existingTicket) {
+    return { ok: true, ticketCode: existingTicket.ticket_code };
+  }
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const ticketCode = generateRandomTicketCode();
+    const { data: inserted, error } = await supabase
+      .from("tickets")
+      .insert({
+        request_id: requestId,
+        ticket_code: ticketCode,
+        status: "active",
+        valid_until: validUntilIso,
+      })
+      .select("ticket_code")
+      .single();
+
+    if (!error && inserted) {
+      return { ok: true, ticketCode: inserted.ticket_code };
+    }
+
+    // Retry only if a rare ticket_code collision occurred
+    if (!error?.message?.includes("ticket_code")) {
+      return {
+        ok: false,
+        message: error?.message ?? "Failed to issue QR ticket.",
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    message: "Unable to generate a unique ticket code. Please try again.",
+  };
 }
 
 export async function startReviewRequestAction(
@@ -196,7 +260,7 @@ export async function submitStaffDecisionAction(
 
   const { data: existing, error: fetchError } = await auth.supabase
     .from("service_requests")
-    .select("id, reference_no, service_type, status, archived_at")
+    .select("id, reference_no, user_id, service_type, status, archived_at")
     .eq("id", parsed.data.requestId)
     .single();
 
@@ -212,6 +276,11 @@ export async function submitStaffDecisionAction(
   }
 
   const nowIso = new Date().toISOString();
+
+  let approvalScheduleMeta: {
+    claimDateIso: string;
+    validUntilIso: string;
+  } | null = null;
 
   // Enforce SQL scheduling rules on the server before updating status
   if (parsed.data.decision === "approve") {
@@ -230,16 +299,18 @@ export async function submitStaffDecisionAction(
         .gte("closed_date", todayIso),
       auth.supabase
         .from("service_settings")
-        .select("processing_working_days")
+        .select("processing_working_days, ticket_validity_working_days")
         .eq("service_type", existing.service_type)
         .single(),
     ]);
 
-    const officeHours = hoursRes.data ?? [];
-    const closedDates = closedRes.data ?? [];
+    const officeHours: OfficeHourRule[] = hoursRes.data ?? [];
+    const closedDates: ClosedDateRule[] = closedRes.data ?? [];
     const processingWorkingDays =
       settingRes.data?.processing_working_days ??
       (existing.service_type === "baptismal_cert" ? 3 : 0);
+    const validityWorkingDays =
+      settingRes.data?.ticket_validity_working_days ?? 7;
 
     const earliestDateIso = computeEarliestClaimDateIso(
       todayIso,
@@ -263,6 +334,15 @@ export async function submitStaffDecisionAction(
         message: check.reason ?? "Selected claim date is not available.",
       };
     }
+
+    const validUntilIso = computeTicketExpiryTimestamptz(
+      claimDateIso,
+      validityWorkingDays,
+      officeHours,
+      closedDates
+    );
+
+    approvalScheduleMeta = { claimDateIso, validUntilIso };
   }
 
   // DB state machine requires pending -> under_review before approved/returned/declined
@@ -313,12 +393,83 @@ export async function submitStaffDecisionAction(
     };
   }
 
+  // Generate single-use QR ticket immediately upon approval
+  let issuedTicketCode: string | null = null;
+  if (parsed.data.decision === "approve" && approvalScheduleMeta) {
+    const ticketRes = await issueUniqueTicketRow({
+      supabase: auth.supabase,
+      requestId: existing.id,
+      validUntilIso: approvalScheduleMeta.validUntilIso,
+    });
+
+    if (!ticketRes.ok) {
+      revalidateStaffAndParishionerPaths(existing.id);
+      return {
+        success: true,
+        message: `Request ${existing.reference_no} approved for ${approvalScheduleMeta.claimDateIso}, but QR ticket generation reported: ${ticketRes.message}. You can issue it from the request details page.`,
+      };
+    }
+
+    issuedTicketCode = ticketRes.ticketCode;
+  }
+
+  // Send transactional status email via Resend (gracefully skipped if RESEND_API_KEY is unset)
+  const { data: requesterProfile } = await auth.supabase
+    .from("profiles")
+    .select("full_name, email")
+    .eq("id", existing.user_id)
+    .maybeSingle();
+
+  if (requesterProfile?.email) {
+    const serviceLabel = formatServiceTypeLabel(
+      existing.service_type as ServiceType
+    );
+
+    if (
+      parsed.data.decision === "approve" &&
+      approvalScheduleMeta &&
+      issuedTicketCode
+    ) {
+      await notifyRequestApproved({
+        to: requesterProfile.email,
+        fullName: requesterProfile.full_name,
+        referenceNo: existing.reference_no,
+        serviceLabel,
+        claimDateLabel: formatReadableDate(approvalScheduleMeta.claimDateIso),
+        ticketCode: issuedTicketCode,
+        validUntilLabel: formatManilaTimestamp(
+          approvalScheduleMeta.validUntilIso
+        ),
+      });
+    } else if (parsed.data.decision === "return") {
+      await notifyRequestReturned({
+        to: requesterProfile.email,
+        fullName: requesterProfile.full_name,
+        referenceNo: existing.reference_no,
+        serviceLabel,
+        remarks:
+          parsed.data.staffRemarks?.trim() ||
+          "Please review and re-upload your requirement document.",
+      });
+    } else if (parsed.data.decision === "decline") {
+      await notifyRequestDeclined({
+        to: requesterProfile.email,
+        fullName: requesterProfile.full_name,
+        referenceNo: existing.reference_no,
+        serviceLabel,
+        remarks:
+          parsed.data.staffRemarks?.trim() ||
+          "Please coordinate with the parish office for details.",
+      });
+    }
+  }
+
   revalidateStaffAndParishionerPaths(existing.id);
 
   if (parsed.data.decision === "approve") {
     return {
       success: true,
-      message: `Request ${existing.reference_no} approved! Scheduled claim date: ${parsed.data.claimDate}.`,
+      message: `Request ${existing.reference_no} approved! Claim Date: ${parsed.data.claimDate} · QR Ticket ${issuedTicketCode} issued.`,
     };
   }
 
@@ -332,5 +483,79 @@ export async function submitStaffDecisionAction(
   return {
     success: true,
     message: `Request ${existing.reference_no} has been declined with remarks.`,
+  };
+}
+
+export async function ensureTicketForApprovedRequestAction(
+  requestId: string
+): Promise<StaffActionResult> {
+  const auth = await requireStaffActor();
+  if (!auth.ok) {
+    return { success: false, message: auth.message };
+  }
+
+  const parsedId = z.string().uuid("Invalid request ID.").safeParse(requestId);
+  if (!parsedId.success) {
+    return { success: false, message: "Invalid request reference." };
+  }
+
+  const { data: reqRow, error: reqError } = await auth.supabase
+    .from("service_requests")
+    .select("id, reference_no, service_type, status, claim_date, archived_at")
+    .eq("id", parsedId.data)
+    .single();
+
+  if (reqError || !reqRow || reqRow.archived_at) {
+    return { success: false, message: "Service request not found." };
+  }
+
+  if (reqRow.status !== "approved" || !reqRow.claim_date) {
+    return {
+      success: false,
+      message:
+        "Tickets can only be issued for approved requests with a scheduled claim date.",
+    };
+  }
+
+  const todayIso = getManilaTodayIso();
+  const [hoursRes, closedRes, settingRes] = await Promise.all([
+    auth.supabase
+      .from("office_hours")
+      .select(
+        "day_of_week, day_name, is_open, open_time, close_time, break_start, break_end"
+      ),
+    auth.supabase
+      .from("closed_dates")
+      .select("closed_date, reason")
+      .gte("closed_date", todayIso),
+    auth.supabase
+      .from("service_settings")
+      .select("ticket_validity_working_days")
+      .eq("service_type", reqRow.service_type)
+      .single(),
+  ]);
+
+  const validUntilIso = computeTicketExpiryTimestamptz(
+    reqRow.claim_date,
+    settingRes.data?.ticket_validity_working_days ?? 7,
+    hoursRes.data ?? [],
+    closedRes.data ?? []
+  );
+
+  const issued = await issueUniqueTicketRow({
+    supabase: auth.supabase,
+    requestId: reqRow.id,
+    validUntilIso,
+  });
+
+  if (!issued.ok) {
+    return { success: false, message: issued.message };
+  }
+
+  revalidateStaffAndParishionerPaths(reqRow.id);
+
+  return {
+    success: true,
+    message: `QR Ticket ${issued.ticketCode} is active for ${reqRow.reference_no}.`,
   };
 }

@@ -1,5 +1,10 @@
 import { INTENTION_TYPES } from "@/lib/validations/requests";
-import type { Json, RequestStatus, ServiceType } from "@/types/database";
+import type {
+  Json,
+  RequestStatus,
+  ServiceType,
+  TicketStatus,
+} from "@/types/database";
 
 export const REQUEST_STATUS_BADGE: Record<RequestStatus, string> = {
   pending: "bg-secondary text-secondary-foreground",
@@ -11,6 +16,21 @@ export const REQUEST_STATUS_BADGE: Record<RequestStatus, string> = {
   expired: "bg-muted text-muted-foreground",
   cancelled: "bg-muted text-muted-foreground",
 };
+
+export const TICKET_STATUS_BADGE: Record<TicketStatus, string> = {
+  active: "bg-success/15 text-success",
+  used: "bg-info/15 text-info",
+  expired: "bg-muted text-muted-foreground",
+};
+
+export function isTicketPastValidUntil(
+  validUntilIso: string,
+  now: Date = new Date()
+): boolean {
+  const expiryMs = new Date(validUntilIso).getTime();
+  if (Number.isNaN(expiryMs)) return false;
+  return now.getTime() > expiryMs;
+}
 
 export function formatRequestStatus(status: string): string {
   return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

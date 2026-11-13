@@ -16,7 +16,7 @@ export function ParishionerNav({
   return (
     <nav
       aria-label="Portal mobile navigation"
-      className="border-b border-border bg-muted/40 md:hidden"
+      className="border-b border-border bg-muted/40 md:hidden print:hidden"
     >
       <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6">
         {navItems.map((item) => {

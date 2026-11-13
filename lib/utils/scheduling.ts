@@ -195,3 +195,32 @@ export function formatReadableDate(dateIso: string): string {
     year: "numeric",
   });
 }
+
+/**
+ * Computes the QR ticket `valid_until` timestamptz (end of day in Asia/Manila)
+ * by advancing `validityWorkingDays` open parish days from `claimDateIso`
+ * (per policy: valid from scheduled claim date until 7 working days thereafter).
+ */
+export function computeTicketExpiryTimestamptz(
+  claimDateIso: string,
+  validityWorkingDays: number,
+  officeHours: readonly OfficeHourRule[],
+  closedDates: readonly ClosedDateRule[]
+): string {
+  const targetWorkingDays = Math.max(1, validityWorkingDays);
+  let counted = 0;
+  let candidate = claimDateIso;
+
+  for (let i = 0; i < 120; i += 1) {
+    candidate = addCalendarDaysIso(candidate, 1);
+    if (checkDateAvailability(candidate, officeHours, closedDates).valid) {
+      counted += 1;
+      if (counted >= targetWorkingDays) {
+        return new Date(`${candidate}T23:59:59+08:00`).toISOString();
+      }
+    }
+  }
+
+  const fallbackIso = addCalendarDaysIso(claimDateIso, targetWorkingDays);
+  return new Date(`${fallbackIso}T23:59:59+08:00`).toISOString();
+}

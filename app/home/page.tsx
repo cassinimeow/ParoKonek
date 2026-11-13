@@ -7,11 +7,15 @@ import {
   Megaphone,
   ArrowRight,
   Clock,
+  QrCode,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { TicketRealtimeSync } from "@/components/ticket/ticket-realtime-sync";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
+
+export const dynamic = "force-dynamic";
 
 const STATUS_BADGE: Record<string, string> = {
   pending: "bg-secondary text-secondary-foreground",
@@ -64,8 +68,26 @@ export default async function ParishionerHomePage({
   const activeRequests = activeRes.data ?? [];
   const announcements = annRes.data ?? [];
 
+  const approvedRequestIds = activeRequests
+    .filter((r) => r.status === "approved")
+    .map((r) => r.id);
+
+  const ticketCodeByRequestId = new Map<string, string>();
+  if (supabase && approvedRequestIds.length > 0) {
+    const { data: ticketRows } = await supabase
+      .from("tickets")
+      .select("request_id, ticket_code")
+      .eq("status", "active")
+      .in("request_id", approvedRequestIds);
+
+    for (const row of ticketRows ?? []) {
+      ticketCodeByRequestId.set(row.request_id, row.ticket_code);
+    }
+  }
+
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
+      <TicketRealtimeSync userId={user.id} />
       {params.verified === "1" && (
           <div className="flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-sm text-foreground">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
@@ -150,6 +172,14 @@ export default async function ParishionerHomePage({
                       ? "Baptismal Certificate Request"
                       : "Mass Intention"}
                   </h3>
+                  {req.status === "approved" && ticketCodeByRequestId.has(req.id) && (
+                    <div className="inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        QR Ticket Ready: {ticketCodeByRequestId.get(req.id)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
