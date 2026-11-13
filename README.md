@@ -39,6 +39,7 @@ ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a
    ```bash
    cp .env.example .env.local
    ```
+   Optional variables for Phase 5 email alerts and scheduled QR ticket expiration: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET`.
 
 3. **Link & push Supabase database migrations (first-time setup):**
    ```bash

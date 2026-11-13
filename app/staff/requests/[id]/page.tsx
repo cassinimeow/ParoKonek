@@ -12,6 +12,8 @@ import {
   History,
   Mail,
   Phone,
+  QrCode,
+  ScanQrCode,
   ShieldCheck,
   User,
 } from "lucide-react";
@@ -20,6 +22,7 @@ import {
   DocumentReviewCard,
   type StaffDocumentItem,
 } from "@/components/staff/document-review-card";
+import { IssueTicketButton } from "@/components/staff/issue-ticket-button";
 import { ReviewDecisionForm } from "@/components/staff/review-decision-form";
 import {
   fetchMassScheduleMap,
@@ -36,6 +39,7 @@ import {
   formatServiceTypeLabel,
   readPayloadString,
   REQUEST_STATUS_BADGE,
+  TICKET_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
 import {
   checkDateAvailability,
@@ -51,6 +55,7 @@ export const dynamic = "force-dynamic";
 type ServiceRequestRow = Database["public"]["Tables"]["service_requests"]["Row"];
 type RequestDocumentRow = Database["public"]["Tables"]["request_documents"]["Row"];
 type AuditLogRow = Database["public"]["Tables"]["audit_logs"]["Row"];
+type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,11 +73,11 @@ export default async function StaffRequestDetailPage({
     notFound();
   }
 
-  const user = await requireStaffPageUser(`/staff/requests/${id}`);
   const supabase = await createClient();
   const todayIso = getManilaTodayIso();
 
   if (!supabase) {
+    const user = await requireStaffPageUser(`/staff/requests/${id}`);
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
@@ -85,90 +90,146 @@ export default async function StaffRequestDetailPage({
     );
   }
 
-  const { data: requestData, error: requestError } = await supabase
-    .from("service_requests")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  // Parallelize auth check alongside request/sub-resource queries and Stage 2 lookups
+  // so Supabase RTTs overlap instead of waterfalling sequentially.
+  const [user, detailPayload] = await Promise.all([
+    requireStaffPageUser(`/staff/requests/${id}`),
+    (async () => {
+      const [requestRes, docsRes, schedulingCtx, ticketRes, auditRes] =
+        await Promise.all([
+          supabase
+            .from("service_requests")
+            .select("*")
+            .eq("id", id)
+            .maybeSingle(),
+          supabase
+            .from("request_documents")
+            .select(
+              "id, request_id, label, storage_path, file_name, mime_type, size_bytes, review_status, remarks, uploaded_at"
+            )
+            .eq("request_id", id)
+            .order("uploaded_at", { ascending: true }),
+          fetchSchedulingContext(supabase, todayIso),
+          supabase
+            .from("tickets")
+            .select("*")
+            .eq("request_id", id)
+            .maybeSingle(),
+          supabase
+            .from("audit_logs")
+            .select("*")
+            .eq("entity_id", id)
+            .order("created_at", { ascending: false })
+            .limit(30),
+        ]);
 
-  if (requestError) {
+      if (requestRes.error || !requestRes.data) {
+        return {
+          error: requestRes.error?.message ?? null,
+          request: null as ServiceRequestRow | null,
+          rawDocs: [] as RequestDocumentRow[],
+          schedulingCtx,
+          scheduleMap: new Map(),
+          ticketRow: null as TicketRow | null,
+          auditLogs: [] as AuditLogRow[],
+          profileMap: new Map(),
+          signedUrlByPath: new Map<string, string | null>(),
+        };
+      }
+
+      const requestRow = requestRes.data as ServiceRequestRow;
+      const rawDocs = (docsRes.data ?? []) as RequestDocumentRow[];
+      const ticketRow = (ticketRes.data ?? null) as TicketRow | null;
+      const auditLogs = (auditRes.data ?? []) as AuditLogRow[];
+
+      const profileIdsToLoad = [
+        requestRow.user_id,
+        requestRow.reviewed_by,
+        ticketRow?.scanned_by ?? null,
+        ...auditLogs.map((log) => log.actor_id),
+      ].filter((val): val is string => Boolean(val));
+
+      const storagePaths = rawDocs.map((doc) => doc.storage_path);
+
+      const [profileMap, scheduleMap, signedUrlsRes] = await Promise.all([
+        fetchProfileMap(supabase, profileIdsToLoad),
+        fetchMassScheduleMap(
+          supabase,
+          requestRow.mass_schedule_id ? [requestRow.mass_schedule_id] : []
+        ),
+        storagePaths.length > 0
+          ? supabase.storage
+              .from("request-documents")
+              .createSignedUrls(storagePaths, 300)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+
+      const signedUrlByPath = new Map<string, string | null>();
+      for (const entry of signedUrlsRes.data ?? []) {
+        if (entry.path) {
+          signedUrlByPath.set(entry.path, entry.signedUrl ?? null);
+        }
+      }
+
+      return {
+        error: null as string | null,
+        request: requestRow,
+        rawDocs,
+        schedulingCtx,
+        scheduleMap,
+        ticketRow,
+        auditLogs,
+        profileMap,
+        signedUrlByPath,
+      };
+    })(),
+  ]);
+
+  if (detailPayload.error) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold">Could not load service request</p>
-            <p className="mt-1">{requestError.message}</p>
+            <p className="mt-1">{detailPayload.error}</p>
           </div>
         </div>
       </PortalShell>
     );
   }
 
-  if (!requestData) {
+  if (!detailPayload.request) {
     notFound();
   }
 
-  const request = requestData as ServiceRequestRow;
+  const request = detailPayload.request;
+  const rawDocs = detailPayload.rawDocs;
+  const schedulingCtx = detailPayload.schedulingCtx;
+  const scheduleMap = detailPayload.scheduleMap;
+  const ticketRow = detailPayload.ticketRow;
+  const auditLogs = user.role === "admin" ? detailPayload.auditLogs : [];
+  const profileMap = detailPayload.profileMap;
 
-  const [docsRes, schedulingCtx, scheduleMap, auditRes] = await Promise.all([
-    supabase
-      .from("request_documents")
-      .select(
-        "id, request_id, label, storage_path, file_name, mime_type, size_bytes, review_status, remarks, uploaded_at"
-      )
-      .eq("request_id", request.id)
-      .order("uploaded_at", { ascending: true }),
-    fetchSchedulingContext(supabase, todayIso),
-    fetchMassScheduleMap(
-      supabase,
-      request.mass_schedule_id ? [request.mass_schedule_id] : []
-    ),
-    user.role === "admin"
-      ? supabase
-          .from("audit_logs")
-          .select("*")
-          .eq("entity_id", request.id)
-          .order("created_at", { ascending: false })
-          .limit(30)
-      : Promise.resolve({ data: null, error: null }),
-  ]);
-
-  const rawDocs = (docsRes.data ?? []) as RequestDocumentRow[];
-  const auditLogs = (auditRes.data ?? []) as AuditLogRow[];
-
-  const profileIdsToLoad = [
-    request.user_id,
-    request.reviewed_by,
-    ...auditLogs.map((log) => log.actor_id),
-  ].filter((val): val is string => Boolean(val));
-
-  const profileMap = await fetchProfileMap(supabase, profileIdsToLoad);
-
-  const documentItems: StaffDocumentItem[] = await Promise.all(
-    rawDocs.map(async (doc) => {
-      const { data: signedData } = await supabase.storage
-        .from("request-documents")
-        .createSignedUrl(doc.storage_path, 300);
-
-      return {
-        id: doc.id,
-        requestId: doc.request_id,
-        label: doc.label,
-        fileName: doc.file_name,
-        mimeType: doc.mime_type,
-        sizeBytes: doc.size_bytes,
-        reviewStatus: doc.review_status,
-        remarks: doc.remarks,
-        uploadedAt: doc.uploaded_at,
-        signedUrl: signedData?.signedUrl ?? null,
-      };
-    })
-  );
+  const documentItems: StaffDocumentItem[] = rawDocs.map((doc) => ({
+    id: doc.id,
+    requestId: doc.request_id,
+    label: doc.label,
+    fileName: doc.file_name,
+    mimeType: doc.mime_type,
+    sizeBytes: doc.size_bytes,
+    reviewStatus: doc.review_status,
+    remarks: doc.remarks,
+    uploadedAt: doc.uploaded_at,
+    signedUrl: detailPayload.signedUrlByPath.get(doc.storage_path) ?? null,
+  }));
 
   const requester = profileMap.get(request.user_id);
   const reviewer = request.reviewed_by
     ? profileMap.get(request.reviewed_by)
+    : undefined;
+  const ticketScanner = ticketRow?.scanned_by
+    ? profileMap.get(ticketRow.scanned_by)
     : undefined;
   const massSchedule = request.mass_schedule_id
     ? scheduleMap.get(request.mass_schedule_id)
@@ -487,27 +548,94 @@ export default async function StaffRequestDetailPage({
               </div>
 
               {request.status === "approved" && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 p-3.5 text-xs text-success">
-                  <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="font-semibold">
-                      Approved for Parish Claiming
-                    </p>
-                    <p className="mt-0.5 text-foreground/80">
-                      Scheduled claim date:{" "}
-                      <strong>
-                        {request.claim_date
-                          ? formatReadableDate(request.claim_date)
-                          : "TBD"}
-                      </strong>
-                      . QR code claiming validation will be enabled in Phase 5.
-                    </p>
+                <div className="space-y-3 rounded-xl border border-success/30 bg-success/10 p-3.5 text-xs">
+                  <div className="flex items-start gap-2.5 text-success">
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold">
+                        Approved for Parish Claiming
+                      </p>
+                      <p className="mt-0.5 text-foreground/80">
+                        Scheduled claim date:{" "}
+                        <strong>
+                          {request.claim_date
+                            ? formatReadableDate(request.claim_date)
+                            : "TBD"}
+                        </strong>
+                        .
+                      </p>
+                    </div>
                   </div>
+
+                  {ticketRow ? (
+                    <div className="space-y-2 rounded-lg border border-border bg-card p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono font-bold text-primary">
+                          <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                          {ticketRow.ticket_code}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TICKET_STATUS_BADGE[ticketRow.status]}`}
+                        >
+                          Ticket: {formatRequestStatus(ticketRow.status)}
+                        </span>
+                      </div>
+                      <p className="text-muted-foreground">
+                        Valid Until:{" "}
+                        <span className="font-medium text-foreground">
+                          {formatManilaTimestamp(ticketRow.valid_until)}
+                        </span>
+                      </p>
+                      <Link
+                        href="/staff/scanner"
+                        className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                      >
+                        <ScanQrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                        Verify on QR Scanner
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-border bg-card p-3 text-xs">
+                      <p className="text-muted-foreground">
+                        No QR ticket has been issued for this approved request yet.
+                      </p>
+                      <IssueTicketButton requestId={request.id} />
+                    </div>
+                  )}
                 </div>
               )}
+
+              {(request.status === "completed" || request.status === "expired") &&
+                ticketRow && (
+                  <div className="space-y-1.5 rounded-xl border border-border bg-muted/50 p-3.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono font-bold text-primary">
+                        <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                        {ticketRow.ticket_code}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TICKET_STATUS_BADGE[ticketRow.status]}`}
+                      >
+                        Ticket: {formatRequestStatus(ticketRow.status)}
+                      </span>
+                    </div>
+                    {ticketRow.scanned_at && (
+                      <p className="text-muted-foreground">
+                        Claimed {formatManilaTimestamp(ticketRow.scanned_at)}
+                        {ticketScanner ? ` by ${ticketScanner.full_name}` : ""}
+                      </p>
+                    )}
+                    {typeof ticketRow.amount_received === "number" && (
+                      <p className="text-muted-foreground">
+                        Counter Settlement: PHP{" "}
+                        {ticketRow.amount_received.toFixed(2)}
+                      </p>
+                    )}
+                  </div>
+                )}
 
               {request.status === "returned" && (
                 <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs text-foreground">

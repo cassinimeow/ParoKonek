@@ -11,6 +11,7 @@ import {
   FileCheck2,
   Inbox,
   RotateCcw,
+  ScanQrCode,
   ShieldCheck,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
@@ -49,11 +50,11 @@ interface DashboardRequestRow {
 }
 
 export default async function StaffDashboardPage(): Promise<React.ReactElement> {
-  const user = await requireStaffPageUser("/staff");
   const supabase = await createClient();
   const todayIso = getManilaTodayIso();
 
   if (!supabase) {
+    const user = await requireStaffPageUser("/staff");
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
@@ -66,30 +67,97 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
     );
   }
 
-  const { data: requestsData, error: requestsError } = await supabase
-    .from("service_requests")
-    .select(
-      "id, reference_no, service_type, status, user_id, mass_date, mass_schedule_id, claim_date, form_payload, created_at, updated_at"
-    )
-    .is("archived_at", null)
-    .order("created_at", { ascending: false })
-    .limit(200);
+  const [user, dashboardData] = await Promise.all([
+    requireStaffPageUser("/staff"),
+    (async () => {
+      const { data: requestsData, error: requestsError } = await supabase
+        .from("service_requests")
+        .select(
+          "id, reference_no, service_type, status, user_id, mass_date, mass_schedule_id, claim_date, form_payload, created_at, updated_at"
+        )
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(200);
 
-  if (requestsError) {
+      if (requestsError) {
+        return {
+          error: requestsError.message,
+          allRequests: [] as DashboardRequestRow[],
+          recentIncoming: [] as DashboardRequestRow[],
+          todaysClaims: [] as DashboardRequestRow[],
+          upcomingClaims: [] as DashboardRequestRow[],
+          profileMap: new Map(),
+          scheduleMap: new Map(),
+        };
+      }
+
+      const allRequests = (requestsData ?? []) as DashboardRequestRow[];
+      const recentIncoming = allRequests
+        .filter((r) => r.status === "pending" || r.status === "under_review")
+        .slice(0, 5);
+
+      const todaysClaims = allRequests
+        .filter((r) => r.status === "approved" && r.claim_date === todayIso)
+        .sort((a, b) => a.reference_no.localeCompare(b.reference_no));
+
+      const upcomingClaims = allRequests
+        .filter(
+          (r) =>
+            r.status === "approved" &&
+            r.claim_date !== null &&
+            r.claim_date > todayIso
+        )
+        .sort((a, b) => (a.claim_date ?? "").localeCompare(b.claim_date ?? ""))
+        .slice(0, 6);
+
+      const displayedRows = [...recentIncoming, ...todaysClaims, ...upcomingClaims];
+      const [profileMap, scheduleMap] = await Promise.all([
+        fetchProfileMap(
+          supabase,
+          displayedRows.map((row) => row.user_id)
+        ),
+        fetchMassScheduleMap(
+          supabase,
+          displayedRows
+            .map((row) => row.mass_schedule_id)
+            .filter((id): id is string => Boolean(id))
+        ),
+      ]);
+
+      return {
+        error: null as string | null,
+        allRequests,
+        recentIncoming,
+        todaysClaims,
+        upcomingClaims,
+        profileMap,
+        scheduleMap,
+      };
+    })(),
+  ]);
+
+  if (dashboardData.error) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold">Could not load staff dashboard</p>
-            <p className="mt-1">{requestsError.message}</p>
+            <p className="mt-1">{dashboardData.error}</p>
           </div>
         </div>
       </PortalShell>
     );
   }
 
-  const allRequests = (requestsData ?? []) as DashboardRequestRow[];
+  const {
+    allRequests,
+    recentIncoming,
+    todaysClaims,
+    upcomingClaims,
+    profileMap,
+    scheduleMap,
+  } = dashboardData;
 
   const pendingCount = allRequests.filter((r) => r.status === "pending").length;
   const underReviewCount = allRequests.filter(
@@ -98,36 +166,6 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
   const returnedCount = allRequests.filter((r) => r.status === "returned").length;
   const approvedCount = allRequests.filter((r) => r.status === "approved").length;
   const needsActionCount = pendingCount + underReviewCount;
-
-  const recentIncoming = allRequests
-    .filter((r) => r.status === "pending" || r.status === "under_review")
-    .slice(0, 5);
-
-  const todaysClaims = allRequests
-    .filter((r) => r.status === "approved" && r.claim_date === todayIso)
-    .sort((a, b) => a.reference_no.localeCompare(b.reference_no));
-
-  const upcomingClaims = allRequests
-    .filter(
-      (r) =>
-        r.status === "approved" && r.claim_date !== null && r.claim_date > todayIso
-    )
-    .sort((a, b) => (a.claim_date ?? "").localeCompare(b.claim_date ?? ""))
-    .slice(0, 6);
-
-  const displayedRows = [...recentIncoming, ...todaysClaims, ...upcomingClaims];
-  const [profileMap, scheduleMap] = await Promise.all([
-    fetchProfileMap(
-      supabase,
-      displayedRows.map((row) => row.user_id)
-    ),
-    fetchMassScheduleMap(
-      supabase,
-      displayedRows
-        .map((row) => row.mass_schedule_id)
-        .filter((id): id is string => Boolean(id))
-    ),
-  ]);
 
   const metrics = [
     {
@@ -213,6 +251,14 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                 {needsActionCount}
               </span>
             )}
+          </Link>
+
+          <Link
+            href="/staff/scanner"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ScanQrCode className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Open QR Scanner</span>
           </Link>
 
           {user.role === "admin" && (

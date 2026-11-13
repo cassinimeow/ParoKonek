@@ -65,19 +65,8 @@ export async function updateSession(
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (isStaffRoute && user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (profile?.role !== "staff" && profile?.role !== "admin") {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/home";
-      return NextResponse.redirect(redirectUrl);
-    }
-  }
-
+  // Note: Staff/admin role authorization and redirects are enforced directly by
+  // `requireStaffPageUser()` on every `/staff/*` page alongside Postgres RLS,
+  // avoiding a duplicate sequential `profiles` round trip in middleware.
   return supabaseResponse;
 }

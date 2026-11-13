@@ -2,6 +2,20 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 5 — QR Ticketing & Notifications] - 2026-11-13 (`phase-5-qr-ticketing`)
+
+### Added
+- **Phase 5 Dependencies (`package.json`):** Added `qrcode`, `@types/qrcode`, `html5-qrcode`, and `resend`.
+- **Single-Use QR Ticket Generation (`lib/utils/tickets.ts`, `lib/utils/scheduling.ts`, `lib/actions/staff.ts`):** Generated cryptographic random `PKT-XXXX-XXXX-XXXX` ticket codes (encoding zero PII per RA 10173) upon request approval with `valid_until` calculated from `service_settings.ticket_validity_working_days` (default 7 open parish working days after `claim_date`), plus `ensureTicketForApprovedRequestAction` and `IssueTicketButton` for any approved requests lacking a ticket.
+- **Parishioner QR Ticket Pass & Live Realtime Updates (`components/ticket/qr-ticket-card.tsx`, `components/ticket/ticket-realtime-sync.tsx`, `app/ticket/page.tsx`, `app/home/page.tsx`, `components/public-header.tsx`, `components/parishioner-nav.tsx`, `components/portal/portal-sidebar.tsx`):** Replaced the `/ticket` placeholder with `QrTicketCard` (dark-on-white quiet-zone QR code, copyable ticket code, expiry display, counter ID & settlement reminders, print-ready styling with `print:hidden` nav chrome), added `QR Ticket Ready` badges on `/home`, and subscribed both pages to Supabase Realtime (`TicketRealtimeSync`).
+- **Staff QR Camera Scanner & Validation API (`app/staff/scanner/page.tsx`, `app/staff/scanner/loading.tsx`, `components/staff/qr-scanner-panel.tsx`, `app/api/tickets/validate/route.ts`, `lib/validations/tickets.ts`, `components/portal/portal-nav-items.ts`, `app/staff/page.tsx`, `app/staff/requests/[id]/page.tsx`):** Added **QR Scanner** (`/staff/scanner`) to staff navigation with `html5-qrcode` camera scanning, QR image file scanning fallback, manual `PKT-...`/`PK-...` lookup, early-claim warning, physical government ID confirmation, optional counter settlement (`amount_received`), single-use `active -> used` / `approved -> completed` locking in `POST /api/tickets/validate`, and recently claimed ticket feed.
+- **Automated Ticket Expiration Cron (`app/api/cron/expire-tickets/route.ts`, `lib/supabase/admin.ts`, `vercel.json`):** Added daily cron route handler (`GET /api/cron/expire-tickets` guarded by `CRON_SECRET`) using the server-only admin client to mark overdue active tickets and approved requests as `expired`, paired with lazy expiry checks during scanner lookup/display.
+- **Transactional Email Notifications via Resend (`lib/email/resend.ts`, `lib/email/templates.ts`, `lib/actions/requests.ts`, `lib/actions/staff.ts`, `.env.example`, `README.md`):** Added HTML-escaped Resend notification emails for request submission, approval (with ticket code & claim date), document return, decline, and QR claim completion, skipping gracefully when `RESEND_API_KEY` is unconfigured.
+
+### Fixed
+- **Audit Log Reference Linking (`app/staff/audit-logs/page.tsx`):** Matched `log.entity === "service_requests"` (plural, matching the database audit trigger) so request reference links resolve cleanly in the Admin Audit Logs table.
+- **Staff Review Queue & Request Detail Latency (`components/staff/staff-request-queue.tsx`, `components/staff/queue-filters.tsx`, `app/staff/requests/page.tsx`, `app/staff/requests/[id]/page.tsx`, `app/staff/page.tsx`, `lib/supabase/middleware.ts`, `lib/supabase/auth-user.ts`):** Eliminated sequential auth/database waterfalls with `Promise.all` parallelization, wrapped `getCurrentHeaderUser` in `React.cache()`, removed duplicate `profiles` queries in middleware, switched document signing on `/staff/requests/[id]` to batch `createSignedUrls()`, and converted `/staff/requests` status tab, service, and keyword filtering to instant client-side filtering with live tab counts and shallow URL synchronization.
+
 ## [Phase 4 — Staff Review & Scheduling] - 2026-11-13 (`phase-4-staff-review`)
 
 ### Added

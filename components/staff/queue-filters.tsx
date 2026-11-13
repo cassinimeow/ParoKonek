@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { Search, Filter } from "lucide-react";
+import { Filter, RefreshCw, Search } from "lucide-react";
 
-const STATUS_TABS = [
+export const QUEUE_STATUS_TABS = [
   { value: "needs_action", label: "Needs Review" },
   { value: "pending", label: "Pending" },
   { value: "under_review", label: "Under Review" },
@@ -15,67 +14,94 @@ const STATUS_TABS = [
   { value: "all", label: "All" },
 ] as const;
 
+export type QueueStatusFilter = (typeof QUEUE_STATUS_TABS)[number]["value"];
+
 interface QueueFiltersProps {
-  currentStatus: string;
+  currentStatus: QueueStatusFilter;
   currentService: string;
-  currentSearch: string;
+  searchQuery: string;
+  statusCounts: Record<QueueStatusFilter, number>;
+  isRefreshing?: boolean;
+  onStatusChange: (status: QueueStatusFilter) => void;
+  onServiceChange: (service: string) => void;
+  onSearchChange: (query: string) => void;
+  onSearchSubmit: () => void;
+  onRefresh: () => void;
 }
 
 export function QueueFilters({
   currentStatus,
   currentService,
-  currentSearch,
+  searchQuery,
+  statusCounts,
+  isRefreshing = false,
+  onStatusChange,
+  onServiceChange,
+  onSearchChange,
+  onSearchSubmit,
+  onRefresh,
 }: QueueFiltersProps): React.ReactElement {
-  const router = useRouter();
-  const [searchInput, setSearchInput] = React.useState(currentSearch);
-
-  const navigateWithParams = (next: {
-    status?: string;
-    service?: string;
-    q?: string;
-  }) => {
-    const params = new URLSearchParams();
-    const status = next.status ?? currentStatus;
-    const service = next.service ?? currentService;
-    const q = next.q !== undefined ? next.q : searchInput;
-
-    if (status && status !== "needs_action") params.set("status", status);
-    if (service && service !== "all") params.set("service", service);
-    if (q.trim()) params.set("q", q.trim());
-
-    const query = params.toString();
-    router.push(query ? `/staff/requests?${query}` : "/staff/requests");
-  };
-
-  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    navigateWithParams({ q: searchInput });
+    onSearchSubmit();
   };
 
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-xs">
-      {/* Status Tabs */}
-      <div className="flex flex-wrap gap-1.5">
-        {STATUS_TABS.map((tab) => {
-          const isActive = currentStatus === tab.value;
-          return (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => navigateWithParams({ status: tab.value })}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                isActive
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-muted/60 text-muted-foreground hover:bg-accent hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Status Tabs + Quick Refresh */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Filter requests by status"
+          className="flex flex-wrap gap-1.5"
+        >
+          {QUEUE_STATUS_TABS.map((tab) => {
+            const isActive = currentStatus === tab.value;
+            const count = statusCounts[tab.value] ?? 0;
+
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => onStatusChange(tab.value)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "bg-muted/60 text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none ${
+                    isActive
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-background/80 text-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          aria-label="Refresh queue from database"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
+        </button>
       </div>
 
-      {/* Service Type & Search */}
+      {/* Service Type & Instant Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
           <Filter
@@ -85,7 +111,7 @@ export function QueueFilters({
           <select
             aria-label="Filter by service type"
             value={currentService}
-            onChange={(e) => navigateWithParams({ service: e.target.value })}
+            onChange={(e) => onServiceChange(e.target.value)}
             className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <option value="all">All Services</option>
@@ -94,7 +120,7 @@ export function QueueFilters({
           </select>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex flex-1 gap-2">
+        <form onSubmit={handleFormSubmit} className="flex flex-1 gap-2">
           <div className="relative flex-1">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -102,15 +128,15 @@ export function QueueFilters({
             />
             <input
               type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search reference no. (PK-...), name, or email..."
               className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-card-foreground transition-colors hover:bg-accent"
+            className="rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-card-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Search
           </button>
