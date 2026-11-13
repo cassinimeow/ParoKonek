@@ -1,0 +1,634 @@
+import * as React from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  FileText,
+  History,
+  Mail,
+  Phone,
+  ShieldCheck,
+  User,
+} from "lucide-react";
+import { PortalShell } from "@/components/portal/portal-shell";
+import {
+  DocumentReviewCard,
+  type StaffDocumentItem,
+} from "@/components/staff/document-review-card";
+import { ReviewDecisionForm } from "@/components/staff/review-decision-form";
+import {
+  fetchMassScheduleMap,
+  fetchProfileMap,
+  fetchSchedulingContext,
+  requireStaffPageUser,
+} from "@/lib/supabase/staff-queries";
+import { createClient } from "@/lib/supabase/server";
+import {
+  format24hTimeTo12h,
+  formatIntentionTypeLabel,
+  formatManilaTimestamp,
+  formatRequestStatus,
+  formatServiceTypeLabel,
+  readPayloadString,
+  REQUEST_STATUS_BADGE,
+} from "@/lib/utils/requests-display";
+import {
+  checkDateAvailability,
+  computeEarliestClaimDateIso,
+  formatReadableDate,
+  getManilaTodayIso,
+  getUpcomingValidClaimDates,
+} from "@/lib/utils/scheduling";
+import type { Database } from "@/types/database";
+
+export const dynamic = "force-dynamic";
+
+type ServiceRequestRow = Database["public"]["Tables"]["service_requests"]["Row"];
+type RequestDocumentRow = Database["public"]["Tables"]["request_documents"]["Row"];
+type AuditLogRow = Database["public"]["Tables"]["audit_logs"]["Row"];
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface StaffRequestDetailPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function StaffRequestDetailPage({
+  params,
+}: StaffRequestDetailPageProps): Promise<React.ReactElement> {
+  const { id } = await params;
+
+  if (!UUID_REGEX.test(id)) {
+    notFound();
+  }
+
+  const user = await requireStaffPageUser(`/staff/requests/${id}`);
+  const supabase = await createClient();
+  const todayIso = getManilaTodayIso();
+
+  if (!supabase) {
+    return (
+      <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+          <p className="font-semibold">Unable to connect to parish database</p>
+          <p className="mt-1">
+            Supabase client configuration is unavailable. Please verify your environment settings.
+          </p>
+        </div>
+      </PortalShell>
+    );
+  }
+
+  const { data: requestData, error: requestError } = await supabase
+    .from("service_requests")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (requestError) {
+    return (
+      <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
+        <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Could not load service request</p>
+            <p className="mt-1">{requestError.message}</p>
+          </div>
+        </div>
+      </PortalShell>
+    );
+  }
+
+  if (!requestData) {
+    notFound();
+  }
+
+  const request = requestData as ServiceRequestRow;
+
+  const [docsRes, schedulingCtx, scheduleMap, auditRes] = await Promise.all([
+    supabase
+      .from("request_documents")
+      .select(
+        "id, request_id, label, storage_path, file_name, mime_type, size_bytes, review_status, remarks, uploaded_at"
+      )
+      .eq("request_id", request.id)
+      .order("uploaded_at", { ascending: true }),
+    fetchSchedulingContext(supabase, todayIso),
+    fetchMassScheduleMap(
+      supabase,
+      request.mass_schedule_id ? [request.mass_schedule_id] : []
+    ),
+    user.role === "admin"
+      ? supabase
+          .from("audit_logs")
+          .select("*")
+          .eq("entity_id", request.id)
+          .order("created_at", { ascending: false })
+          .limit(30)
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+
+  const rawDocs = (docsRes.data ?? []) as RequestDocumentRow[];
+  const auditLogs = (auditRes.data ?? []) as AuditLogRow[];
+
+  const profileIdsToLoad = [
+    request.user_id,
+    request.reviewed_by,
+    ...auditLogs.map((log) => log.actor_id),
+  ].filter((val): val is string => Boolean(val));
+
+  const profileMap = await fetchProfileMap(supabase, profileIdsToLoad);
+
+  const documentItems: StaffDocumentItem[] = await Promise.all(
+    rawDocs.map(async (doc) => {
+      const { data: signedData } = await supabase.storage
+        .from("request-documents")
+        .createSignedUrl(doc.storage_path, 300);
+
+      return {
+        id: doc.id,
+        requestId: doc.request_id,
+        label: doc.label,
+        fileName: doc.file_name,
+        mimeType: doc.mime_type,
+        sizeBytes: doc.size_bytes,
+        reviewStatus: doc.review_status,
+        remarks: doc.remarks,
+        uploadedAt: doc.uploaded_at,
+        signedUrl: signedData?.signedUrl ?? null,
+      };
+    })
+  );
+
+  const requester = profileMap.get(request.user_id);
+  const reviewer = request.reviewed_by
+    ? profileMap.get(request.reviewed_by)
+    : undefined;
+  const massSchedule = request.mass_schedule_id
+    ? scheduleMap.get(request.mass_schedule_id)
+    : undefined;
+
+  const serviceSetting = schedulingCtx.settingsByType.get(request.service_type);
+  const processingWorkingDays =
+    serviceSetting?.processing_working_days ??
+    (request.service_type === "baptismal_cert" ? 3 : 0);
+
+  const earliestClaimDateIso = computeEarliestClaimDateIso(
+    todayIso,
+    processingWorkingDays,
+    schedulingCtx.officeHours,
+    schedulingCtx.closedDates
+  );
+
+  let defaultClaimDateIso = earliestClaimDateIso;
+  if (
+    request.service_type === "mass_intention" &&
+    request.mass_date &&
+    request.mass_date >= earliestClaimDateIso &&
+    checkDateAvailability(
+      request.mass_date,
+      schedulingCtx.officeHours,
+      schedulingCtx.closedDates
+    ).valid
+  ) {
+    defaultClaimDateIso = request.mass_date;
+  }
+
+  const upcomingValidDates = getUpcomingValidClaimDates({
+    startDateIso: earliestClaimDateIso,
+    officeHours: schedulingCtx.officeHours,
+    closedDates: schedulingCtx.closedDates,
+    count: 6,
+  });
+
+  const isArchived = request.archived_at !== null;
+  const canReview =
+    !isArchived &&
+    (request.status === "pending" || request.status === "under_review");
+
+  const docSummaryCounts = {
+    total: documentItems.length,
+    accepted: documentItems.filter((d) => d.reviewStatus === "accepted").length,
+    rejected: documentItems.filter((d) => d.reviewStatus === "rejected").length,
+    pending: documentItems.filter((d) => d.reviewStatus === "pending").length,
+  };
+
+  return (
+    <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
+      {/* Breadcrumb Back Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/staff/requests"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to Review Queue
+        </Link>
+
+        <span className="text-xs text-muted-foreground">
+          Last updated {formatManilaTimestamp(request.updated_at)}
+        </span>
+      </div>
+
+      {/* Request Summary Header */}
+      <section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono text-lg font-bold text-primary">
+                {request.reference_no}
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${REQUEST_STATUS_BADGE[request.status]}`}
+              >
+                {formatRequestStatus(request.status)}
+              </span>
+              <span className="rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                {formatServiceTypeLabel(request.service_type)}
+              </span>
+              {isArchived && (
+                <span className="rounded-md bg-destructive/15 px-2.5 py-0.5 text-xs font-semibold text-destructive">
+                  Archived Record
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                {requester?.full_name ?? "Parishioner"}
+              </span>
+              {requester?.email && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  {requester.email}
+                </span>
+              )}
+              {requester?.contact_number && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                  {requester.contact_number}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Submitted {formatManilaTimestamp(request.created_at)}
+              </span>
+            </div>
+          </div>
+
+          {request.claim_date && (
+            <div className="rounded-xl border border-success/30 bg-success/10 px-4 py-2.5 text-left sm:text-right">
+              <p className="text-[11px] font-semibold tracking-wider text-success uppercase">
+                Scheduled Claim Date
+              </p>
+              <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-bold text-foreground">
+                <CalendarDays
+                  className="h-4 w-4 text-success"
+                  aria-hidden="true"
+                />
+                {formatReadableDate(request.claim_date)}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Two-Column Inspection Layout */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left Column: Request Details & Uploaded Documents */}
+        <div className="space-y-6 lg:col-span-7">
+          {/* Request Form Details */}
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+            <div className="flex items-center gap-2 border-b border-border pb-3">
+              <ClipboardList
+                className="h-4 w-4 text-primary"
+                aria-hidden="true"
+              />
+              <h2 className="text-base font-bold text-foreground">
+                Submitted Request Information
+              </h2>
+            </div>
+
+            {request.service_type === "baptismal_cert" ? (
+              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Baptized Person&apos;s Full Name
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                    {readPayloadString(
+                      request.form_payload,
+                      "baptized_full_name"
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Approximate Baptism Date
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-foreground">
+                    {readPayloadString(
+                      request.form_payload,
+                      "approximate_baptism_date"
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Father&apos;s Name
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-foreground">
+                    {readPayloadString(request.form_payload, "father_name")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Mother&apos;s Name
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-foreground">
+                    {readPayloadString(request.form_payload, "mother_name")}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Purpose of Request
+                  </dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {readPayloadString(request.form_payload, "purpose")}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Intention Type
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                    {formatIntentionTypeLabel(
+                      readPayloadString(request.form_payload, "intention_type")
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Preferred Mass Date &amp; Schedule
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-foreground">
+                    {request.mass_date
+                      ? formatReadableDate(request.mass_date)
+                      : "TBD"}
+                    {massSchedule && (
+                      <span className="block text-xs text-muted-foreground">
+                        {format24hTimeTo12h(massSchedule.mass_time)} ·{" "}
+                        {massSchedule.label} ({massSchedule.language})
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Intention Names
+                  </dt>
+                  <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
+                    {readPayloadString(request.form_payload, "intention_names")}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Additional Notes
+                  </dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {readPayloadString(
+                      request.form_payload,
+                      "additional_notes",
+                      "None provided"
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </section>
+
+          {/* Uploaded Supporting Documents */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FileText
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                <h2 className="text-base font-bold text-foreground">
+                  Uploaded Requirements ({docSummaryCounts.total})
+                </h2>
+              </div>
+              {docSummaryCounts.total > 0 && (
+                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  <span>{docSummaryCounts.accepted} accepted</span>
+                  <span>·</span>
+                  <span>{docSummaryCounts.rejected} rejected</span>
+                  <span>·</span>
+                  <span>{docSummaryCounts.pending} pending</span>
+                </div>
+              )}
+            </div>
+
+            {documentItems.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                No uploaded files attached to this request.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {documentItems.map((doc) => (
+                  <DocumentReviewCard
+                    key={doc.id}
+                    doc={doc}
+                    canReview={canReview}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right Column: Review Decision / Outcome + Audit Trail */}
+        <div className="space-y-6 lg:col-span-5">
+          {canReview ? (
+            <ReviewDecisionForm
+              requestId={request.id}
+              currentStatus={request.status}
+              serviceType={request.service_type}
+              todayIso={todayIso}
+              earliestClaimDateIso={earliestClaimDateIso}
+              defaultClaimDateIso={defaultClaimDateIso}
+              upcomingValidDates={upcomingValidDates}
+              processingWorkingDays={processingWorkingDays}
+              officeHours={schedulingCtx.officeHours}
+              closedDates={schedulingCtx.closedDates}
+            />
+          ) : (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
+              <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <h2 className="text-base font-bold text-foreground">
+                  Review Outcome
+                </h2>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${REQUEST_STATUS_BADGE[request.status]}`}
+                >
+                  {formatRequestStatus(request.status)}
+                </span>
+              </div>
+
+              {request.status === "approved" && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 p-3.5 text-xs text-success">
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="font-semibold">
+                      Approved for Parish Claiming
+                    </p>
+                    <p className="mt-0.5 text-foreground/80">
+                      Scheduled claim date:{" "}
+                      <strong>
+                        {request.claim_date
+                          ? formatReadableDate(request.claim_date)
+                          : "TBD"}
+                      </strong>
+                      . QR code claiming validation will be enabled in Phase 5.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {request.status === "returned" && (
+                <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs text-foreground">
+                  <p className="font-semibold text-warning">
+                    Returned to Parishioner for Corrections
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    Once the parishioner updates their details or re-uploads a
+                    clear document, this request will return to{" "}
+                    <strong>Pending</strong> for another review.
+                  </p>
+                </div>
+              )}
+
+              <dl className="space-y-3 text-sm">
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Reviewed By
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
+                    {reviewer?.full_name ?? "—"}
+                    {request.reviewed_at && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {formatManilaTimestamp(request.reviewed_at)}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Staff Remarks
+                  </dt>
+                  <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-xs text-foreground">
+                    {request.staff_remarks ?? "No remarks recorded."}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
+
+          {/* Per-Request Audit History (Admin Only via RLS) */}
+          <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+                <History className="h-4 w-4 text-primary" aria-hidden="true" />
+                Request Audit History
+              </h2>
+              {user.role === "admin" && (
+                <Link
+                  href={`/staff/audit-logs?q=${encodeURIComponent(request.reference_no)}`}
+                  className="text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                >
+                  Full Log
+                </Link>
+              )}
+            </div>
+
+            {user.role !== "admin" ? (
+              <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-xs text-muted-foreground">
+                <ShieldCheck
+                  className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span>
+                  Every status transition on this request is recorded
+                  automatically. Detailed audit log inspection is restricted to
+                  Parish Administrators.
+                </span>
+              </div>
+            ) : auditLogs.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No audit entries found for this request yet.
+              </p>
+            ) : (
+              <ol className="space-y-3">
+                {auditLogs.map((log) => {
+                  const actor = log.actor_id
+                    ? profileMap.get(log.actor_id)
+                    : undefined;
+                  return (
+                    <li
+                      key={log.id}
+                      className="rounded-xl border border-border bg-background/60 p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="font-semibold text-foreground">
+                          {formatRequestStatus(log.action)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {formatManilaTimestamp(log.created_at)}
+                        </span>
+                      </div>
+                      {(log.old_status || log.new_status) && (
+                        <p className="mt-1 text-muted-foreground">
+                          {log.old_status
+                            ? formatRequestStatus(log.old_status)
+                            : "None"}{" "}
+                          →{" "}
+                          <span className="font-medium text-foreground">
+                            {log.new_status
+                              ? formatRequestStatus(log.new_status)
+                              : "—"}
+                          </span>
+                        </p>
+                      )}
+                      <p className="mt-1 text-muted-foreground">
+                        Actor:{" "}
+                        <span className="font-medium text-foreground">
+                          {actor?.full_name ?? "System"}
+                        </span>
+                        {actor?.role ? ` (${actor.role})` : ""}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        </div>
+      </div>
+    </PortalShell>
+  );
+}
