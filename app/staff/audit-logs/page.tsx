@@ -145,7 +145,12 @@ export default async function StaffAuditLogsPage({
   const requestEntityIds = Array.from(
     new Set(
       logs
-        .filter((log) => log.entity === "service_request" && log.entity_id)
+        .filter(
+          (log) =>
+            (log.entity === "service_requests" ||
+              log.entity === "service_request") &&
+            log.entity_id
+        )
         .map((log) => log.entity_id)
     )
   );
