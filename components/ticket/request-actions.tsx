@@ -83,15 +83,21 @@ export function ResubmitDocumentForm({
     formData.set("requestId", requestId);
     formData.set("document", file);
 
-    const res = await resubmitReturnedDocumentAction(formData);
-    setLoading(false);
+    try {
+      const res = await resubmitReturnedDocumentAction(formData);
+      if (!res.success) {
+        setError(res.message);
+        return;
+      }
 
-    if (!res.success) {
-      setError(res.message);
-      return;
+      router.refresh();
+    } catch {
+      setError(
+        "Upload failed before reaching the server. Please make sure your file is 5 MB or smaller and try again."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    router.refresh();
   };
 
   return (

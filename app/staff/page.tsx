@@ -3,16 +3,20 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   CalendarCheck,
   CalendarClock,
+  CalendarCog,
   CheckCircle2,
   ClipboardList,
   Clock,
   FileCheck2,
   Inbox,
+  Megaphone,
   RotateCcw,
   ScanQrCode,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import {
@@ -261,17 +265,77 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             <span>Open QR Scanner</span>
           </Link>
 
-          {user.role === "admin" && (
-            <Link
-              href="/staff/audit-logs"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Audit Logs</span>
-            </Link>
-          )}
+          <Link
+            href="/staff/announcements"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Announcements</span>
+          </Link>
         </div>
       </section>
+
+      {user.role === "admin" && (
+        <section
+          aria-labelledby="admin-tools-heading"
+          className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:px-5"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <ShieldCheck
+                className="h-4 w-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <h2
+                id="admin-tools-heading"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                Administration Tools
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/staff/schedules"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <CalendarCog
+                  className="h-3.5 w-3.5 text-primary"
+                  aria-hidden="true"
+                />
+                <span>Schedules & Settings</span>
+              </Link>
+              <Link
+                href="/staff/reports"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <BarChart3
+                  className="h-3.5 w-3.5 text-primary"
+                  aria-hidden="true"
+                />
+                <span>Monthly Reports</span>
+              </Link>
+              <Link
+                href="/staff/users"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>Staff & Users</span>
+              </Link>
+              <Link
+                href="/staff/audit-logs"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ShieldCheck
+                  className="h-3.5 w-3.5 text-primary"
+                  aria-hidden="true"
+                />
+                <span>Audit Logs</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Queue Metrics */}
       <section aria-labelledby="queue-metrics-heading" className="space-y-3">

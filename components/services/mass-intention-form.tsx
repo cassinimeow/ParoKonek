@@ -24,6 +24,7 @@ export interface MassScheduleOption {
 interface MassIntentionFormProps {
   schedules: MassScheduleOption[];
   minDateIso: string;
+  leadDays?: number;
 }
 
 function formatTime12h(time24: string): string {
@@ -37,6 +38,7 @@ function formatTime12h(time24: string): string {
 export function MassIntentionForm({
   schedules,
   minDateIso,
+  leadDays = 2,
 }: MassIntentionFormProps): React.ReactElement {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -144,7 +146,7 @@ export function MassIntentionForm({
 
         <div className="space-y-1.5">
           <label htmlFor="massDate" className="block text-xs font-semibold">
-            Preferred Mass Date (At least 2 days ahead)
+            Preferred Mass Date (At least {leadDays} day{leadDays === 1 ? "" : "s"} ahead)
           </label>
           <div className="relative">
             <Calendar

@@ -2,6 +2,21 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 6 — Announcements, Admin Settings & Reports] - 2026-11-13 (`phase-6-announcements-reports`)
+
+### Added
+- **Staff & Admin Navigation & Slide-In Drawer Menu (`components/portal/portal-nav-items.ts`, `components/portal/portal-sidebar.tsx`, `components/portal/portal-frame.tsx`, `components/public-header.tsx`, `app/staff/page.tsx`):** Added `Announcements` (`/staff/announcements`) to staff navigation and added `Schedules` (`/staff/schedules`), `Reports` (`/staff/reports`), `Users` (`/staff/users`), and `Audit Logs` (`/staff/audit-logs`) across the role-aware `PortalSidebar` (`Parish Pages`, `Parishioner Portal` / `Staff Workspace`, and `Administration` sections), scrollable mobile `ParishionerNav`, and an `Administration Tools` shortcut strip on `/staff`; converted `PortalSidebar` into a smooth left slide-in drawer triggered by a hamburger (`Menu`) button positioned on the far left of the header away from the logo.
+- **Parish Announcements Composer & Manager (`app/staff/announcements/page.tsx`, `app/staff/announcements/loading.tsx`, `components/staff/announcements-manager.tsx`, `lib/actions/admin.ts`, `lib/validations/admin.ts`):** Built an announcement composer and management list for Staff and Admin users to create, edit, publish/unpublish, filter (`All`, `Published`, `Drafts`, `Archived`), search, and archive/restore parish notices.
+- **Admin Schedules, Office Hours, Closed Dates & Service Settings (`app/staff/schedules/page.tsx`, `app/staff/schedules/loading.tsx`, `components/staff/schedules-manager.tsx`, `components/staff/admin-required-notice.tsx`):** Added an Admin-gated configuration workspace with live toggles and settings for Baptismal Certificate and Mass Intention intake, Mass schedule creation/editing/activation, Mon–Sun parish office hours & lunch breaks, and holiday/closed dates (with graceful editing or removal via `createAdminClient()` when `SUPABASE_SERVICE_ROLE_KEY` is configured).
+- **Admin Staff & User Role Directory (`app/staff/users/page.tsx`, `app/staff/users/loading.tsx`, `components/staff/users-manager.tsx`):** Built an Admin-only user directory to search/filter accounts by role, update roles (`parishioner`, `staff`, `admin`) with self-demotion and last-administrator protections, and provision direct staff/admin accounts when `SUPABASE_SERVICE_ROLE_KEY` is configured.
+- **Monthly Parish Reports & CSV Export (`app/staff/reports/page.tsx`, `app/staff/reports/loading.tsx`, `components/staff/reports-dashboard.tsx`, `app/api/staff/reports/export/route.ts`, `lib/utils/reports.ts`):** Built an Admin-only analytics summary with Asia/Manila month and service-type filtering, status breakdown bars, Baptismal vs. Mass Intention mix (`thanksgiving`, `healing`, `departed_souls`, `special_intention`), claim-desk stipend totals (`amount_received`), 6-month trend table, print summary, and formula-injection-safe UTF-8 BOM CSV export.
+
+### Changed
+- **Live Schedule & Intake Settings Wiring (`lib/supabase/parish-data.ts`, `app/schedules/page.tsx`, `app/services/page.tsx`, `app/services/baptismal/page.tsx`, `app/services/mass-intention/page.tsx`, `components/services/mass-intention-form.tsx`, `lib/actions/requests.ts`):** Wired `/schedules` to read live `mass_schedules`, `office_hours`, and upcoming `closed_dates` (with static fallback when empty), and enforced live `service_settings` (`is_accepting_requests`, `processing_working_days`, and Manila-timezone `min_lead_days`) across service intake pages and server submission actions.
+
+### Fixed
+- **5 MB ID Upload Body Limit (`next.config.ts`, `components/services/baptismal-form.tsx`, `components/ticket/request-actions.tsx`):** Raised `experimental.serverActions.bodySizeLimit` from Next.js's 1 MB default to `"6mb"` so parishioner ID uploads and returned-document re-uploads up to 5 MB succeed, and added client-side `try/catch` error fallbacks.
+
 ## [Phase 5 — QR Ticketing & Notifications] - 2026-11-13 (`phase-5-qr-ticketing`)
 
 ### Added

@@ -1,0 +1,471 @@
+"use client";
+
+import * as React from "react";
+import {
+  Banknote,
+  BarChart3,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  Inbox,
+  Printer,
+} from "lucide-react";
+import {
+  buildMonthlyReportSummary,
+  buildRecentMonthOptions,
+  type ReportRequestRecord,
+  type ReportTicketRecord,
+} from "@/lib/utils/reports";
+import {
+  formatIntentionTypeLabel,
+  formatRequestStatus,
+} from "@/lib/utils/requests-display";
+import type { RequestStatus } from "@/types/database";
+
+const PHP_FORMATTER = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  minimumFractionDigits: 2,
+});
+
+const ORDERED_STATUSES: RequestStatus[] = [
+  "completed",
+  "approved",
+  "pending",
+  "under_review",
+  "returned",
+  "declined",
+  "expired",
+  "cancelled",
+];
+
+const STATUS_BAR_COLOR: Record<RequestStatus, string> = {
+  completed: "bg-success",
+  approved: "bg-primary",
+  pending: "bg-warning",
+  under_review: "bg-info",
+  returned: "bg-warning/75",
+  declined: "bg-destructive",
+  expired: "bg-muted-foreground/60",
+  cancelled: "bg-muted-foreground/40",
+};
+
+interface ReportsDashboardProps {
+  requests: ReportRequestRecord[];
+  tickets: ReportTicketRecord[];
+  initialMonth: string;
+}
+
+export function ReportsDashboard({
+  requests,
+  tickets,
+  initialMonth,
+}: ReportsDashboardProps): React.ReactElement {
+  const [selectedMonth, setSelectedMonth] = React.useState<string>(initialMonth);
+  const [serviceFilter, setServiceFilter] = React.useState<
+    "all" | "baptismal_cert" | "mass_intention"
+  >("all");
+
+  const monthOptions = React.useMemo(
+    () => buildRecentMonthOptions(requests, 6),
+    [requests]
+  );
+
+  const ticketByRequestId = React.useMemo(
+    () => new Map(tickets.map((t) => [t.request_id, t])),
+    [tickets]
+  );
+
+  const serviceScopedRequests = React.useMemo(() => {
+    if (serviceFilter === "all") return requests;
+    return requests.filter((r) => r.service_type === serviceFilter);
+  }, [requests, serviceFilter]);
+
+  const summary = React.useMemo(
+    () =>
+      buildMonthlyReportSummary(
+        serviceScopedRequests,
+        ticketByRequestId,
+        selectedMonth
+      ),
+    [serviceScopedRequests, ticketByRequestId, selectedMonth]
+  );
+
+  const maxStatusCount = Math.max(
+    1,
+    ...ORDERED_STATUSES.map((s) => summary.statusCounts[s] ?? 0)
+  );
+  const maxTrendTotal = Math.max(
+    1,
+    ...summary.trend.map((point) => point.totalRequests)
+  );
+
+  const baptismalShare =
+    summary.totalRequests > 0
+      ? Math.round((summary.baptismalCount / summary.totalRequests) * 100)
+      : 0;
+  const intentionShare =
+    summary.totalRequests > 0 ? 100 - baptismalShare : 0;
+
+  const exportHref = `/api/staff/reports/export?month=${encodeURIComponent(
+    selectedMonth
+  )}&service=${encodeURIComponent(serviceFilter)}`;
+
+  return (
+    <div className="space-y-6">
+      {/* Toolbar: Month + Service Filter + Actions */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-end sm:justify-between">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          <div className="space-y-1">
+            <label
+              htmlFor="report-month-select"
+              className="block text-xs font-semibold text-foreground"
+            >
+              Reporting Period
+            </label>
+            <select
+              id="report-month-select"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All Recorded Months</option>
+              {monthOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="report-service-select"
+              className="block text-xs font-semibold text-foreground"
+            >
+              Service Scope
+            </label>
+            <select
+              id="report-service-select"
+              value={serviceFilter}
+              onChange={(e) =>
+                setServiceFilter(
+                  e.target.value === "baptismal_cert" ||
+                    e.target.value === "mass_intention"
+                    ? e.target.value
+                    : "all"
+                )
+              }
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All Parish Services</option>
+              <option value="baptismal_cert">Baptismal Certificates</option>
+              <option value="mass_intention">Mass Intentions</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-semibold text-foreground shadow-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Printer className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>Print Summary</span>
+          </button>
+
+          <a
+            href={exportHref}
+            download
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Download CSV Report</span>
+          </a>
+        </div>
+      </div>
+
+      {/* Period Summary KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Total Requests
+            </span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Inbox className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+            {summary.totalRequests}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.periodLabel}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Completed Claims
+            </span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-success/15 text-success">
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+            {summary.completedCount}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.completionRatePercent}% completion rate ({summary.approvedCount}{" "}
+            awaiting claim)
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              In Review / Returned
+            </span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-warning/15 text-warning">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+            {summary.inProgressCount}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.declinedOrExpiredCount} declined, expired, or cancelled
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Fees / Stipends Recorded
+            </span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gold/25 text-foreground">
+              <Banknote className="h-4 w-4 text-primary" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 text-2xl font-bold tracking-tight text-foreground">
+            {PHP_FORMATTER.format(summary.totalAmountCollected)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Across {summary.settledWithAmountCount} settled ticket
+            {summary.settledWithAmountCount === 1 ? "" : "s"} (recorded at claim
+            desk)
+          </p>
+        </div>
+      </div>
+
+      {/* Breakdown Grid: Status Lifecycle + Service & Intention Mix */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        {/* Status Lifecycle Breakdown */}
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h2 className="text-base font-bold text-foreground">
+              Status Breakdown
+            </h2>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Distribution of requests in {summary.periodLabel}
+          </p>
+
+          <div className="mt-4 space-y-3">
+            {ORDERED_STATUSES.map((status) => {
+              const count = summary.statusCounts[status] ?? 0;
+              const widthPercent =
+                count > 0 ? Math.max(4, Math.round((count / maxStatusCount) * 100)) : 0;
+
+              return (
+                <div key={status} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-foreground">
+                      {formatRequestStatus(status)}
+                    </span>
+                    <span className="font-semibold text-muted-foreground">
+                      {count}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={`h-full rounded-full transition-all ${STATUS_BAR_COLOR[status]}`}
+                      style={{ width: `${widthPercent}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Service Mix & Mass Intention Types */}
+        <section className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileSpreadsheet
+                className="h-4 w-4 text-primary"
+                aria-hidden="true"
+              />
+              <h2 className="text-base font-bold text-foreground">
+                Service Mix &amp; Mass Intention Types
+              </h2>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Share of Baptismal Certificate vs. Mass Intention filings
+            </p>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-4">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="text-foreground">
+                Baptismal Certificates: {summary.baptismalCount} (
+                {baptismalShare}%)
+              </span>
+              <span className="text-foreground">
+                Mass Intentions: {summary.massIntentionCount} ({intentionShare}
+                %)
+              </span>
+            </div>
+
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+              {summary.totalRequests > 0 && (
+                <>
+                  <div
+                    className="h-full bg-primary"
+                    style={{ width: `${baptismalShare}%` }}
+                    title={`Baptismal Certificates: ${summary.baptismalCount}`}
+                  />
+                  <div
+                    className="h-full bg-gold"
+                    style={{ width: `${intentionShare}%` }}
+                    title={`Mass Intentions: ${summary.massIntentionCount}`}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Mass Intention Categories
+            </h3>
+            {(
+              [
+                "thanksgiving",
+                "healing",
+                "departed_souls",
+                "special_intention",
+              ] as const
+            ).map(
+              (typeKey) => {
+                const val = summary.intentionCounts[typeKey] ?? 0;
+                const pct =
+                  summary.massIntentionCount > 0
+                    ? Math.round((val / summary.massIntentionCount) * 100)
+                    : 0;
+                return (
+                  <div key={typeKey} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-foreground">
+                        {formatIntentionTypeLabel(typeKey)}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {val} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary/80"
+                        style={{ width: `${val > 0 ? Math.max(4, pct) : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              }
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* 6-Month Parish Activity Trend */}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-base font-bold text-foreground">
+            6-Month Parish Activity Trend
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Monthly volume comparison (Philippine Standard Time)
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+                <th className="px-5 py-3">Month</th>
+                <th className="px-4 py-3">Baptismal</th>
+                <th className="px-4 py-3">Mass Intention</th>
+                <th className="px-4 py-3">Completed</th>
+                <th className="px-4 py-3">Fees Recorded</th>
+                <th className="px-5 py-3">Total Requests</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {summary.trend.map((point) => {
+                const barWidth =
+                  point.totalRequests > 0
+                    ? Math.max(
+                        6,
+                        Math.round((point.totalRequests / maxTrendTotal) * 100)
+                      )
+                    : 0;
+                return (
+                  <tr
+                    key={point.monthKey}
+                    className={
+                      point.monthKey === selectedMonth ? "bg-accent/35" : ""
+                    }
+                  >
+                    <td className="px-5 py-3 font-semibold text-foreground">
+                      {point.label}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {point.baptismalCount}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {point.massIntentionCount}
+                    </td>
+                    <td className="px-4 py-3 text-success font-medium">
+                      {point.completedCount}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {PHP_FORMATTER.format(point.amountCollected)}
+                    </td>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 font-bold text-foreground">
+                          {point.totalRequests}
+                        </span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-primary"
+                            style={{ width: `${barWidth}%` }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
