@@ -2,6 +2,19 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 4 — Staff Review & Scheduling] - 2026-11-13 (`phase-4-staff-review`)
+
+### Added
+- **Staff & Admin Portal Navigation (`components/portal/portal-nav-items.ts`, `components/parishioner-nav.tsx`, `components/public-header.tsx`, `components/portal/portal-frame.tsx`, `app/announcements/page.tsx`, `app/schedules/page.tsx`):** Added role-aware portal navigation (`STAFF_NAV_ITEMS`: `Dashboard`, `Review Queue`; `ADMIN_NAV_ITEMS`: adds `Audit Logs`) across desktop top navigation and mobile `ParishionerNav` strip, and preserved portal navigation for staff/admin users viewing `/announcements` and `/schedules` from the portal.
+- **Staff Dashboard (`app/staff/page.tsx`):** Live queue summary counts (`Pending`, `Under Review`, `Returned`, `Approved`), newest incoming requests preview, today's and upcoming scheduled parish claims (Asia/Manila timezone), Admin quick link to `/staff/audit-logs`, and empty/error boundaries.
+- **Review Queue (`app/staff/requests/page.tsx`, `app/staff/requests/loading.tsx`, `components/staff/queue-filters.tsx`):** Status tabs (`Needs Review`, `Pending`, `Under Review`, `Returned`, `Approved`, `Declined`, `Completed`, `All`), service type filter (`Baptismal Certificate`, `Mass Intention`), keyword search across reference numbers, requester profiles, and intention/baptized names, plus page-specific `PageLoader` spinner.
+- **Request Review & Claim Date Scheduling (`app/staff/requests/[id]/page.tsx`, `app/staff/requests/[id]/loading.tsx`, `components/staff/document-review-card.tsx`, `components/staff/review-decision-form.tsx`, `lib/actions/staff.ts`, `lib/validations/staff.ts`, `lib/utils/scheduling.ts`):**
+  - Private `request-documents` bucket viewer using short-lived (300-second) signed URLs (`DocumentReviewCard`) with image (`next/image`) and PDF (`iframe`) previews and per-document `Accept` / `Reject` review actions (`reviewDocumentAction`).
+  - Staff review workflow (`startReviewRequestAction`, `submitStaffDecisionAction`) respecting the SQL trigger state machine (`pending -> under_review -> approved | returned | declined`), mandatory remarks when returning or declining (`staffDecisionSchema`), and preset common return remarks.
+  - Client and server-side claim date validation (`computeEarliestClaimDateIso`, `validateClaimDateForRequest`, `checkDateAvailability`) enforcing `office_hours`, `closed_dates`, and `service_settings.processing_working_days` (3 working days for Baptismal Certificates) with quick-pick open dates.
+- **Audit Logs Viewer (`app/staff/audit-logs/page.tsx`, `app/staff/audit-logs/loading.tsx`):** Administrator-only inspection table of immutable `audit_logs` entries enriched with actor profile names/emails, clickable request reference links (`reference_no`), status transitions (`old_status -> new_status`), claim dates, remarks, action filter, and keyword search; displays an `"Administrator Access Required"` notice for non-admin staff users.
+- **Shared Staff Helpers (`lib/supabase/staff-queries.ts`, `lib/utils/requests-display.ts`):** Extracted `requireStaffPageUser`, `fetchProfileMap`, `fetchMassScheduleMap`, `fetchSchedulingContext`, and shared formatting helpers for request statuses, service labels, Manila timestamps, 12-hour mass times, and file sizes.
+
 ## [Phase 3 — Service Requests & Parishioner Portal] - 2026-11-13 (`phase-3-service-requests`)
 
 ### Added

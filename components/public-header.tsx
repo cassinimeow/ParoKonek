@@ -16,10 +16,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthSheet, type AuthTab } from "@/components/auth/auth-sheet";
-import {
-  PARISHIONER_NAV_ITEMS,
-  STAFF_NAV_ITEMS,
-} from "@/components/portal/portal-nav-items";
+import { getPortalNavItems } from "@/components/portal/portal-nav-items";
 import { signOutAction } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import type { UserRole } from "@/types/database";
@@ -107,10 +104,7 @@ export function PublicHeader({
 
   const fromQuery = isInPortal ? "?from=dashboard" : "";
 
-  const portalNavItems =
-    user?.role === "staff" || user?.role === "admin"
-      ? STAFF_NAV_ITEMS
-      : PARISHIONER_NAV_ITEMS;
+  const portalNavItems = getPortalNavItems(user?.role);
 
   return (
     <>
@@ -235,9 +229,10 @@ export function PublicHeader({
             ) : (
               <nav aria-label="Portal navigation" className="hidden md:flex items-center gap-1">
                 {portalNavItems.map((item) => {
-                  const isActive =
-                    pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`);
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
                   const Icon = item.icon;
                   return (
                     <Link
