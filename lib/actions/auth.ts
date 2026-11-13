@@ -1,9 +1,9 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 import {
   loginSchema,
   signUpSchema,
@@ -19,20 +19,6 @@ export interface AuthActionResult {
   redirectTo?: string;
   requiresEmailVerification?: boolean;
   email?: string;
-}
-
-/**
- * Expands the user's 4-digit MPIN + normalized email into a deterministic
- * 24-character credential so Supabase Auth's 6+ character password rule is
- * satisfied transparently while the user only enters a 4-digit MPIN.
- */
-function deriveSupabasePasswordFromMpin(email: string, mpin: string): string {
-  const normalizedEmail = email.trim().toLowerCase();
-  const digest = createHash("sha256")
-    .update(`parokonek-mpin-v1:${normalizedEmail}:${mpin.trim()}`)
-    .digest("hex")
-    .slice(0, 16);
-  return `PK#${mpin.trim()}!${digest}`;
 }
 
 interface LockoutCheckResponse {
