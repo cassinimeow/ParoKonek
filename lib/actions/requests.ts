@@ -13,6 +13,8 @@ import {
   type ChangeMpinInput,
 } from "@/lib/validations/requests";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
+import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
+import { notifyRequestSubmitted } from "@/lib/email/resend";
 
 export interface ActionResult {
   success: boolean;
@@ -149,6 +151,21 @@ export async function submitBaptismalRequestAction(
     };
   }
 
+  if (user.email) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    await notifyRequestSubmitted({
+      to: user.email,
+      fullName: profile?.full_name ?? "Parishioner",
+      referenceNo: insertedRequest.reference_no,
+      serviceLabel: formatServiceTypeLabel("baptismal_cert"),
+    });
+  }
+
   revalidatePath("/home");
   revalidatePath("/services");
   revalidatePath("/ticket");
@@ -219,6 +236,21 @@ export async function submitMassIntentionAction(
       message:
         insertError?.message ?? "Could not submit your Mass Intention request.",
     };
+  }
+
+  if (user.email) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    await notifyRequestSubmitted({
+      to: user.email,
+      fullName: profile?.full_name ?? "Parishioner",
+      referenceNo: insertedRequest.reference_no,
+      serviceLabel: formatServiceTypeLabel("mass_intention"),
+    });
   }
 
   revalidatePath("/home");
