@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { recordLoginAttempt } from "@/lib/supabase/login-attempts";
 import { createClient } from "@/lib/supabase/server";
 import {
   baptismalRequestSchema,
@@ -635,10 +636,7 @@ export async function confirmMpinChangeAction(
   }
 
   // Clear any previous lockout count for this email
-  await supabase.rpc("record_login_attempt", {
-    p_email: user.email,
-    p_success: true,
-  });
+  await recordLoginAttempt(user.email, true);
 
   revalidatePath("/profile");
 

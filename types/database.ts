@@ -408,18 +408,6 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
-      current_user_role: {
-        Args: Record<PropertyKey, never>;
-        Returns: UserRole;
-      };
-      is_staff_or_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
-      is_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
       check_login_lockout: {
         Args: { p_email: string };
         Returns: Json;

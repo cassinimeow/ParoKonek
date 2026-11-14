@@ -2,6 +2,18 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 8 — Production Deployment & Documentation] - 2026-11-14 (`phase-8-deployment`)
+
+### Added
+- **Health Check & Canonical Site URL Resolver (`app/api/health/route.ts`, `lib/utils/site-url.ts`):** Added `GET /api/health` (`200`/`503`) checking Supabase configuration status without leaking secrets, and added `getSiteBaseUrl()` with safe `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` fallbacks so verification redirects and transactional email links never point to `localhost` in Vercel deployments.
+- **Database Security & RLS Hardening (`supabase/migrations/20261114000005_security_and_rls_hardening.sql`, `lib/supabase/login-attempts.ts`):** Moved RLS helper functions (`current_user_role()`, `is_staff_or_admin()`, `is_admin()`) into an unexposed `private` schema, pinned `search_path = ''`, restricted `check_login_lockout()` and `record_login_attempt()` RPCs to `service_role` via `createAdminClient()`, wrapped auth RLS expressions in `(select auth.uid())`, unified duplicate update policies, and added covering foreign-key indexes.
+- **Production Operations Docs, User Manuals & Defense Notes (`docs/deployment-guide.md`, `docs/manuals/parishioner-guide.md`, `docs/manuals/staff-admin-manual.md`, `docs/capstone-defense-notes.md`, `README.md`):** Documented Vercel/Supabase production configuration, Vercel Cron, RBAC security architecture, parishioner walkthroughs, staff/admin counter workflows, and PUP capstone oral defense technical talking points.
+- **Vercel Deployment (`https://parokonek.vercel.app`):** Created Vercel project `parokonek` (`prj_VGffka7hw0BjDytx8Ac9UR4qUVcc`) linked to `cassinimeow/ParoKonek`, synced Config and Secret environment variables for `production` and `preview`, and verified deployment `dpl_6p4bhceMo9LDsTkLvY3U3PGSd7Zt` (`READY`) across `/api/health`, `/`, `/announcements`, `/schedules`, `/home`, `/staff`, and `/api/cron/expire-tickets`.
+
+### Changed
+- **Site Icons & Branding (`app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`):** Replaced the starter Next.js/Vercel `favicon.ico` with multi-size (`16x16`, `32x32`, `48x48`) `app/favicon.ico`, `512x512` `app/icon.png`, and `180x180` `app/apple-icon.png` generated from the official ParoKonek emblem (`public/parokonek-logo.jpg`).
+- **HTTP Security Headers & Auth/Email Site URL Wiring (`next.config.ts`, `lib/actions/auth.ts`, `lib/actions/requests.ts`, `lib/email/resend.ts`, `.env.example`, `types/database.ts`):** Added baseline response security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`), wired `getSiteBaseUrl()` into signup redirects and Resend ticket email links, and updated login attempt server actions to call `checkLoginLockout()` / `recordLoginAttempt()`.
+
 ## [Phase 7 — E2E Testing, UAT Fixes & Polish] - 2026-11-14 (`phase-7-testing-uat`)
 
 ### Added

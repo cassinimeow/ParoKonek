@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
   buildRequestApprovedEmail,
   buildRequestCompletedEmail,
@@ -8,6 +9,8 @@ import {
   type EmailMessageContent,
 } from "@/lib/email/templates";
 
+export { getSiteBaseUrl };
+
 export interface EmailSendResult {
   sent: boolean;
   skipped?: boolean;
@@ -16,12 +19,6 @@ export interface EmailSendResult {
 
 const DEFAULT_FROM_ADDRESS =
   "ParoKonek · Nuestra Señora de Salvacion Parish <onboarding@resend.dev>";
-
-export function getSiteBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return "http://localhost:3000";
-  return raw.replace(/\/+$/, "");
-}
 
 function getResendConfig(): { apiKey: string; from: string } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim();
