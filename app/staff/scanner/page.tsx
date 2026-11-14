@@ -128,8 +128,8 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
                         </Link>
                       )}
                       {req && (
-                        <span className="font-medium text-foreground">
-                          · {formatServiceTypeLabel(req.service_type)}
+                        <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+                          {formatServiceTypeLabel(req.service_type)}
                         </span>
                       )}
                     </div>
@@ -143,7 +143,7 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
                   </div>
 
                   {typeof ticket.amount_received === "number" && (
-                    <span className="shrink-0 rounded-md bg-success/15 px-2.5 py-1 font-semibold text-success">
+                    <span className="self-start shrink-0 rounded-md bg-success/15 px-2.5 py-1 font-semibold text-success sm:self-center">
                       PHP {ticket.amount_received.toFixed(2)}
                     </span>
                   )}

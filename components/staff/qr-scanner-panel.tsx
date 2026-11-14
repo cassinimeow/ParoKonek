@@ -402,9 +402,10 @@ export function QrScannerPanel(): React.ReactElement {
             <h2 className="text-sm font-bold text-foreground">
               Manual Ticket / Reference Lookup
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p id="scanner-manual-hint" className="text-xs text-muted-foreground">
               Fallback when camera is unavailable or claimant brings a printed
-              code (`PKT-...` or `PK-...`).
+              code (<code className="font-mono text-foreground">PKT-...</code> or{" "}
+              <code className="font-mono text-foreground">PK-...</code>).
             </p>
           </div>
 
@@ -415,6 +416,8 @@ export function QrScannerPanel(): React.ReactElement {
                 aria-hidden="true"
               />
               <input
+                id="scanner-manual-code"
+                name="code"
                 type="text"
                 value={manualCode}
                 onChange={(e) => {
@@ -423,6 +426,10 @@ export function QrScannerPanel(): React.ReactElement {
                 }}
                 placeholder="PKT-XXXX-XXXX-XXXX or PK-2026-00001"
                 aria-label="Ticket code or reference number"
+                aria-describedby={
+                  lookupError ? "scanner-lookup-error" : "scanner-manual-hint"
+                }
+                aria-invalid={lookupError ? true : undefined}
                 className="h-11 w-full rounded-lg border border-input bg-background pr-3 pl-9 font-mono text-xs uppercase text-foreground placeholder:normal-case placeholder:font-sans placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
@@ -440,7 +447,11 @@ export function QrScannerPanel(): React.ReactElement {
           </div>
 
           {lookupError && (
-            <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+            <div
+              id="scanner-lookup-error"
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+            >
               <AlertCircle
                 className="mt-0.5 h-4 w-4 shrink-0"
                 aria-hidden="true"
@@ -706,6 +717,7 @@ export function QrScannerPanel(): React.ReactElement {
                   </label>
                   <input
                     id="amount-received"
+                    name="amountReceived"
                     type="number"
                     min="0"
                     step="0.01"
@@ -718,6 +730,8 @@ export function QrScannerPanel(): React.ReactElement {
 
                 <label className="flex items-start gap-2.5 text-xs text-foreground cursor-pointer select-none">
                   <input
+                    id="confirm-id-verified"
+                    name="confirmIdVerified"
                     type="checkbox"
                     checked={confirmIdVerified}
                     onChange={(e) => {
@@ -735,7 +749,7 @@ export function QrScannerPanel(): React.ReactElement {
                 </label>
 
                 {claimError && (
-                  <p className="flex items-center gap-1.5 text-xs text-destructive">
+                  <p role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
                     <AlertCircle
                       className="h-3.5 w-3.5 shrink-0"
                       aria-hidden="true"

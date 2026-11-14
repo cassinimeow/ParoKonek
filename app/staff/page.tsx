@@ -385,7 +385,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
           aria-labelledby="incoming-queue-heading"
           className="space-y-4 lg:col-span-3"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <div>
               <h2
                 id="incoming-queue-heading"
@@ -400,7 +400,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
             <Link
               href="/staff/requests"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
               View Queue <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
@@ -470,7 +470,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
           aria-labelledby="scheduled-claims-heading"
           className="space-y-4 lg:col-span-2"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <div>
               <h2
                 id="scheduled-claims-heading"
@@ -484,7 +484,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
             <Link
               href="/staff/requests?status=approved"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
               All Approved
             </Link>

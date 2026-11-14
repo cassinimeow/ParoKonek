@@ -233,26 +233,32 @@ export default async function StaffAuditLogsPage({
         action="/staff/audit-logs"
         className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center"
       >
-        <div className="relative flex-1">
+        <search aria-label="Search parish audit logs" className="relative flex-1">
+          <label htmlFor="audit-search" className="sr-only">
+            Search audit logs
+          </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
+            id="audit-search"
             type="search"
             name="q"
             defaultValue={searchQuery}
             placeholder="Search reference no., actor name/email, action, or remarks..."
-            aria-label="Search audit logs"
             className="h-9 w-full rounded-lg border border-input bg-background pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
+        </search>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="audit-action-filter" className="sr-only">
+            Filter by audit action
+          </label>
           <select
+            id="audit-action-filter"
             name="action"
             defaultValue={actionFilter}
-            aria-label="Filter by audit action"
             className="h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="all">All Actions</option>
@@ -297,15 +303,33 @@ export default async function StaffAuditLogsPage({
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="audit-logs-caption"
+            className="responsive-table-wrapper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <table className="responsive-table text-xs">
+              <caption id="audit-logs-caption" className="sr-only">
+                Parish audit logs (latest 150 entries)
+              </caption>
+              <thead className="border-b border-border bg-muted text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 <tr>
-                  <th className="px-4 py-3">Timestamp (Manila)</th>
-                  <th className="px-4 py-3">Action</th>
-                  <th className="px-4 py-3">Actor</th>
-                  <th className="px-4 py-3">Target Request</th>
-                  <th className="px-4 py-3">Transition &amp; Details</th>
+                  <th scope="col" className="px-4 py-3">
+                    Timestamp (Manila)
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Action
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Actor
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Target Request
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Transition &amp; Details
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -343,32 +367,37 @@ export default async function StaffAuditLogsPage({
                       key={log.id}
                       className="align-top transition-colors hover:bg-muted/30"
                     >
-                      <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
+                      <th
+                        scope="row"
+                        className="whitespace-nowrap px-4 py-3.5 font-normal text-muted-foreground"
+                      >
                         {formatManilaTimestamp(log.created_at)}
-                      </td>
+                      </th>
 
-                      <td className="px-4 py-3.5">
+                      <td data-label="Action" className="px-4 py-3.5">
                         <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">
                           {formatRequestStatus(log.action)}
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5">
-                        <p className="font-medium text-foreground">
-                          {actor?.full_name ?? "System / Automated"}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {actor?.email ?? "Database Trigger"}
-                          {actor?.role ? ` (${actor.role})` : ""}
-                        </p>
+                      <td data-label="Actor" className="px-4 py-3.5">
+                        <div className="w-full min-w-0 break-words sm:w-auto">
+                          <p className="font-medium text-foreground">
+                            {actor?.full_name ?? "System / Automated"}
+                          </p>
+                          <p className="text-[11px] break-all text-muted-foreground sm:break-words">
+                            {actor?.email ?? "Database Trigger"}
+                            {actor?.role ? ` (${actor.role})` : ""}
+                          </p>
+                        </div>
                       </td>
 
-                      <td className="px-4 py-3.5">
+                      <td data-label="Target Request" className="px-4 py-3.5">
                         {req ? (
-                          <div>
+                          <div className="w-full min-w-0 break-words sm:w-auto">
                             <Link
                               href={`/staff/requests/${req.id}`}
-                              className="font-mono font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                              className="rounded font-mono font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               {req.reference_no}
                             </Link>
@@ -377,7 +406,7 @@ export default async function StaffAuditLogsPage({
                             </p>
                           </div>
                         ) : (
-                          <div>
+                          <div className="w-full min-w-0 break-words sm:w-auto">
                             <span className="font-medium text-foreground">
                               {formatRequestStatus(log.entity)}
                             </span>
@@ -390,42 +419,50 @@ export default async function StaffAuditLogsPage({
                         )}
                       </td>
 
-                      <td className="max-w-md space-y-1 px-4 py-3.5 text-foreground">
-                        {(oldStatus || newStatus) && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {oldStatus && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                                {formatRequestStatus(oldStatus)}
+                      <td
+                        data-label="Transition & Details"
+                        className="max-w-md px-4 py-3.5 text-foreground"
+                      >
+                        <div className="w-full min-w-0 space-y-1 break-words sm:w-auto">
+                          {(oldStatus || newStatus) && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {oldStatus && (
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                  {formatRequestStatus(oldStatus)}
+                                </span>
+                              )}
+                              {oldStatus && newStatus && (
+                                <span className="text-muted-foreground">→</span>
+                              )}
+                              {newStatus && (
+                                <span className="rounded bg-info/15 px-1.5 py-0.5 text-[11px] font-semibold text-info">
+                                  {formatRequestStatus(newStatus)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {claimDate && (
+                            <p className="text-[11px] text-success">
+                              Claim Date: {formatReadableDate(claimDate)}
+                            </p>
+                          )}
+
+                          {remarks && (
+                            <p className="text-[11px] text-muted-foreground">
+                              Remarks: {remarks}
+                            </p>
+                          )}
+
+                          {!oldStatus &&
+                            !newStatus &&
+                            !claimDate &&
+                            !remarks && (
+                              <span className="text-[11px] text-muted-foreground">
+                                —
                               </span>
                             )}
-                            {oldStatus && newStatus && (
-                              <span className="text-muted-foreground">→</span>
-                            )}
-                            {newStatus && (
-                              <span className="rounded bg-info/15 px-1.5 py-0.5 text-[11px] font-semibold text-info">
-                                {formatRequestStatus(newStatus)}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {claimDate && (
-                          <p className="text-[11px] text-success">
-                            Claim Date: {formatReadableDate(claimDate)}
-                          </p>
-                        )}
-
-                        {remarks && (
-                          <p className="text-[11px] text-muted-foreground">
-                            Remarks: {remarks}
-                          </p>
-                        )}
-
-                        {!oldStatus && !newStatus && !claimDate && !remarks && (
-                          <span className="text-[11px] text-muted-foreground">
-                            —
-                          </span>
-                        )}
+                        </div>
                       </td>
                     </tr>
                   );

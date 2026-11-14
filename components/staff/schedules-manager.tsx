@@ -39,6 +39,13 @@ type ServiceSettingRow =
 
 type SchedulesTab = "services" | "masses" | "hours" | "closed";
 
+const SCHEDULE_TAB_IDS: readonly SchedulesTab[] = [
+  "services",
+  "masses",
+  "hours",
+  "closed",
+];
+
 const DAY_NAMES = [
   "Sunday",
   "Monday",
@@ -84,12 +91,49 @@ export function SchedulesManager({
 }: SchedulesManagerProps): React.ReactElement {
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState<SchedulesTab>("services");
+  const tabRefs = React.useRef<Record<SchedulesTab, HTMLButtonElement | null>>({
+    services: null,
+    masses: null,
+    hours: null,
+    closed: null,
+  });
   const [isPending, startTransition] = React.useTransition();
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  const selectTab = (tabId: SchedulesTab, shouldFocus = false) => {
+    setActiveTab(tabId);
+    setFeedback(null);
+    const el = tabRefs.current[tabId];
+    if (el) {
+      el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (shouldFocus) el.focus();
+    }
+  };
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % SCHEDULE_TAB_IDS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (index - 1 + SCHEDULE_TAB_IDS.length) % SCHEDULE_TAB_IDS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = SCHEDULE_TAB_IDS.length - 1;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      selectTab(SCHEDULE_TAB_IDS[nextIndex], true);
+    }
+  };
 
   // ---------------- Service Settings State ----------------
   const [settingsForm, setSettingsForm] = React.useState<ServiceSettingRow[]>(
@@ -329,7 +373,7 @@ export function SchedulesManager({
       <div
         role="tablist"
         aria-label="Parish schedule and settings sections"
-        className="flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2 shadow-xs"
+        className="flex gap-1.5 overflow-x-auto snap-x snap-proximity rounded-2xl border border-border bg-card p-2 shadow-xs"
       >
         {(
           [
@@ -359,20 +403,23 @@ export function SchedulesManager({
                 .length,
             },
           ] as const
-        ).map((tab) => {
+        ).map((tab, index) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
+              id={`schedules-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setFeedback(null);
-              }}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              tabIndex={active ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              className={`relative inline-flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-transparent aria-[selected=true]:after:border-primary-foreground ${
                 active
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -410,7 +457,12 @@ export function SchedulesManager({
       )}
 
       {/* TAB 1: SERVICE SETTINGS */}
-      {activeTab === "services" && (
+      <div
+        role="tabpanel"
+        id="schedules-panel-services"
+        aria-labelledby="schedules-tab-services"
+        hidden={activeTab !== "services"}
+      >
         <div className="grid gap-5 lg:grid-cols-2">
           {settingsForm.map((setting) => {
             const isSavingThis =
@@ -467,6 +519,7 @@ export function SchedulesManager({
                     </label>
                     <input
                       id={`display-${setting.service_type}`}
+                      name={`display_${setting.service_type}`}
                       type="text"
                       value={setting.display_name}
                       onChange={(e) =>
@@ -486,6 +539,7 @@ export function SchedulesManager({
                       </label>
                       <input
                         id={`lead-${setting.service_type}`}
+                        name={`lead_${setting.service_type}`}
                         type="number"
                         min={0}
                         max={30}
@@ -506,6 +560,7 @@ export function SchedulesManager({
                       </label>
                       <input
                         id={`proc-${setting.service_type}`}
+                        name={`proc_${setting.service_type}`}
                         type="number"
                         min={0}
                         max={30}
@@ -529,6 +584,7 @@ export function SchedulesManager({
                       </label>
                       <input
                         id={`valid-${setting.service_type}`}
+                        name={`valid_${setting.service_type}`}
                         type="number"
                         min={1}
                         max={60}
@@ -552,6 +608,7 @@ export function SchedulesManager({
                       </label>
                       <input
                         id={`cap-${setting.service_type}`}
+                        name={`cap_${setting.service_type}`}
                         type="number"
                         min={1}
                         max={200}
@@ -564,11 +621,16 @@ export function SchedulesManager({
                     </div>
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
+                  <label
+                    htmlFor={`accepting-${setting.service_type}`}
+                    className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm"
+                  >
                     <span className="font-medium text-foreground">
                       Accept new parishioner submissions online
                     </span>
                     <input
+                      id={`accepting-${setting.service_type}`}
+                      name={`accepting_${setting.service_type}`}
                       type="checkbox"
                       checked={setting.is_accepting_requests}
                       onChange={(e) =>
@@ -599,10 +661,15 @@ export function SchedulesManager({
             );
           })}
         </div>
-      )}
+      </div>
 
       {/* TAB 2: MASS SCHEDULES */}
-      {activeTab === "masses" && (
+      <div
+        role="tabpanel"
+        id="schedules-panel-masses"
+        aria-labelledby="schedules-tab-masses"
+        hidden={activeTab !== "masses"}
+      >
         <div className="space-y-6">
           <form
             onSubmit={handleSubmitMass}
@@ -644,6 +711,7 @@ export function SchedulesManager({
                 </label>
                 <select
                   id="mass-day"
+                  name="massDay"
                   value={massDay}
                   onChange={(e) => setMassDay(Number(e.target.value))}
                   className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -665,6 +733,7 @@ export function SchedulesManager({
                 </label>
                 <input
                   id="mass-time"
+                  name="massTime"
                   type="time"
                   required
                   value={massTime}
@@ -682,6 +751,7 @@ export function SchedulesManager({
                 </label>
                 <input
                   id="mass-label"
+                  name="massLabel"
                   type="text"
                   required
                   value={massLabel}
@@ -700,6 +770,7 @@ export function SchedulesManager({
                 </label>
                 <input
                   id="mass-lang"
+                  name="massLanguage"
                   type="text"
                   required
                   value={massLanguage}
@@ -721,6 +792,7 @@ export function SchedulesManager({
                   </label>
                   <input
                     id="mass-capacity"
+                    name="massCapacity"
                     type="number"
                     min={1}
                     max={200}
@@ -731,8 +803,13 @@ export function SchedulesManager({
                   />
                 </div>
 
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <label
+                  htmlFor="mass-active"
+                  className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground"
+                >
                   <input
+                    id="mass-active"
+                    name="massActive"
                     type="checkbox"
                     checked={massActive}
                     onChange={(e) => setMassActive(e.target.checked)}
@@ -765,19 +842,25 @@ export function SchedulesManager({
               <h3 className="text-sm font-bold text-foreground">
                 Configured Mass Slots ({visibleMassSchedules.length})
               </h3>
-              <select
-                value={dayFilter}
-                onChange={(e) => setDayFilter(e.target.value)}
-                aria-label="Filter mass schedules by day"
-                className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="all">All Days (Sunday - Saturday)</option>
-                {DAY_NAMES.map((day, idx) => (
-                  <option key={day} value={String(idx)}>
-                    {day}
-                  </option>
-                ))}
-              </select>
+              <div>
+                <label htmlFor="mass-day-filter" className="sr-only">
+                  Filter mass schedules by day
+                </label>
+                <select
+                  id="mass-day-filter"
+                  name="dayFilter"
+                  value={dayFilter}
+                  onChange={(e) => setDayFilter(e.target.value)}
+                  className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="all">All Days (Sunday - Saturday)</option>
+                  {DAY_NAMES.map((day, idx) => (
+                    <option key={day} value={String(idx)}>
+                      {day}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {visibleMassSchedules.length === 0 ? (
@@ -860,10 +943,15 @@ export function SchedulesManager({
             )}
           </div>
         </div>
-      )}
+      </div>
 
       {/* TAB 3: OFFICE HOURS */}
-      {activeTab === "hours" && (
+      <div
+        role="tabpanel"
+        id="schedules-panel-hours"
+        aria-labelledby="schedules-tab-hours"
+        hidden={activeTab !== "hours"}
+      >
         <form
           onSubmit={handleSaveOfficeHours}
           className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
@@ -911,8 +999,13 @@ export function SchedulesManager({
                     <span className="text-sm font-bold text-foreground">
                       {day.dayName}
                     </span>
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground">
+                    <label
+                      htmlFor={`office-open-${day.dayOfWeek}`}
+                      className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground"
+                    >
                       <input
+                        id={`office-open-${day.dayOfWeek}`}
+                        name={`officeOpen_${day.dayOfWeek}`}
                         type="checkbox"
                         checked={day.isOpen}
                         onChange={(e) =>
@@ -920,6 +1013,7 @@ export function SchedulesManager({
                         }
                         className="h-4 w-4 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
+                      <span className="sr-only">{day.dayName} </span>
                       <span>{day.isOpen ? "Open" : "Closed"}</span>
                     </label>
                   </div>
@@ -930,10 +1024,11 @@ export function SchedulesManager({
                         htmlFor={`open-${day.dayOfWeek}`}
                         className="mb-1 block text-[11px] font-medium text-muted-foreground"
                       >
-                        Opens
+                        <span className="sr-only">{day.dayName} </span>Opens
                       </label>
                       <input
                         id={`open-${day.dayOfWeek}`}
+                        name={`openTime_${day.dayOfWeek}`}
                         type="time"
                         disabled={!day.isOpen}
                         value={day.openTime}
@@ -948,10 +1043,11 @@ export function SchedulesManager({
                         htmlFor={`close-${day.dayOfWeek}`}
                         className="mb-1 block text-[11px] font-medium text-muted-foreground"
                       >
-                        Closes
+                        <span className="sr-only">{day.dayName} </span>Closes
                       </label>
                       <input
                         id={`close-${day.dayOfWeek}`}
+                        name={`closeTime_${day.dayOfWeek}`}
                         type="time"
                         disabled={!day.isOpen}
                         value={day.closeTime}
@@ -964,8 +1060,13 @@ export function SchedulesManager({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 lg:col-span-5">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-foreground">
+                    <label
+                      htmlFor={`office-break-${day.dayOfWeek}`}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-foreground"
+                    >
                       <input
+                        id={`office-break-${day.dayOfWeek}`}
+                        name={`hasBreak_${day.dayOfWeek}`}
                         type="checkbox"
                         disabled={!day.isOpen}
                         checked={day.hasBreak}
@@ -974,12 +1075,15 @@ export function SchedulesManager({
                         }
                         className="h-4 w-4 rounded border-input accent-primary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
+                      <span className="sr-only">{day.dayName} </span>
                       <span>Lunch Break</span>
                     </label>
 
                     {day.hasBreak && day.isOpen && (
                       <div className="flex items-center gap-1.5">
                         <input
+                          id={`break-start-${day.dayOfWeek}`}
+                          name={`breakStart_${day.dayOfWeek}`}
                           type="time"
                           aria-label={`${day.dayName} break start`}
                           value={day.breakStart}
@@ -990,6 +1094,8 @@ export function SchedulesManager({
                         />
                         <span className="text-xs text-muted-foreground">to</span>
                         <input
+                          id={`break-end-${day.dayOfWeek}`}
+                          name={`breakEnd_${day.dayOfWeek}`}
                           type="time"
                           aria-label={`${day.dayName} break end`}
                           value={day.breakEnd}
@@ -1006,10 +1112,15 @@ export function SchedulesManager({
             })}
           </div>
         </form>
-      )}
+      </div>
 
       {/* TAB 4: CLOSED DATES */}
-      {activeTab === "closed" && (
+      <div
+        role="tabpanel"
+        id="schedules-panel-closed"
+        aria-labelledby="schedules-tab-closed"
+        hidden={activeTab !== "closed"}
+      >
         <div className="space-y-6">
           <form
             onSubmit={handleSubmitClosedDate}
@@ -1043,6 +1154,7 @@ export function SchedulesManager({
                 </label>
                 <input
                   id="closed-date-input"
+                  name="closedDate"
                   type="date"
                   required
                   value={closedDate}
@@ -1060,6 +1172,7 @@ export function SchedulesManager({
                 </label>
                 <input
                   id="closed-reason-input"
+                  name="closedReason"
                   type="text"
                   required
                   minLength={3}
@@ -1184,7 +1297,7 @@ export function SchedulesManager({
             )}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
