@@ -14,7 +14,8 @@ ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a
 - **Framework:** Next.js 15 (App Router) + TypeScript (`strict` mode)
 - **Styling & UI:** Tailwind CSS v4 + PUP Maroon & Gold semantic design tokens (`next-themes` light/dark mode)
 - **Backend & Database:** Supabase (PostgreSQL, Row Level Security, Auth, Storage, Realtime)
-- **Validation:** Zod
+- **Forms & Validation:** React Hook Form + Zod
+- **Security & Notifications:** hCaptcha, `qrcode` + `html5-qrcode`, Resend, Vercel Cron
 
 ## Official Parish Schedule & Contact
 
@@ -35,11 +36,12 @@ ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a
    ```
 
 2. **Configure environment variables:**
-   Copy `.env.example` to `.env.local` and set your Supabase Project URL and Anon Key:
+   Copy `.env.example` to `.env.local` and fill in your Supabase keys:
    ```bash
    cp .env.example .env.local
    ```
-   Optional variables for Phase 5 email alerts and scheduled QR ticket expiration: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET`.
+   - Required for core database & auth: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (used server-side for MPIN lockout checks, staff provisioning, and ticket expiry cron), and `NEXT_PUBLIC_SITE_URL`.
+   - Production integrations: `NEXT_PUBLIC_HCAPTCHA_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `CRON_SECRET`.
 
 3. **Link & push Supabase database migrations (first-time setup):**
    ```bash
@@ -54,12 +56,25 @@ ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a
    ```
    Open `http://localhost:3000` in your browser.
 
+## Production Deployment (Vercel)
+
+See [docs/deployment-guide.md](docs/deployment-guide.md) for the complete Vercel + Supabase production setup checklist (Auth Redirect URLs, hCaptcha allowlist, daily cron `/api/cron/expire-tickets`, HTTP security headers, `/api/health`, and initial Admin bootstrap).
+
+## Manuals & Documentation
+
+- [Production Deployment & Operations Guide](docs/deployment-guide.md)
+- [Parishioner User Guide](docs/manuals/parishioner-guide.md)
+- [Parish Staff & Administrator Counter Manual](docs/manuals/staff-admin-manual.md)
+- [Capstone Defense Technical Reference](docs/capstone-defense-notes.md)
+- [Changelog](CHANGELOG.md) · Phase Reports in `docs/accomplishments/`
+
 ## Available Scripts
 
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start Next.js 15 development server (Turbopack) |
 | `npm run build` | Build production bundle |
+| `npm run start` | Start built production server |
 | `npm run lint` | Run ESLint checks |
 | `npm run typecheck` | Run TypeScript `tsc --noEmit` strict type checks |
 | `npm run db:push` | Push SQL migrations in `supabase/migrations/` to the linked remote Supabase project |
