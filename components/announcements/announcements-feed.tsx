@@ -19,6 +19,7 @@ function formatDate(iso: string | null, fallback: string): string {
   const date = new Date(iso ?? fallback);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("en-PH", {
+    timeZone: "Asia/Manila",
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -43,27 +44,31 @@ export function AnnouncementsFeed({
   return (
     <div className="space-y-6">
       {/* Search bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-md">
-          <Search
-            className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search parish announcements..."
-            aria-label="Search parish announcements"
-            className="w-full rounded-lg border border-input bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          />
+      <search aria-label="Filter announcements">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-md">
+            <Search
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              id="announcements-search"
+              name="q"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search parish announcements..."
+              aria-label="Search parish announcements"
+              className="w-full rounded-lg border border-input bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Showing <strong>{filtered.length}</strong> of{" "}
+            <strong>{items.length}</strong> published{" "}
+            {items.length === 1 ? "announcement" : "announcements"}
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Showing <strong>{filtered.length}</strong> of{" "}
-          <strong>{items.length}</strong> published{" "}
-          {items.length === 1 ? "announcement" : "announcements"}
-        </p>
-      </div>
+      </search>
 
       {/* Announcements list or empty state */}
       {filtered.length > 0 ? (
