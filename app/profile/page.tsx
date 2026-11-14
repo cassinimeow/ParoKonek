@@ -48,7 +48,7 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <ThemeToggle />
+          <ThemeToggle showLabelOnMobile />
           <form action={signOutAction}>
             <button
               type="submit"

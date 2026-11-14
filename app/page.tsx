@@ -58,6 +58,7 @@ function formatAnnouncementDate(iso: string | null, fallback: string): string {
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("en-PH", {
+    timeZone: "Asia/Manila",
     year: "numeric",
     month: "long",
     day: "numeric",

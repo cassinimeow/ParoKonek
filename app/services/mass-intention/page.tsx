@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { MassIntentionForm } from "@/components/services/mass-intention-form";
+import { ServiceBlockedNotice } from "@/components/services/service-blocked-notice";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
-import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
+import {
+  fetchActiveUserRequestForService,
+  fetchServiceSettingsMap,
+} from "@/lib/supabase/parish-data";
 import { createClient } from "@/lib/supabase/server";
 import { addCalendarDaysIso, getManilaTodayIso } from "@/lib/utils/scheduling";
 
@@ -17,7 +21,7 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
   }
 
   const supabase = await createClient();
-  const [schedulesRes, settingsMap] = await Promise.all([
+  const [schedulesRes, settingsMap, activeRequest] = await Promise.all([
     supabase
       ? supabase
           .from("mass_schedules")
@@ -29,6 +33,7 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
           .order("mass_time")
       : Promise.resolve({ data: [] }),
     fetchServiceSettingsMap(),
+    fetchActiveUserRequestForService(user.id, "mass_intention"),
   ]);
 
   const setting = settingsMap.get("mass_intention");
@@ -57,31 +62,19 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
       </div>
 
       {!isAccepting ? (
-        <div className="space-y-3 rounded-2xl border border-warning/30 bg-card p-6 shadow-xs">
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              className="mt-0.5 h-5 w-5 shrink-0 text-warning"
-              aria-hidden="true"
-            />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-foreground">
-                Submissions Temporarily Paused
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Online Mass Intention submissions are currently paused by the
-                parish office. Please check back later or visit the parish
-                office in person.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/services"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Return to Services</span>
-          </Link>
-        </div>
+        <ServiceBlockedNotice
+          variant="paused"
+          title="Submissions Temporarily Paused"
+          description="Online Mass Intention submissions are currently paused by the parish office. Please check back later or visit the parish office in person."
+        />
+      ) : activeRequest ? (
+        <ServiceBlockedNotice
+          variant="active_request"
+          title="Active Mass Intention In Progress"
+          description="You already have an open Mass Intention request. You can track its status on your ticket page or cancel it while Pending."
+          referenceNo={activeRequest.reference_no}
+          status={activeRequest.status}
+        />
       ) : (
         <MassIntentionForm
           schedules={schedulesRes.data ?? []}

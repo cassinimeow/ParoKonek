@@ -163,7 +163,7 @@ export function UsersManager({
   return (
     <div className="space-y-6">
       {/* KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <p className="text-xs font-medium text-muted-foreground">
             Registered Accounts
@@ -271,7 +271,9 @@ export function UsersManager({
               </label>
               <input
                 id="staff-fullname"
+                name="fullName"
                 type="text"
+                autoComplete="name"
                 required
                 minLength={2}
                 value={fullName}
@@ -290,7 +292,9 @@ export function UsersManager({
               </label>
               <input
                 id="staff-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -308,6 +312,7 @@ export function UsersManager({
               </label>
               <select
                 id="staff-role"
+                name="role"
                 value={newRole}
                 onChange={(e) =>
                   setNewRole(e.target.value === "admin" ? "admin" : "staff")
@@ -328,7 +333,9 @@ export function UsersManager({
               </label>
               <input
                 id="staff-contact"
+                name="contactNumber"
                 type="tel"
+                autoComplete="tel"
                 value={contactNumber}
                 onChange={(e) => setContactNumber(e.target.value)}
                 placeholder="09171234567"
@@ -345,7 +352,9 @@ export function UsersManager({
               </label>
               <input
                 id="staff-mpin"
+                name="mpin"
                 type="password"
+                autoComplete="off"
                 inputMode="numeric"
                 pattern="\d{4}"
                 maxLength={4}
@@ -379,7 +388,11 @@ export function UsersManager({
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter users by role">
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label="Filter users by role"
+        >
           {(
             [
               { id: "all", label: `All (${counts.total})` },
@@ -393,8 +406,7 @@ export function UsersManager({
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setRoleFilter(tab.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
@@ -408,20 +420,24 @@ export function UsersManager({
           })}
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <search aria-label="Search accounts" className="relative w-full sm:w-72">
+          <label htmlFor="users-search" className="sr-only">
+            Search accounts
+          </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
+            id="users-search"
+            name="q"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, email, or phone..."
-            aria-label="Search accounts"
             className="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
+        </search>
       </div>
 
       {/* User Directory */}
@@ -479,6 +495,8 @@ export function UsersManager({
 
                   <div className="flex shrink-0 items-center gap-2">
                     <select
+                      id={`user-role-${userRow.id}`}
+                      name={`role-${userRow.id}`}
                       aria-label={`Change role for ${userRow.fullName || userRow.email}`}
                       disabled={isSelf || isPending}
                       value={selectedRole}

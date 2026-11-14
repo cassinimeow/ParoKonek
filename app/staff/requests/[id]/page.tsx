@@ -449,7 +449,12 @@ export default async function StaffRequestDetailPage({
                     {massSchedule && (
                       <span className="block text-xs text-muted-foreground">
                         {format24hTimeTo12h(massSchedule.mass_time)} ·{" "}
-                        {massSchedule.label} ({massSchedule.language})
+                        {massSchedule.label}
+                        {!massSchedule.label
+                          .toLowerCase()
+                          .includes(massSchedule.language.toLowerCase())
+                          ? ` (${massSchedule.language})`
+                          : ""}
                       </span>
                     )}
                   </dd>

@@ -33,6 +33,7 @@ import {
   resendVerificationEmailAction,
 } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
+import { resolveSafeInternalPath } from "@/lib/utils/safe-redirect";
 
 export type AuthTab = "login" | "signup";
 
@@ -73,6 +74,8 @@ export function AuthSheet({
 
   const loginCaptchaRef = React.useRef<HCaptcha | null>(null);
   const signUpCaptchaRef = React.useRef<HCaptcha | null>(null);
+  const sheetRef = React.useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
 
   const loginForm = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -103,7 +106,18 @@ export function AuthSheet({
   }, [initialBanner]);
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      if (previousFocusRef.current?.isConnected) {
+        previousFocusRef.current.focus();
+      }
+      previousFocusRef.current = null;
+      return;
+    }
+
+    if (document.activeElement instanceof HTMLElement) {
+      previousFocusRef.current = document.activeElement;
+    }
+    sheetRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -154,10 +168,10 @@ export function AuthSheet({
     }
 
     onClose();
-    const target =
-      nextPath && nextPath.startsWith("/")
-        ? nextPath
-        : result.redirectTo ?? "/home";
+    const target = resolveSafeInternalPath(
+      nextPath,
+      result.redirectTo ?? "/home"
+    );
     router.push(target);
     router.refresh();
   };
@@ -237,7 +251,11 @@ export function AuthSheet({
       />
 
       {/* Slide-in right sheet */}
-      <div className="relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card text-card-foreground shadow-2xl">
+      <div
+        ref={sheetRef}
+        tabIndex={-1}
+        className="relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card text-card-foreground shadow-2xl focus:outline-none"
+      >
         {/* Sheet Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
@@ -360,6 +378,7 @@ export function AuthSheet({
                 </label>
                 <input
                   id="verify-otp-input"
+                  name="otp"
                   type="text"
                   inputMode="numeric"
                   maxLength={8}

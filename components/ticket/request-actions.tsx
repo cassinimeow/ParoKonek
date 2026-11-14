@@ -100,28 +100,74 @@ export function ResubmitDocumentForm({
     }
   };
 
+  const inputId = `resubmit-document-${requestId}`;
+  const hintId = `${inputId}-hint`;
+  const errorId = `${inputId}-error`;
+  const describedBy = error ? `${hintId} ${errorId}` : hintId;
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes >= 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  };
+
   return (
     <form
       onSubmit={handleSubmit}
       className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-4"
     >
-      <p className="text-xs font-semibold text-warning">
-        Action Needed: Please upload a clearer or corrected document (JPG, PNG, or PDF · max 5 MB)
-      </p>
+      <div className="space-y-1">
+        <label
+          htmlFor={inputId}
+          className="block text-xs font-semibold text-warning"
+        >
+          Action Needed: Upload Replacement Document
+        </label>
+        <p id={hintId} className="text-xs text-muted-foreground">
+          Accepted formats: JPG, PNG, or PDF (max 5 MB).
+        </p>
+      </div>
       <input
+        id={inputId}
+        name="document"
         type="file"
         accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
         onChange={(e) => {
+          const picked = e.target.files?.[0] ?? null;
+          if (!picked) {
+            setError(null);
+            setFile(null);
+            return;
+          }
+          const validationErr = validateDocumentFile(picked);
+          if (validationErr) {
+            setFile(null);
+            setError(validationErr);
+            return;
+          }
           setError(null);
-          setFile(e.target.files?.[0] ?? null);
+          setFile(picked);
         }}
-        className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground"
+        className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {file && !error && (
+        <p className="text-xs font-medium text-foreground">
+          Selected: <span className="font-mono">{file.name}</span> (
+          {formatFileSize(file.size)})
+        </p>
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
       <button
         type="submit"
-        disabled={loading || !file}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        disabled={loading}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {loading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

@@ -109,6 +109,8 @@ export function QueueFilters({
             aria-hidden="true"
           />
           <select
+            id="queue-service-filter"
+            name="serviceType"
             aria-label="Filter by service type"
             value={currentService}
             onChange={(e) => onServiceChange(e.target.value)}
@@ -127,10 +129,13 @@ export function QueueFilters({
               aria-hidden="true"
             />
             <input
+              id="queue-search"
+              name="q"
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search reference no. (PK-...), name, or email..."
+              aria-label="Search requests by reference number, name, or email"
               className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
           </div>

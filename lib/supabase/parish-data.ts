@@ -54,3 +54,37 @@ export async function fetchServiceSettingsMap(): Promise<
   const { data } = await supabase.from("service_settings").select("*");
   return new Map((data ?? []).map((item) => [item.service_type, item]));
 }
+
+const ACTIVE_REQUEST_STATUSES = [
+  "pending",
+  "under_review",
+  "returned",
+  "approved",
+] as const;
+
+export interface ActiveServiceRequestSummary {
+  id: string;
+  reference_no: string;
+  status: Database["public"]["Tables"]["service_requests"]["Row"]["status"];
+}
+
+export async function fetchActiveUserRequestForService(
+  userId: string,
+  serviceType: ServiceType
+): Promise<ActiveServiceRequestSummary | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("service_requests")
+    .select("id, reference_no, status")
+    .eq("user_id", userId)
+    .eq("service_type", serviceType)
+    .in("status", [...ACTIVE_REQUEST_STATUSES])
+    .is("archived_at", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return data ?? null;
+}

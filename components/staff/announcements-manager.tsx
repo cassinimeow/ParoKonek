@@ -189,7 +189,7 @@ export function AnnouncementsManager({
   return (
     <div className="space-y-6">
       {/* KPI Summary Strip */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <p className="text-xs font-medium text-muted-foreground">Total Posts</p>
           <p className="mt-1 text-2xl font-bold text-foreground">{counts.all}</p>
@@ -270,6 +270,7 @@ export function AnnouncementsManager({
           </div>
           <input
             id="announcement-title"
+            name="title"
             type="text"
             required
             minLength={3}
@@ -295,6 +296,7 @@ export function AnnouncementsManager({
           </div>
           <textarea
             id="announcement-body"
+            name="body"
             required
             minLength={10}
             maxLength={4000}
@@ -308,8 +310,13 @@ export function AnnouncementsManager({
 
         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           {!editingId ? (
-            <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+            <label
+              htmlFor="announcement-publish-now"
+              className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
+            >
               <input
+                id="announcement-publish-now"
+                name="publishNow"
                 type="checkbox"
                 checked={publishNow}
                 onChange={(e) => setPublishNow(e.target.checked)}
@@ -346,7 +353,11 @@ export function AnnouncementsManager({
 
       {/* Filters + Search */}
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter announcements">
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label="Filter announcements by status"
+        >
           {(
             [
               { id: "all", label: `All (${counts.all})` },
@@ -360,8 +371,7 @@ export function AnnouncementsManager({
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setFilter(tab.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
@@ -375,12 +385,17 @@ export function AnnouncementsManager({
           })}
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <search
+          aria-label="Search announcements"
+          className="relative w-full sm:w-64"
+        >
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
+            id="staff-announcements-search"
+            name="q"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -388,7 +403,7 @@ export function AnnouncementsManager({
             aria-label="Search announcements"
             className="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
+        </search>
       </div>
 
       {/* Announcements List */}

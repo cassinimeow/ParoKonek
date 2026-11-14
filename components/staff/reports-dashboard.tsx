@@ -126,6 +126,7 @@ export function ReportsDashboard({
             </label>
             <select
               id="report-month-select"
+              name="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -148,6 +149,7 @@ export function ReportsDashboard({
             </label>
             <select
               id="report-service-select"
+              name="serviceType"
               value={serviceFilter}
               onChange={(e) =>
                 setServiceFilter(
@@ -395,7 +397,10 @@ export function ReportsDashboard({
       {/* 6-Month Parish Activity Trend */}
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
         <div className="border-b border-border px-5 py-4">
-          <h2 className="text-base font-bold text-foreground">
+          <h2
+            id="trend-table-heading"
+            className="text-base font-bold text-foreground"
+          >
             6-Month Parish Activity Trend
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -403,16 +408,36 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="trend-table-heading"
+          className="responsive-table-wrapper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <table className="responsive-table sm:min-w-[600px] text-sm">
+            <caption className="sr-only">
+              6-Month Parish Activity Trend (Philippine Standard Time)
+            </caption>
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
-                <th className="px-5 py-3">Month</th>
-                <th className="px-4 py-3">Baptismal</th>
-                <th className="px-4 py-3">Mass Intention</th>
-                <th className="px-4 py-3">Completed</th>
-                <th className="px-4 py-3">Fees Recorded</th>
-                <th className="px-5 py-3">Total Requests</th>
+              <tr className="border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
+                <th scope="col" className="px-5 py-3">
+                  Month
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Baptismal
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Mass Intention
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Completed
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Fees Recorded
+                </th>
+                <th scope="col" className="px-5 py-3">
+                  Total Requests
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -431,24 +456,39 @@ export function ReportsDashboard({
                       point.monthKey === selectedMonth ? "bg-accent/35" : ""
                     }
                   >
-                    <td className="px-5 py-3 font-semibold text-foreground">
+                    <th
+                      scope="row"
+                      className="px-5 py-3 font-semibold text-foreground"
+                    >
                       {point.label}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    </th>
+                    <td
+                      data-label="Baptismal"
+                      className="px-4 py-3 text-muted-foreground"
+                    >
                       {point.baptismalCount}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td
+                      data-label="Mass Intention"
+                      className="px-4 py-3 text-muted-foreground"
+                    >
                       {point.massIntentionCount}
                     </td>
-                    <td className="px-4 py-3 text-success font-medium">
+                    <td
+                      data-label="Completed"
+                      className="px-4 py-3 font-medium text-success"
+                    >
                       {point.completedCount}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td
+                      data-label="Fees Recorded"
+                      className="px-4 py-3 text-muted-foreground"
+                    >
                       {PHP_FORMATTER.format(point.amountCollected)}
                     </td>
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-3">
-                        <span className="w-8 font-bold text-foreground">
+                    <td data-label="Total Requests" className="px-5 py-3">
+                      <div className="flex min-w-[140px] flex-1 items-center justify-end gap-3 sm:min-w-0 sm:justify-start">
+                        <span className="font-bold text-foreground sm:w-8">
                           {point.totalRequests}
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">

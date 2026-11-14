@@ -191,7 +191,7 @@ export default async function SchedulesPage({
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <CalendarDays className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
@@ -209,12 +209,10 @@ export default async function SchedulesPage({
       {/* Mass Schedules & Office Hours */}
       <section
         aria-labelledby="schedules-heading"
-        className={`grid gap-6 ${fromDashboard ? "xl:grid-cols-3" : "lg:grid-cols-3"}`}
+        className="grid gap-6 lg:grid-cols-3"
       >
         {/* Mass Schedules */}
-        <div
-          className={`space-y-4 ${fromDashboard ? "xl:col-span-2" : "lg:col-span-2"}`}
-        >
+        <div className="space-y-4 lg:col-span-2">
           <div className="flex items-center gap-2">
             <CalendarDays
               className="h-5 w-5 text-primary"
@@ -228,11 +226,7 @@ export default async function SchedulesPage({
             </h2>
           </div>
 
-          <div
-            className={`grid gap-4 ${
-              fromDashboard ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-3"
-            }`}
-          >
+          <div className="grid gap-4 sm:grid-cols-3">
             {massGroups.map((group) => (
               <div
                 key={group.groupTitle}
@@ -249,12 +243,12 @@ export default async function SchedulesPage({
                   {group.slots.map((slot) => (
                     <li
                       key={slot.key}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-muted/70 px-3 py-2 text-sm"
                     >
-                      <span className="font-semibold text-foreground">
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">
                         {slot.timeLabel}
                       </span>
-                      <span className="rounded-md bg-secondary px-2 py-0.5 text-right text-xs font-medium text-secondary-foreground">
+                      <span className="max-w-full whitespace-nowrap rounded-md bg-secondary px-2 py-0.5 text-right text-xs font-medium text-secondary-foreground truncate">
                         {slot.label}
                       </span>
                     </li>
@@ -328,15 +322,18 @@ export default async function SchedulesPage({
                         {day.day_name}
                       </span>
                       {day.is_open ? (
-                        <span className="text-right text-muted-foreground">
-                          {format24hTimeTo12h(day.open_time)} –{" "}
-                          {format24hTimeTo12h(day.close_time)}
-                          {day.break_start && day.break_end
-                            ? ` (Break ${format24hTimeTo12h(
-                                day.break_start
-                              )}–${format24hTimeTo12h(day.break_end)})`
-                            : ""}
-                        </span>
+                        <div className="text-right text-muted-foreground">
+                          <span className="whitespace-nowrap">
+                            {format24hTimeTo12h(day.open_time)} –{" "}
+                            {format24hTimeTo12h(day.close_time)}
+                          </span>
+                          {day.break_start && day.break_end && (
+                            <span className="block whitespace-nowrap text-[11px] text-muted-foreground/85">
+                              Break: {format24hTimeTo12h(day.break_start)}–
+                              {format24hTimeTo12h(day.break_end)}
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="font-medium text-muted-foreground">
                           Closed

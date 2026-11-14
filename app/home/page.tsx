@@ -134,13 +134,13 @@ export default async function ParishionerHomePage({
 
         {/* Active Requests / Ticket Card */}
         <section aria-labelledby="active-requests-heading" className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 id="active-requests-heading" className="text-lg font-bold tracking-tight">
               Active Service Requests ({activeRequests.length})
             </h2>
             <Link
               href="/ticket"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
               <span>View Details &amp; History</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -185,7 +185,12 @@ export default async function ParishionerHomePage({
                     <span>
                       {req.claim_date
                         ? `Claim Date: ${req.claim_date}`
-                        : `Submitted ${new Date(req.created_at).toLocaleDateString("en-PH")}`}
+                        : `Submitted ${new Date(req.created_at).toLocaleDateString("en-PH", {
+                            timeZone: "Asia/Manila",
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}`}
                     </span>
                   </div>
                 </Link>
@@ -213,23 +218,31 @@ export default async function ParishionerHomePage({
 
         {/* Latest Announcements */}
         <section aria-labelledby="home-announcements-heading" className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex items-center gap-2">
-              <Megaphone className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Megaphone className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <h2 id="home-announcements-heading" className="text-lg font-bold tracking-tight">
                 Latest Parish Announcements
               </h2>
             </div>
             <Link
               href="/announcements?from=dashboard"
-              className="text-xs font-semibold text-primary hover:underline"
+              className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary hover:underline"
             >
               View All
             </Link>
           </div>
 
           {announcements.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-3">
+            <div
+              className={`grid gap-4 ${
+                announcements.length === 1
+                  ? ""
+                  : announcements.length === 2
+                    ? "md:grid-cols-2"
+                    : "md:grid-cols-3"
+              }`}
+            >
               {announcements.map((item) => (
                 <article
                   key={item.id}

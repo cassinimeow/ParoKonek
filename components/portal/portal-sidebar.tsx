@@ -46,6 +46,29 @@ export function PortalSidebar({
   onClose,
 }: PortalSidebarProps): React.ReactElement {
   const pathname = usePathname();
+  const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
+  const wasOpenRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      if (!wasOpenRef.current) {
+        previousFocusRef.current =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        closeButtonRef.current?.focus({ preventScroll: true });
+      }
+      wasOpenRef.current = true;
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const previous = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (previous && previous.isConnected) {
+        previous.focus();
+      }
+    }
+  }, [isOpen]);
 
   React.useEffect(() => {
     if (!isOpen) return;
@@ -71,8 +94,10 @@ export function PortalSidebar({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-start transition-[visibility] duration-200 print:hidden ${
-        isOpen ? "pointer-events-auto visible" : "pointer-events-none invisible"
+      className={`fixed inset-0 z-50 flex justify-start print:hidden ${
+        isOpen
+          ? "pointer-events-auto visible"
+          : "pointer-events-none invisible transition-[visibility] delay-200 duration-0"
       }`}
       role="dialog"
       aria-modal="true"
@@ -90,7 +115,7 @@ export function PortalSidebar({
 
       {/* Slide-in left drawer */}
       <aside
-        aria-label="Portal drawer navigation"
+        aria-label="Portal drawer"
         className={`relative z-10 flex h-full w-full max-w-xs flex-col overflow-y-auto border-r border-border bg-card text-card-foreground shadow-2xl transition-transform duration-200 ease-out ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
@@ -119,6 +144,7 @@ export function PortalSidebar({
           </div>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
@@ -135,7 +161,7 @@ export function PortalSidebar({
               Parish Pages
             </p>
             <nav
-              aria-label="Parish public navigation"
+              aria-label="Parish public"
               className="flex flex-col gap-1"
             >
               {PARISH_PAGE_LINKS.map((item) => {
@@ -149,6 +175,7 @@ export function PortalSidebar({
                     key={item.href}
                     href={item.href}
                     onClick={onClose}
+                    aria-current={isActive ? "page" : undefined}
                     className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                       isActive
                         ? "bg-accent font-semibold text-accent-foreground"
@@ -169,7 +196,7 @@ export function PortalSidebar({
                 Parishioner Portal
               </p>
               <nav
-                aria-label="Parishioner portal links"
+                aria-label="Parishioner portal"
                 className="flex flex-col gap-1"
               >
                 {PARISHIONER_NAV_ITEMS.map((item) => {
@@ -184,6 +211,7 @@ export function PortalSidebar({
                       key={item.href}
                       href={item.href}
                       onClick={onClose}
+                      aria-current={isActive ? "page" : undefined}
                       className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         isActive
                           ? "bg-primary font-semibold text-primary-foreground shadow-xs"
@@ -205,7 +233,7 @@ export function PortalSidebar({
                 Staff Workspace
               </p>
               <nav
-                aria-label="Staff workspace navigation"
+                aria-label="Staff workspace"
                 className="flex flex-col gap-1"
               >
                 {STAFF_NAV_ITEMS.map((item) => {
@@ -219,6 +247,7 @@ export function PortalSidebar({
                       key={item.href}
                       href={item.href}
                       onClick={onClose}
+                      aria-current={isActive ? "page" : undefined}
                       className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         isActive
                           ? "bg-primary font-semibold text-primary-foreground shadow-xs"
@@ -240,7 +269,7 @@ export function PortalSidebar({
                 Administration
               </p>
               <nav
-                aria-label="Administrator tools navigation"
+                aria-label="Administrator tools"
                 className="flex flex-col gap-1"
               >
                 {ADMIN_ONLY_NAV_ITEMS.map((item) => {
@@ -254,6 +283,7 @@ export function PortalSidebar({
                       key={item.href}
                       href={item.href}
                       onClick={onClose}
+                      aria-current={isActive ? "page" : undefined}
                       className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         isActive
                           ? "bg-primary font-semibold text-primary-foreground shadow-xs"

@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { BaptismalForm } from "@/components/services/baptismal-form";
+import { ServiceBlockedNotice } from "@/components/services/service-blocked-notice";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
-import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
+import {
+  fetchActiveUserRequestForService,
+  fetchServiceSettingsMap,
+} from "@/lib/supabase/parish-data";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +18,10 @@ export default async function BaptismalServicePage(): Promise<React.ReactElement
     redirect("/?auth=login&next=/services/baptismal");
   }
 
-  const settingsMap = await fetchServiceSettingsMap();
+  const [settingsMap, activeRequest] = await Promise.all([
+    fetchServiceSettingsMap(),
+    fetchActiveUserRequestForService(user.id, "baptismal_cert"),
+  ]);
   const setting = settingsMap.get("baptismal_cert");
   const isAccepting = setting ? setting.is_accepting_requests : true;
   const workingDays = setting?.processing_working_days ?? 3;
@@ -40,31 +47,19 @@ export default async function BaptismalServicePage(): Promise<React.ReactElement
       </div>
 
       {!isAccepting ? (
-        <div className="space-y-3 rounded-2xl border border-warning/30 bg-card p-6 shadow-xs">
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              className="mt-0.5 h-5 w-5 shrink-0 text-warning"
-              aria-hidden="true"
-            />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-foreground">
-                Submissions Temporarily Paused
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Online requests for Baptismal Certificates are currently paused
-                by the parish office. Please try again later or visit the parish
-                office during regular office hours.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/services"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Return to Services</span>
-          </Link>
-        </div>
+        <ServiceBlockedNotice
+          variant="paused"
+          title="Submissions Temporarily Paused"
+          description="Online requests for Baptismal Certificates are currently paused by the parish office. Please try again later or visit the parish office during regular office hours."
+        />
+      ) : activeRequest ? (
+        <ServiceBlockedNotice
+          variant="active_request"
+          title="Active Baptismal Request In Progress"
+          description="You already have an open Baptismal Certificate request. You can track its status, upload replacement documents if returned, or cancel it while Pending."
+          referenceNo={activeRequest.reference_no}
+          status={activeRequest.status}
+        />
       ) : (
         <BaptismalForm />
       )}
