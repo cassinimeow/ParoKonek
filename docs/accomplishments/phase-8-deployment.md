@@ -122,3 +122,18 @@ All 22 production screenshots (`docs/screenshots/`) were captured live on `https
 2. Add `parokonek.vercel.app` to the allowed domains/hostnames list for your hCaptcha site key in the **hCaptcha Dashboard**.
 3. Run a quick live sign-in, request submission, and QR validation test on `https://parokonek.vercel.app`.
 4. Merge `phase-8-deployment` into `main` so Vercel's Production Branch (`main`) automatically deploys the final documentation and configuration state to `https://parokonek.vercel.app`.
+
+---
+
+## 9. Post-Deployment Updates (Custom Domain, Verified Sender & Cross-Tab Realtime)
+
+After merging `phase-8-deployment` into `main`, two follow-up production upgrades were completed:
+
+### A. Custom Domain & Verified Email Delivery (`main`)
+- **Primary Custom Domain (`https://parokonek.me`):** Connected `parokonek.me` to Vercel project `parokonek` (`www.parokonek.me` configured with a `308` redirect to `https://parokonek.me`) and updated `NEXT_PUBLIC_SITE_URL=https://parokonek.me`.
+- **Resend Verified Sender (`noreply@parokonek.me`):** Verified `parokonek.me` sending DNS records in Resend, updated `RESEND_FROM_EMAIL` to `ParoKonek · Nuestra Señora de Salvacion Parish <noreply@parokonek.me>`, redeployed production (`dpl_E4biuHxWHWQGZJM3BnzDYT7e2vSu` -> `READY`), updated Supabase Auth URL Configuration and hCaptcha domain allowlists, and verified live transactional emails from `noreply@parokonek.me` on `https://parokonek.me`.
+
+### B. Full Cross-Tab Live Realtime Updates (`feat/live-realtime-updates`)
+- **Database Publication Migration (`20261114134754_enable_realtime_publications.sql`):** Enabled Postgres Realtime publications (`supabase_realtime`) on remote Supabase project `yghomvdrthqoelfuihib` across all 10 user-facing and operational tables (`announcements`, `audit_logs`, `closed_dates`, `mass_schedules`, `office_hours`, `profiles`, `request_documents`, `service_requests`, `service_settings`, `tickets`; excluding `login_attempts`), with RLS and `SELECT` privileges verified for `anon` and `authenticated` (`get_advisors` reported zero new errors or warnings).
+- **Route-Scoped Client Sync (`components/realtime/realtime-refresh-sync.tsx`, `lib/realtime/route-subscriptions.ts`):** Replaced the single-page `components/ticket/ticket-realtime-sync.tsx` component with a unified `RealtimeRefreshSync` observer mounted inside `components/public-header.tsx` (covering every public, parishioner, staff, and admin route). Each route subscribes only to its relevant tables/filters, debounces bursts (`250ms`), refreshes via `React.startTransition(() => router.refresh())`, refreshes once on WebSocket reconnect, and avoids resetting local form state on unrelated traffic. Added `export const dynamic = "force-dynamic"` to `app/page.tsx`, `app/announcements/page.tsx`, and `app/profile/page.tsx`.
+- **Verification:** Passed `npm run typecheck`, `npm run lint`, `npm run build`, and an end-to-end Supabase Realtime WebSocket subscription test confirming live `UPDATE` delivery on `public.mass_schedules`. *(Pending merge of `feat/live-realtime-updates` into `main` for Vercel production rollout.)*

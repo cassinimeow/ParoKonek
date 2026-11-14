@@ -62,7 +62,7 @@ See [docs/deployment-guide.md](docs/deployment-guide.md) for the complete Vercel
 
 ## Live Deployment & Screenshots
 
-- **Production Portal:** [https://parokonek.vercel.app](https://parokonek.vercel.app)
+- **Production Portal:** [https://parokonek.me](https://parokonek.me) (primary custom domain; Vercel domain alias: [https://parokonek.vercel.app](https://parokonek.vercel.app))
 
 All 22 live screenshots below were captured from the production Vercel deployment with personal email addresses, phone numbers, and informal test remarks redacted in alignment with **RA 10173 (Data Privacy Act of 2012)**. Full-resolution assets live in [`docs/screenshots/`](docs/screenshots/).
 
