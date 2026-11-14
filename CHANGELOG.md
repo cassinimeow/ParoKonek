@@ -2,6 +2,11 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Post-Deployment — Concurrent Transition Recovery for Live Dashboard Refresh] - 2026-11-15 (`fix/baptismal-realtime-updates`)
+
+### Fixed
+- **Live `/staff` & Route-Sync RSC Refresh Commit Stall (`components/realtime/use-resilient-refresh.ts`, `components/realtime/realtime-refresh-sync.tsx`):** Added `useResilientRefresh()` to wrap `router.refresh()` in `React.useTransition()` with bounded `100ms` stall-recovery wakeup ticks while `isPending` remains true (and bounded `[180ms, 450ms]` tail checks for overlapping transition queues). This clears stale React 19 `suspendedLanes` caused when Next.js 15 Flight chunks reach `"resolved_model"` and synchronously resolve inside `RenderContext`, ensuring `baptismal_cert` and `mass_intention` realtime events commit immediately to the DOM without duplicate RSC network fetches or manual page refreshes.
+
 ## [Post-Deployment — Authenticated Realtime Subscription Fix] - 2026-11-14 (`fix/staff-realtime-updates`)
 
 ### Fixed
