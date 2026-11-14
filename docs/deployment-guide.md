@@ -28,10 +28,10 @@ Configure these variables in **Vercel Project Settings -> Environment Variables*
 | `NEXT_PUBLIC_SUPABASE_URL` | Public / Server | Yes | Supabase project URL (`https://<ref>.supabase.co`) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public / Server | Yes | Supabase publishable/anon key (enforces RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only | Yes | Supabase secret/service role key used by `createAdminClient()` for `/api/cron/expire-tickets`, `MPIN` lockout RPCs, admin staff provisioning, and admin audit logs (**never** expose to client) |
-| `NEXT_PUBLIC_SITE_URL` | Public / Server | Recommended | Canonical production URL (`https://parokonek.vercel.app` or custom domain). If omitted on Vercel, `getSiteBaseUrl()` falls back automatically to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`. |
+| `NEXT_PUBLIC_SITE_URL` | Public / Server | Recommended | Canonical production URL (`https://parokonek.me` or your Vercel domain). If omitted on Vercel, `getSiteBaseUrl()` falls back automatically to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`. |
 | `NEXT_PUBLIC_HCAPTCHA_SITE_KEY` | Public / Server | Production Yes | Public hCaptcha site key rendered inside `AuthSheet`. Notice the matching **hCaptcha Secret Key** is saved inside **Supabase Dashboard**, not in Next.js env. |
 | `RESEND_API_KEY` | Server-only | Optional / Prod Yes | Resend API key for parishioner status notification emails (`sk_...`). Degrades gracefully in dev when unset. |
-| `RESEND_FROM_EMAIL` | Server-only | Optional | Sender display + verified Resend domain address (defaults to `ParoKonek · Nuestra Señora de Salvacion Parish <onboarding@resend.dev>`). |
+| `RESEND_FROM_EMAIL` | Server-only | Optional | Sender display + verified Resend domain address (e.g., `ParoKonek · Nuestra Señora de Salvacion Parish <noreply@parokonek.me>`; defaults to `<onboarding@resend.dev>` in local dev). |
 | `CRON_SECRET` | Server-only | Production Yes | High-entropy bearer secret Vercel automatically sends as `Authorization: Bearer <CRON_SECRET>` to protect `GET /api/cron/expire-tickets`. |
 
 ---
@@ -44,12 +44,13 @@ Configure these variables in **Vercel Project Settings -> Environment Variables*
    npx supabase link --project-ref <your-project-ref>
    npm run db:push
    ```
-   Confirm all 5 migrations are present on remote:
+   Confirm all 6 migrations are present on remote:
    - `20261112000001_initial_schema.sql`
    - `20261112000002_rls_and_storage.sql`
    - `20261112000003_seed_parish_data.sql`
    - `20261113000004_mpin_login_attempts.sql`
    - `20261114000005_security_and_rls_hardening.sql`
+   - `20261114134754_enable_realtime_publications.sql`
 
 2. **Authentication URL Configuration (`Supabase Dashboard -> Authentication -> URL Configuration`):**
    - **Site URL:** `https://<your-production-domain>`

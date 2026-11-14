@@ -8,6 +8,8 @@ import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/lib/actions/auth";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProfilePage(): Promise<React.ReactElement> {
   const user = await getCurrentHeaderUser();
   if (!user) {

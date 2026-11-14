@@ -16,6 +16,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthSheet, type AuthTab } from "@/components/auth/auth-sheet";
 import { getHeaderPortalNavItems } from "@/components/portal/portal-nav-items";
+import { RealtimeRefreshSync } from "@/components/realtime/realtime-refresh-sync";
 import { signOutAction } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import type { UserRole } from "@/types/database";
@@ -321,6 +322,8 @@ export function PublicHeader({
         nextPath={nextParam}
         initialBanner={initialBanner}
       />
+
+      <RealtimeRefreshSync userId={user?.id ?? null} userRole={user?.role ?? null} />
     </>
   );
 }

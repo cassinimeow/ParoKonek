@@ -10,7 +10,6 @@ import {
   QrCode,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
-import { TicketRealtimeSync } from "@/components/ticket/ticket-realtime-sync";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
@@ -87,7 +86,6 @@ export default async function ParishionerHomePage({
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
-      <TicketRealtimeSync userId={user.id} />
       {params.verified === "1" && (
           <div className="flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-sm text-foreground">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
