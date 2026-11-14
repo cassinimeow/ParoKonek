@@ -2,6 +2,11 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Post-Deployment — Authenticated Realtime Subscription Fix] - 2026-11-14 (`fix/staff-realtime-updates`)
+
+### Fixed
+- **Authenticated Realtime Handshake & Recovery (`components/realtime/realtime-refresh-sync.tsx`):** Awaited `supabase.auth.getSession()` (with automatic near-expiry `refreshSession()`) and `supabase.realtime.setAuth(token)` before calling `channel.subscribe()`, preventing cold page loads on `/staff` and other authenticated routes from sending an anonymous `phx_join` that Postgres RLS silently dropped (`claims_role = 'anon'`). Added `onAuthStateChange` token syncing, monotonic channel topic sequencing, a `WeakSet` disposal guard, exponential-backoff reconnects (`1000ms`–`15000ms`) on `CHANNEL_ERROR`/`TIMED_OUT`/`CLOSED`/`system` error payloads, and `visibilitychange` (`>= 4000ms`) / `online` health checks with debounced `router.refresh()` catch-up.
+
 ## [Post-Deployment — Custom Domain & Live Realtime Sync] - 2026-11-14 (`main` / `feat/live-realtime-updates`)
 
 ### Added
