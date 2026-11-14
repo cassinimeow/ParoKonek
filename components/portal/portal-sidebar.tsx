@@ -4,35 +4,16 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Home, Megaphone, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   ADMIN_ONLY_NAV_ITEMS,
   PARISHIONER_NAV_ITEMS,
   STAFF_NAV_ITEMS,
+  getParishPageLinks,
+  isStaffOrAdminRole,
 } from "@/components/portal/portal-nav-items";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import type { UserRole } from "@/types/database";
-
-const PARISH_PAGE_LINKS = [
-  {
-    href: "/",
-    matchPrefix: null,
-    label: "Home",
-    icon: Home,
-  },
-  {
-    href: "/announcements?from=dashboard",
-    matchPrefix: "/announcements",
-    label: "Announcements",
-    icon: Megaphone,
-  },
-  {
-    href: "/schedules?from=dashboard",
-    matchPrefix: "/schedules",
-    label: "Schedules",
-    icon: CalendarDays,
-  },
-] as const;
 
 interface PortalSidebarProps {
   userRole?: UserRole | null;
@@ -89,8 +70,9 @@ export function PortalSidebar({
     };
   }, [isOpen, onClose]);
 
-  const isStaffOrAdmin = userRole === "staff" || userRole === "admin";
+  const isStaffOrAdmin = isStaffOrAdminRole(userRole);
   const isAdmin = userRole === "admin";
+  const parishPageLinks = getParishPageLinks(userRole);
 
   return (
     <div
@@ -164,7 +146,7 @@ export function PortalSidebar({
               aria-label="Parish public"
               className="flex flex-col gap-1"
             >
-              {PARISH_PAGE_LINKS.map((item) => {
+              {parishPageLinks.map((item) => {
                 const isActive = item.matchPrefix
                   ? pathname.startsWith(item.matchPrefix)
                   : pathname === "/";

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useResilientRefresh } from "@/components/realtime/use-resilient-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { getRouteRealtimeConfig } from "@/lib/realtime/route-subscriptions";
 import type { UserRole } from "@/types/database";
@@ -77,7 +78,7 @@ export function RealtimeRefreshSync({
   userRole,
 }: RealtimeRefreshSyncProps): null {
   const pathname = usePathname();
-  const router = useRouter();
+  const triggerRefresh = useResilientRefresh();
 
   React.useEffect(() => {
     const config = getRouteRealtimeConfig({ pathname, userId, userRole });
@@ -122,9 +123,7 @@ export function RealtimeRefreshSync({
       debounceTimer = window.setTimeout(() => {
         debounceTimer = null;
         if (!isMounted) return;
-        React.startTransition(() => {
-          router.refresh();
-        });
+        triggerRefresh();
       }, REFRESH_DEBOUNCE_MS);
     };
 
@@ -380,7 +379,7 @@ export function RealtimeRefreshSync({
       authSubscription.unsubscribe();
       teardownActiveChannel();
     };
-  }, [pathname, router, userId, userRole]);
+  }, [pathname, triggerRefresh, userId, userRole]);
 
   return null;
 }

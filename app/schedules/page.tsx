@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { resolvePublicPagePortalState } from "@/components/portal/portal-nav-items";
 import { PublicHeader } from "@/components/public-header";
 import {
   DEFAULT_MASS_SCHEDULE_GROUPS,
@@ -168,13 +169,10 @@ export default async function SchedulesPage({
     fetchPublicParishScheduleData(),
   ]);
 
-  const fromDashboard = Boolean(user && params.from === "dashboard");
-  const backHref = fromDashboard
-    ? user?.role === "staff" || user?.role === "admin"
-      ? "/staff"
-      : "/home"
-    : "/";
-  const backLabel = fromDashboard ? "Back to Dashboard" : "Back to Home";
+  const { inPortal, backHref, backLabel } = resolvePublicPagePortalState(
+    user?.role,
+    params.from
+  );
 
   const massGroups = buildDisplayMassGroups(scheduleData.massSchedules);
   const officeSummary = summarizeOfficeHours(scheduleData.officeHours);
@@ -400,7 +398,7 @@ export default async function SchedulesPage({
     </footer>
   );
 
-  if (fromDashboard && user) {
+  if (inPortal && user) {
     return (
       <PortalShell
         user={user}
