@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Megaphone, AlertCircle } from "lucide-react";
 import { PublicHeader } from "@/components/public-header";
+import { resolvePublicPagePortalState } from "@/components/portal/portal-nav-items";
 import { PortalShell } from "@/components/portal/portal-shell";
 import {
   AnnouncementsFeed,
@@ -55,13 +56,10 @@ export default async function AnnouncementsPage({
     searchParams,
   ]);
 
-  const fromDashboard = Boolean(user && params.from === "dashboard");
-  const backHref = fromDashboard
-    ? user?.role === "staff" || user?.role === "admin"
-      ? "/staff"
-      : "/home"
-    : "/";
-  const backLabel = fromDashboard ? "Back to Dashboard" : "Back to Home";
+  const { inPortal, backHref, backLabel } = resolvePublicPagePortalState(
+    user?.role,
+    params.from
+  );
 
   const pageContent = (
     <>
@@ -123,7 +121,7 @@ export default async function AnnouncementsPage({
     </footer>
   );
 
-  if (fromDashboard && user) {
+  if (inPortal && user) {
     return (
       <PortalShell
         user={user}

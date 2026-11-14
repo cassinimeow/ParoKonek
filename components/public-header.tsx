@@ -15,7 +15,10 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthSheet, type AuthTab } from "@/components/auth/auth-sheet";
-import { getHeaderPortalNavItems } from "@/components/portal/portal-nav-items";
+import {
+  getHeaderPortalNavItems,
+  isStaffOrAdminRole,
+} from "@/components/portal/portal-nav-items";
 import { RealtimeRefreshSync } from "@/components/realtime/realtime-refresh-sync";
 import { signOutAction } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
@@ -88,40 +91,52 @@ export function PublicHeader({
       ? "Please sign in to access your parishioner portal."
       : null;
 
-  const dashboardHref =
-    user?.role === "staff" || user?.role === "admin" ? "/staff" : "/home";
+  const isStaffOrAdmin = isStaffOrAdminRole(user?.role);
+  const dashboardHref = isStaffOrAdmin ? "/staff" : "/home";
+  const logoHref = isStaffOrAdmin ? "/staff" : "/";
+
+  const isPublicInfoRoute =
+    pathname.startsWith("/announcements") || pathname.startsWith("/schedules");
 
   const isInPortal =
     Boolean(user) &&
     (["/home", "/services", "/ticket", "/profile", "/staff"].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
     ) ||
+      (isPublicInfoRoute && isStaffOrAdmin) ||
       searchParams.get("from") === "dashboard");
 
   const fromQuery = isInPortal ? "?from=dashboard" : "";
 
   const portalNavItems = getHeaderPortalNavItems(user?.role);
 
-  const publicNavItems = [
+  const allPublicNavItems = [
     {
       href: "/",
       label: "Home",
       active: pathname === "/",
       icon: null,
+      staffVisible: false,
     },
     {
       href: `/announcements${fromQuery}`,
       label: "Announcements",
       active: pathname.startsWith("/announcements"),
       icon: Megaphone,
+      staffVisible: true,
     },
     {
       href: `/schedules${fromQuery}`,
       label: "Schedules",
       active: pathname.startsWith("/schedules"),
       icon: CalendarDays,
+      staffVisible: true,
     },
   ];
+
+  const publicNavItems = isStaffOrAdmin
+    ? allPublicNavItems.filter((item) => item.staffVisible)
+    : allPublicNavItems;
 
   return (
     <>
@@ -153,7 +168,7 @@ export function PublicHeader({
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-5">
 
             <Link
-              href="/"
+              href={logoHref}
               className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
             >
               <Image

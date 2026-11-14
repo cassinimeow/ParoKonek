@@ -2,6 +2,11 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Post-Deployment — Staff & Admin Navigation Scoping] - 2026-11-15 (`fix/baptismal-realtime-updates`)
+
+### Changed
+- **Removed Public Home Links for Staff & Admin (`components/portal/portal-nav-items.ts`, `components/portal/portal-sidebar.tsx`, `components/public-header.tsx`, `app/announcements/page.tsx`, `app/schedules/page.tsx`):** Filtered **Parish Pages** in the slide-in drawer to show only **Announcements** and **Schedules** for `staff` and `admin` roles while preserving **Staff Workspace** and **Administration** sections; pointed the header ParoKonek brand logo to `/staff` for signed-in staff and admins; and kept `/announcements` and `/schedules` inside `PortalShell` with `Back to Dashboard` (`/staff`) even when `?from=dashboard` is omitted. Parishioners and unauthenticated visitors keep all public Home links.
+
 ## [Post-Deployment — Concurrent Transition Recovery for Live Dashboard Refresh] - 2026-11-15 (`fix/baptismal-realtime-updates`)
 
 ### Fixed

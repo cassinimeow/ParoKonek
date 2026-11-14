@@ -1,8 +1,10 @@
 import {
   BarChart3,
   CalendarCog,
+  CalendarDays,
   ClipboardList,
   FilePlus2,
+  Home,
   LayoutDashboard,
   Megaphone,
   ScanQrCode,
@@ -12,6 +14,57 @@ import {
   Users,
 } from "lucide-react";
 import type { UserRole } from "@/types/database";
+
+export function isStaffOrAdminRole(role?: UserRole | null): boolean {
+  return role === "staff" || role === "admin";
+}
+
+export const PARISH_PAGE_LINKS = [
+  {
+    href: "/",
+    matchPrefix: null,
+    label: "Home",
+    icon: Home,
+    staffVisible: false,
+  },
+  {
+    href: "/announcements?from=dashboard",
+    matchPrefix: "/announcements",
+    label: "Announcements",
+    icon: Megaphone,
+    staffVisible: true,
+  },
+  {
+    href: "/schedules?from=dashboard",
+    matchPrefix: "/schedules",
+    label: "Schedules",
+    icon: CalendarDays,
+    staffVisible: true,
+  },
+] as const;
+
+export function getParishPageLinks(role?: UserRole | null) {
+  return isStaffOrAdminRole(role)
+    ? PARISH_PAGE_LINKS.filter((item) => item.staffVisible)
+    : PARISH_PAGE_LINKS;
+}
+
+export function resolvePublicPagePortalState(
+  role?: UserRole | null,
+  fromParam?: string
+): {
+  inPortal: boolean;
+  backHref: string;
+  backLabel: string;
+} {
+  const staffOrAdmin = isStaffOrAdminRole(role);
+  const inPortal = Boolean(role && (staffOrAdmin || fromParam === "dashboard"));
+  return {
+    inPortal,
+    backHref: inPortal ? (staffOrAdmin ? "/staff" : "/home") : "/",
+    backLabel: inPortal ? "Back to Dashboard" : "Back to Home",
+  };
+}
 
 export const PARISHIONER_NAV_ITEMS = [
   { href: "/home", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -81,6 +134,6 @@ export function getPortalNavItems(role?: UserRole | null) {
 }
 
 export function getHeaderPortalNavItems(role?: UserRole | null) {
-  if (role === "admin" || role === "staff") return STAFF_NAV_ITEMS;
+  if (isStaffOrAdminRole(role)) return STAFF_NAV_ITEMS;
   return PARISHIONER_NAV_ITEMS;
 }
