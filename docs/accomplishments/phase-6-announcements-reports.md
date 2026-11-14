@@ -68,7 +68,16 @@ Phase 6 delivered **Parish Announcement Publishing, Administrator Schedules & Of
 
 ## 6. Screenshots
 
-- Automated browser screenshots for `/staff/announcements`, `/staff/schedules`, `/staff/users`, `/staff/reports`, and live `/schedules` will be captured during interactive browser testing in `phase-7-testing-uat` (alongside UAT walkthroughs).
+Live production captures verified on `https://parokonek.vercel.app` (email & mobile redacted on User Directory per RA 10173):
+
+| Screen | Capture |
+| --- | --- |
+| **Public Schedules & Contact (`/schedules`)** | ![Public Mass Schedules](../screenshots/15-schedules-public.png) |
+| **Administrator Portal Overview (`/staff`)** | ![Admin Portal Overview](../screenshots/09-staff-dashboard-admin.png) |
+| **Staff Announcements Manager (`/staff/announcements`)** | ![Announcements Composer](../screenshots/16-staff-announcements.png) |
+| **Admin Schedules & Service Rules (`/staff/schedules`)** | ![Schedules & Settings Manager](../screenshots/17-staff-schedules.png) |
+| **Monthly Analytics & CSV Export (`/staff/reports`)** | ![Reports & Analytics](../screenshots/18-staff-reports.png) |
+| **Staff & User Directory (`/staff/users`)** | ![Staff & User Directory](../screenshots/19-staff-users.png) |
 
 ---
 

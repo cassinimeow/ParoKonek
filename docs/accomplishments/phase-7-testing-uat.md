@@ -82,8 +82,12 @@ Phase 7 completed end-to-end **Security & Validation Code Auditing, Multi-Role L
 
 ## 6. Screenshots
 
-- Visual verification screenshots across `1280x800` desktop and `375x812` mobile viewports (Light & Dark modes) were captured and inspected interactively during Chrome DevTools MCP UAT across Public, Parishioner, Staff, and Admin routes.
-- Detailed before-and-after UI comparisons are tracked in the companion session artifact (`phase-7-uat-before-after.md`), and browser walkthrough recordings remain outside the git repository in the local agent artifact store so no large binary captures pollute repository history.
+- All 22 live desktop (`1280x800`), mobile (`375px`), and Dark Mode verification screenshots across Public, Parishioner, Staff, and Admin routes are archived with RA 10173 redactions in [`docs/screenshots/`](../screenshots/) and indexed in each phase report and [`README.md`](../../README.md).
+- Companion before-and-after UI inspection comparisons remain documented in the session artifact (`phase-7-uat-before-after.md`).
+
+| Mobile Viewport (`375px`) | Dark Mode Theme Parity (`/`) |
+| --- | --- |
+| ![Mobile Public Landing](../screenshots/20-mobile-landing.png) | ![Dark Mode Public Landing](../screenshots/21-dark-landing.png) |
 
 ---
 

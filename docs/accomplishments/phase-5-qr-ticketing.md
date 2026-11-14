@@ -69,7 +69,11 @@ Phase 5 completed the end-to-end **Single-Use QR Code Ticketing, On-Site Staff S
 
 ## 6. Screenshots
 
-- Interactive browser UAT screenshots of `/ticket` (QR pass + print view) and `/staff/scanner` (camera scan + counter release) have not been captured automatically yet and are ready for live browser testing.
+Live production captures verified on `https://parokonek.vercel.app`:
+
+| Parishioner QR Claim Ticket (`/ticket`) | Counter QR Scanner & Release (`/staff/scanner`) |
+| --- | --- |
+| ![QR Claim Ticket](../screenshots/13-ticket.png) | ![Counter QR Scanner](../screenshots/14-staff-scanner.png) |
 
 ---
 

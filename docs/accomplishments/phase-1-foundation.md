@@ -96,7 +96,14 @@ Ten PostgreSQL tables, five enum types, database-level business-rule triggers, R
 
 ---
 
-## 6. Issues, Deviations, and Notes for Defense
+## 6. Screenshots
+
+- Phase 1 delivered the foundational database schema, Row Level Security policies, Supabase SSR helpers, and semantic maroon/gold CSS design tokens rather than end-user screens.
+- Visual contrast compliance for Light and Dark modes was verified across all 20 token pairs via automated token audits (`contrast.mjs`), and live production UI screenshots begin in **Phase 2 ([`phase-2-auth.md`](phase-2-auth.md))**.
+
+---
+
+## 7. Issues, Deviations, and Notes for Defense
 
 - **Three Supporting Tables Added Beyond Outline (`office_hours`, `closed_dates`, `service_settings`):** Added with team approval so the business rules in Section 06 of the Implementation Plan (claim dates restricted to parish office hours, holiday blocking, and admin-configurable service settings) are stored in the database rather than hard-coded.
 - **Dev Dependency Added (`supabase` CLI):** Approved and installed as a `devDependency` so migrations and TypeScript schema types are managed directly from the repository without requiring Docker or manual SQL copy-pasting.
@@ -104,7 +111,7 @@ Ten PostgreSQL tables, five enum types, database-level business-rule triggers, R
 
 ---
 
-## 7. Next Steps (Phase 2 — `phase-2-auth`)
+## 8. Next Steps (Phase 2 — `phase-2-auth`)
 
 Phase 2 will branch into `phase-2-auth` to deliver:
 1. Full **Public Landing Page (`/`)** and dedicated **Public Announcements Page (`/announcements`)**.
