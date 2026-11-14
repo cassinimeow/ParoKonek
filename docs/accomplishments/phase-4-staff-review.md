@@ -70,7 +70,14 @@ Phase 4 delivered the **Parish Staff & Administrator Portal** on branch `phase-4
 
 ## 6. Screenshots
 
-- Screenshots of the Staff Dashboard, Review Queue, Request Inspection & Scheduling view, and Audit Logs viewer were not captured automatically during implementation; these screens are ready for interactive review in the local dev server.
+Live production captures verified on `https://parokonek.vercel.app` (personal email, phone, and test notes/remarks redacted per RA 10173):
+
+| Screen | Capture |
+| --- | --- |
+| **Staff Operational Dashboard (`/staff`)** | ![Staff Operational Dashboard](../screenshots/09-staff-dashboard.png) |
+| **Review Queue (`/staff/requests`)** | ![Staff Review Queue](../screenshots/10-staff-requests.png) |
+| **Request Inspection & Audit History (`/staff/requests/[id]`)** | ![Request Detail View](../screenshots/11-staff-request-detail.png) |
+| **Immutable Audit Logs (`/staff/audit-logs`)** | ![Parish Audit Logs](../screenshots/12-staff-audit-logs.png) |
 
 ---
 

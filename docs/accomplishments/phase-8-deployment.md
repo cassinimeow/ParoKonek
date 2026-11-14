@@ -100,7 +100,11 @@ Applied remote migration `supabase/migrations/20261114000005_security_and_rls_ha
 
 ## 6. Screenshots
 
-No new UI screens were introduced in Phase 8 (visual desktop, mobile `375px`, and dark-mode screenshots across public, Parishioner, Staff, and Admin routes were captured in Phase 7). Public routes on `https://parokonek.vercel.app` were verified via live HTTP response checks and title/body verification.
+All 22 production screenshots (`docs/screenshots/`) were captured live on `https://parokonek.vercel.app` following deployment (with personal emails, mobile numbers, and informal test remarks redacted per RA 10173). Representative production views across Public, Administrator, and Reporting portals are embedded below (full gallery in [`README.md`](../../README.md) and [`docs/screenshots/`](../screenshots/)):
+
+| Production Public Portal (`/`) | Production Admin Dashboard (`/staff`) | Production Reports (`/staff/reports`) |
+| --- | --- | --- |
+| ![Production Landing Page](../screenshots/01-landing.png) | ![Production Admin Dashboard](../screenshots/09-staff-dashboard-admin.png) | ![Production Analytics & Reports](../screenshots/18-staff-reports.png) |
 
 ---
 

@@ -70,13 +70,23 @@ Clicking **Log In**, **Sign Up**, or any service request call-to-action opens th
 
 ---
 
-## 6. Issues, Deviations, and Configuration Notes
+## 6. Screenshots
+
+Live production captures verified on `https://parokonek.vercel.app`:
+
+| Public Landing Page (`/`) | Slide-in Auth Sheet (`/?auth=login`) | Public Announcements (`/announcements`) |
+| --- | --- | --- |
+| ![Public Landing Page](../screenshots/01-landing.png) | ![Slide-in Authentication Drawer](../screenshots/02-auth-drawer.png) | ![Public Parish Announcements](../screenshots/03-announcements-public.png) |
+
+---
+
+## 7. Issues, Deviations, and Configuration Notes
 
 - **Optional hCaptcha Site Key in Local Dev:** `NEXT_PUBLIC_HCAPTCHA_SITE_KEY` is documented in `.env.example`. When set in `.env.local` (alongside enabling hCaptcha in the Supabase Dashboard under *Authentication → Bot and Abuse Protection*), the live `<HCaptcha />` challenge renders and is enforced on both client and server. When left blank during local development, a clear status notice is shown in the form so the team can test sign-up/log-in flows before configuring production hCaptcha keys.
 
 ---
 
-## 7. Next Steps (Phase 3 — `phase-3-service-requests`)
+## 8. Next Steps (Phase 3 — `phase-3-service-requests`)
 
 Phase 3 will branch into `phase-3-service-requests` to deliver:
 1. **Four Main Parishioner Pages:** `/home` (active ticket card, status summary, latest announcements), `/services` (service selector + request flows), `/ticket` (active QR ticket, status timeline, request history), and `/profile` (profile editor, theme preference, sign out).

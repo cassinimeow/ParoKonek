@@ -60,7 +60,21 @@ Phase 3 delivered the complete **Parishioner Portal** and **Service Request** wo
 
 ---
 
-## 6. Next Steps (Phase 4 — `phase-4-staff-review`)
+## 6. Screenshots
+
+Live production captures verified on `https://parokonek.vercel.app` (personal email & mobile redacted per RA 10173):
+
+| Screen | Capture |
+| --- | --- |
+| **Parishioner Home Dashboard (`/home`)** | ![Parishioner Home Dashboard](../screenshots/04-parishioner-home.png) |
+| **Parish Services Hub (`/services`)** | ![Parish Services Hub](../screenshots/05-services-hub.png) |
+| **Baptismal Certificate Form (`/services/baptismal`)** | ![Baptismal Certificate Request Form](../screenshots/06-baptismal-form.png) |
+| **Mass Intention Form (`/services/mass-intention`)** | ![Mass Intention Submission Form](../screenshots/07-mass-intention-form.png) |
+| **Profile & MPIN Settings (`/profile`)** | ![Profile Settings](../screenshots/08-profile.png) |
+
+---
+
+## 7. Next Steps (Phase 4 — `phase-4-staff-review`)
 
 Phase 4 will branch into `phase-4-staff-review` to build the **Staff & Admin Portal**:
 1. `/staff` dashboard with queue counts and today's scheduled claims.

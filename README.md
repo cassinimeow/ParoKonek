@@ -60,13 +60,65 @@ ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a
 
 See [docs/deployment-guide.md](docs/deployment-guide.md) for the complete Vercel + Supabase production setup checklist (Auth Redirect URLs, hCaptcha allowlist, daily cron `/api/cron/expire-tickets`, HTTP security headers, `/api/health`, and initial Admin bootstrap).
 
+## Live Deployment & Screenshots
+
+- **Production Portal:** [https://parokonek.vercel.app](https://parokonek.vercel.app)
+
+All 22 live screenshots below were captured from the production Vercel deployment with personal email addresses, phone numbers, and informal test remarks redacted in alignment with **RA 10173 (Data Privacy Act of 2012)**. Full-resolution assets live in [`docs/screenshots/`](docs/screenshots/).
+
+### Public Portal & Authentication
+
+| Screen | Capture |
+| --- | --- |
+| **Landing Page (`/`)** | ![Landing Page](docs/screenshots/01-landing.png) |
+| **Slide-in Auth Drawer (`/?auth=login`)** | ![Slide-in Authentication Drawer](docs/screenshots/02-auth-drawer.png) |
+| **Public Announcements (`/announcements`)** | ![Public Announcements](docs/screenshots/03-announcements-public.png) |
+| **Mass Schedules & Contact (`/schedules`)** | ![Public Mass Schedules](docs/screenshots/15-schedules-public.png) |
+
+### Parishioner Portal
+
+| Screen | Capture |
+| --- | --- |
+| **Parishioner Home (`/home`)** | ![Parishioner Home](docs/screenshots/04-parishioner-home.png) |
+| **Parish Services Hub (`/services`)** | ![Services Hub](docs/screenshots/05-services-hub.png) |
+| **Baptismal Certificate Form (`/services/baptismal`)** | ![Baptismal Request Form](docs/screenshots/06-baptismal-form.png) |
+| **Mass Intention Form (`/services/mass-intention`)** | ![Mass Intention Form](docs/screenshots/07-mass-intention-form.png) |
+| **My QR Ticket (`/ticket`)** | ![QR Claim Ticket](docs/screenshots/13-ticket.png) |
+| **Profile & MPIN Settings (`/profile`)** | ![Profile Settings](docs/screenshots/08-profile.png) |
+
+### Parish Staff & Counter Workflow
+
+| Screen | Capture |
+| --- | --- |
+| **Staff Dashboard (`/staff`)** | ![Staff Dashboard](docs/screenshots/09-staff-dashboard.png) |
+| **Review Queue (`/staff/requests`)** | ![Staff Review Queue](docs/screenshots/10-staff-requests.png) |
+| **Request Inspection (`/staff/requests/[id]`)** | ![Staff Request Detail](docs/screenshots/11-staff-request-detail.png) |
+| **Counter QR Scanner (`/staff/scanner`)** | ![Counter QR Scanner](docs/screenshots/14-staff-scanner.png) |
+| **Announcements Manager (`/staff/announcements`)** | ![Staff Announcements](docs/screenshots/16-staff-announcements.png) |
+
+### Administrator Governance & Analytics
+
+| Screen | Capture |
+| --- | --- |
+| **Admin Portal Overview (`/staff`)** | ![Admin Portal Overview](docs/screenshots/09-staff-dashboard-admin.png) |
+| **Schedules & Service Rules (`/staff/schedules`)** | ![Schedules Manager](docs/screenshots/17-staff-schedules.png) |
+| **Reports & CSV Export (`/staff/reports`)** | ![Reports & Analytics](docs/screenshots/18-staff-reports.png) |
+| **Staff & User Directory (`/staff/users`)** | ![User Directory](docs/screenshots/19-staff-users.png) |
+| **Immutable Audit Logs (`/staff/audit-logs`)** | ![Parish Audit Logs](docs/screenshots/12-staff-audit-logs.png) |
+
+### Responsive & Theme Coverage
+
+| Mobile Viewport (`375px`) | Dark Mode Parity (`/` Light / Dark Token Theme) |
+| --- | --- |
+| ![Mobile Landing](docs/screenshots/20-mobile-landing.png) | ![Dark Mode Landing](docs/screenshots/21-dark-landing.png) |
+
 ## Manuals & Documentation
 
 - [Production Deployment & Operations Guide](docs/deployment-guide.md)
 - [Parishioner User Guide](docs/manuals/parishioner-guide.md)
 - [Parish Staff & Administrator Counter Manual](docs/manuals/staff-admin-manual.md)
 - [Capstone Defense Technical Reference](docs/capstone-defense-notes.md)
-- [Changelog](CHANGELOG.md) · Phase Reports in `docs/accomplishments/`
+- [Changelog](CHANGELOG.md) · Phase Reports in `docs/accomplishments/` · Screenshots in [`docs/screenshots/`](docs/screenshots/)
 
 ## Available Scripts
 
