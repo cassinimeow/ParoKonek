@@ -26,6 +26,7 @@ Public health checks, landing/announcement/schedule routes, protected-route redi
   - Added `GET /api/health` (`app/api/health/route.ts`) reporting `{ ok, status, supabaseConfigured, timestamp }` (`200` when configured, `503` otherwise) with zero secret exposure.
   - Added `lib/utils/site-url.ts` (`getSiteBaseUrl()`) resolving `NEXT_PUBLIC_SITE_URL` while automatically falling back to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` (and ignoring `localhost` in Vercel runtime) for signup verification redirects and Resend ticket links.
   - Added response security headers in `next.config.ts`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (permitting same-origin camera capture only for `/staff/scanner`).
+  - Added `app/favicon.ico` (16x16/32x32/48x48), `app/icon.png` (512x512), and `app/apple-icon.png` (180x180) generated from `public/parokonek-logo.jpg` to replace the default starter Vercel favicon.
 - **Operational Runbook, Manuals & Capstone Reference:**
   - Wrote production runbook (`docs/deployment-guide.md`) covering architecture, environment variables, Supabase Auth/hCaptcha setup, Vercel Cron (`0 16 * * *` -> `/api/cron/expire-tickets`), and smoke verification checklists.
   - Wrote step-by-step manuals for Parishioners (`docs/manuals/parishioner-guide.md`) and Parish Staff / Administrators (`docs/manuals/staff-admin-manual.md`).
@@ -44,6 +45,9 @@ Public health checks, landing/announcement/schedule routes, protected-route redi
 - `lib/utils/site-url.ts` — Canonical deployment URL helper (`getSiteBaseUrl()`) preventing `localhost` links in production verification redirects and notification emails.
 - `app/api/health/route.ts` — Lightweight production health check endpoint returning HTTP `200`/`503` JSON status.
 - `next.config.ts` — Configured baseline HTTP security headers across all routes while preserving `camera=(self)` for QR scanning.
+- `app/favicon.ico` — Multi-resolution (`16x16`, `32x32`, `48x48`) ParoKonek browser favicon replacing the default Vercel starter icon.
+- `app/icon.png` — `512x512` PNG app icon generated from `public/parokonek-logo.jpg`.
+- `app/apple-icon.png` — `180x180` Apple touch icon generated from `public/parokonek-logo.jpg`.
 - `lib/actions/auth.ts` — Switched login lockout checks to server-only `login-attempts.ts` helpers and signup redirects to `getSiteBaseUrl()`.
 - `lib/actions/requests.ts` — Updated request notification context to respect hardened RLS helpers cleanly.
 - `lib/email/resend.ts` — Switched email ticket/portal links to `getSiteBaseUrl()`.

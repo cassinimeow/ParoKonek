@@ -11,6 +11,7 @@ All notable changes to **ParoKonek** are documented in this file by development 
 - **Vercel Deployment (`https://parokonek.vercel.app`):** Created Vercel project `parokonek` (`prj_VGffka7hw0BjDytx8Ac9UR4qUVcc`) linked to `cassinimeow/ParoKonek`, synced Config and Secret environment variables for `production` and `preview`, and verified deployment `dpl_6p4bhceMo9LDsTkLvY3U3PGSd7Zt` (`READY`) across `/api/health`, `/`, `/announcements`, `/schedules`, `/home`, `/staff`, and `/api/cron/expire-tickets`.
 
 ### Changed
+- **Site Icons & Branding (`app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`):** Replaced the starter Next.js/Vercel `favicon.ico` with multi-size (`16x16`, `32x32`, `48x48`) `app/favicon.ico`, `512x512` `app/icon.png`, and `180x180` `app/apple-icon.png` generated from the official ParoKonek emblem (`public/parokonek-logo.jpg`).
 - **HTTP Security Headers & Auth/Email Site URL Wiring (`next.config.ts`, `lib/actions/auth.ts`, `lib/actions/requests.ts`, `lib/email/resend.ts`, `.env.example`, `types/database.ts`):** Added baseline response security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`), wired `getSiteBaseUrl()` into signup redirects and Resend ticket email links, and updated login attempt server actions to call `checkLoginLockout()` / `recordLoginAttempt()`.
 
 ## [Phase 7 — E2E Testing, UAT Fixes & Polish] - 2026-11-14 (`phase-7-testing-uat`)
