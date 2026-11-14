@@ -19,6 +19,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 
+export const dynamic = "force-dynamic";
+
 interface PublishedAnnouncement {
   id: string;
   title: string;

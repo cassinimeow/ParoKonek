@@ -12,6 +12,8 @@ import { PARISH_INFO } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: `Parish Announcements — ${PARISH_INFO.systemName}`,
   description: `Official public announcements and schedule updates from ${PARISH_INFO.name}.`,

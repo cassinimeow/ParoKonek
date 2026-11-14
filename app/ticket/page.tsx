@@ -7,7 +7,6 @@ import {
   CancelPendingButton,
   ResubmitDocumentForm,
 } from "@/components/ticket/request-actions";
-import { TicketRealtimeSync } from "@/components/ticket/ticket-realtime-sync";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -94,8 +93,6 @@ export default async function TicketPage({
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
-      <TicketRealtimeSync userId={user.id} />
-
       {params.submitted === "1" && (
         <div className="print:hidden flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-sm">
           <CheckCircle2
