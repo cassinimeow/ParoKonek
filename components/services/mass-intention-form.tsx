@@ -11,6 +11,7 @@ import {
   type MassIntentionInput,
 } from "@/lib/validations/requests";
 import { submitMassIntentionAction } from "@/lib/actions/requests";
+import { getIsoDayOfWeek } from "@/lib/utils/scheduling";
 
 export interface MassScheduleOption {
   id: string;
@@ -58,9 +59,7 @@ export function MassIntentionForm({
 
   const dayOfWeek = React.useMemo(() => {
     if (!selectedDate) return -1;
-    const [y, m, d] = selectedDate.split("-").map(Number);
-    if (!y || !m || !d) return -1;
-    return new Date(y, m - 1, d).getDay();
+    return getIsoDayOfWeek(selectedDate) ?? -1;
   }, [selectedDate]);
 
   const matchingSchedules = React.useMemo(
@@ -170,7 +169,7 @@ export function MassIntentionForm({
 
         <div className="space-y-1.5">
           <label htmlFor="massScheduleId" className="block text-xs font-semibold">
-            Mass Schedule (Max 15 intentions per mass)
+            Mass Schedule
           </label>
           <select
             id="massScheduleId"
@@ -180,7 +179,8 @@ export function MassIntentionForm({
             {matchingSchedules.length > 0 ? (
               matchingSchedules.map((slot) => (
                 <option key={slot.id} value={slot.id}>
-                  {formatTime12h(slot.mass_time)} — {slot.label}
+                  {formatTime12h(slot.mass_time)} — {slot.label} (max{" "}
+                  {slot.intention_capacity} intentions)
                 </option>
               ))
             ) : (

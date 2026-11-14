@@ -50,6 +50,12 @@ export function addCalendarDaysIso(dateIso: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Returns 0 (Sunday) .. 6 (Saturday) for a YYYY-MM-DD date string, or null if invalid. */
+export function getIsoDayOfWeek(dateIso: string): number | null {
+  const date = parseIsoToUtcDate(dateIso);
+  return date ? date.getUTCDay() : null;
+}
+
 export function checkDateAvailability(
   dateIso: string,
   officeHours: readonly OfficeHourRule[],

@@ -296,7 +296,7 @@ export function ReviewDecisionForm({
             )}
 
             <p className="text-[11px] text-muted-foreground">
-              QR ticket pass generation and automatic email notifications will connect to approvals in Phase 5.
+              Approving issues a QR claim pass valid for 7 working days and notifies the parishioner by email.
             </p>
           </div>
         )}

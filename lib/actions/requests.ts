@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import {
   baptismalRequestSchema,
@@ -14,6 +15,12 @@ import {
 } from "@/lib/validations/requests";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
+import {
+  addCalendarDaysIso,
+  formatReadableDate,
+  getIsoDayOfWeek,
+  getManilaTodayIso,
+} from "@/lib/utils/scheduling";
 import { notifyRequestSubmitted } from "@/lib/email/resend";
 
 export interface ActionResult {
@@ -216,10 +223,10 @@ export async function submitMassIntentionAction(
     };
   }
 
-  // Enforce live parish intake toggle from service_settings
+  // Enforce live parish intake toggle and lead-day / slot rules from service_settings
   const { data: serviceSetting } = await supabase
     .from("service_settings")
-    .select("is_accepting_requests")
+    .select("is_accepting_requests, min_lead_days")
     .eq("service_type", "mass_intention")
     .maybeSingle();
 
@@ -228,6 +235,39 @@ export async function submitMassIntentionAction(
       success: false,
       message:
         "Online submissions for Mass Intentions are currently paused by the parish office.",
+    };
+  }
+
+  const leadDays = serviceSetting?.min_lead_days ?? 2;
+  const earliestDateIso = addCalendarDaysIso(getManilaTodayIso(), leadDays);
+  if (parsed.data.massDate < earliestDateIso) {
+    return {
+      success: false,
+      message: `Mass Intention requests must be submitted at least ${leadDays} ${
+        leadDays === 1 ? "day" : "days"
+      } in advance (earliest available: ${formatReadableDate(earliestDateIso)}).`,
+    };
+  }
+
+  const { data: scheduleSlot } = await supabase
+    .from("mass_schedules")
+    .select("id, day_of_week, is_active")
+    .eq("id", parsed.data.massScheduleId)
+    .maybeSingle();
+
+  if (!scheduleSlot || !scheduleSlot.is_active) {
+    return {
+      success: false,
+      message:
+        "The selected Mass schedule is no longer active. Please pick another slot.",
+    };
+  }
+
+  const requestedDow = getIsoDayOfWeek(parsed.data.massDate);
+  if (requestedDow === null || scheduleSlot.day_of_week !== requestedDow) {
+    return {
+      success: false,
+      message: "The selected Mass schedule does not match the chosen Mass date.",
     };
   }
 
@@ -355,7 +395,10 @@ export async function resubmitReturnedDocumentAction(
   const requestId = formData.get("requestId");
   const file = formData.get("document");
 
-  if (typeof requestId !== "string" || !requestId) {
+  if (
+    typeof requestId !== "string" ||
+    !z.string().uuid().safeParse(requestId).success
+  ) {
     return { success: false, message: "Invalid request reference." };
   }
 
@@ -369,6 +412,29 @@ export async function resubmitReturnedDocumentAction(
   const fileError = validateDocumentFile(file);
   if (fileError) {
     return { success: false, message: fileError };
+  }
+
+  const { data: existingRequest } = await supabase
+    .from("service_requests")
+    .select("id, status")
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (!existingRequest) {
+    return {
+      success: false,
+      message: "We couldn't find that service request under your account.",
+    };
+  }
+
+  if (existingRequest.status !== "returned") {
+    return {
+      success: false,
+      message:
+        "Replacement documents can only be uploaded when a request is Returned for Action.",
+    };
   }
 
   const safeName = sanitizeFileName(file.name || "replacement-doc");
@@ -410,6 +476,7 @@ export async function resubmitReturnedDocumentAction(
     .update({ status: "under_review" })
     .eq("id", requestId)
     .eq("user_id", user.id)
+    .is("archived_at", null)
     .eq("status", "returned");
 
   if (updateError) {
