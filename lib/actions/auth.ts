@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  checkLoginLockout,
+  recordLoginAttempt,
+} from "@/lib/supabase/login-attempts";
 import { createClient } from "@/lib/supabase/server";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
+import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
   loginSchema,
   signUpSchema,
@@ -19,13 +24,6 @@ export interface AuthActionResult {
   redirectTo?: string;
   requiresEmailVerification?: boolean;
   email?: string;
-}
-
-interface LockoutCheckResponse {
-  locked?: boolean;
-  remaining_minutes?: number;
-  failed_count?: number;
-  attempts_left?: number;
 }
 
 export async function loginAction(
@@ -58,13 +56,9 @@ export async function loginAction(
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
 
   // 1. Check 5-attempt / 15-minute brute-force lockout in the database
-  const { data: lockoutRaw } = await supabase.rpc("check_login_lockout", {
-    p_email: normalizedEmail,
-  });
-
-  const lockout = (lockoutRaw ?? {}) as LockoutCheckResponse;
+  const lockout = await checkLoginLockout(normalizedEmail);
   if (lockout.locked) {
-    const mins = lockout.remaining_minutes ?? 15;
+    const mins = lockout.remainingMinutes || 15;
     return {
       success: false,
       message: `Too many failed MPIN attempts. For your security, login for this account is locked for ${mins} more ${
@@ -102,11 +96,7 @@ export async function loginAction(
     }
 
     // Record failed MPIN attempt
-    const { data: attemptRaw } = await supabase.rpc("record_login_attempt", {
-      p_email: normalizedEmail,
-      p_success: false,
-    });
-    const attempt = (attemptRaw ?? {}) as LockoutCheckResponse;
+    const attempt = await recordLoginAttempt(normalizedEmail, false);
 
     if (attempt.locked) {
       return {
@@ -116,7 +106,7 @@ export async function loginAction(
       };
     }
 
-    const attemptsLeft = attempt.attempts_left ?? 4;
+    const attemptsLeft = attempt.attemptsLeft;
     return {
       success: false,
       message: `Invalid email or 4-digit MPIN. (${attemptsLeft} ${
@@ -126,10 +116,7 @@ export async function loginAction(
   }
 
   // Reset failed attempt counter on successful login
-  await supabase.rpc("record_login_attempt", {
-    p_email: normalizedEmail,
-    p_success: true,
-  });
+  await recordLoginAttempt(normalizedEmail, true);
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -177,9 +164,7 @@ export async function signUpAction(
     };
   }
 
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const siteUrl = getSiteBaseUrl();
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
   const derivedPassword = deriveSupabasePasswordFromMpin(
@@ -313,9 +298,7 @@ export async function resendVerificationEmailAction(
     };
   }
 
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const siteUrl = getSiteBaseUrl();
 
   const { error } = await supabase.auth.resend({
     type: "signup",
