@@ -13,6 +13,7 @@ import { PublicHeader } from "@/components/public-header";
 import { SiteFooter } from "@/components/site-footer";
 import { OpenAuthButton } from "@/components/auth/open-auth-button";
 import {
+  OTHER_PARISH_SERVICES,
   PARISH_INFO,
   SERVICES_OVERVIEW,
 } from "@/lib/constants/parish";
@@ -102,11 +103,12 @@ export default async function LandingPage(): Promise<React.ReactElement> {
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                 Welcome to <strong>{PARISH_INFO.systemName}</strong>, the
                 official online service portal of{" "}
-                <strong>{PARISH_INFO.name}</strong>. Request a{" "}
-                <strong>Baptismal Certificate</strong> or submit a{" "}
-                <strong>Mass Intention</strong> online, upload your requirements
-                before visiting, and claim at the parish office using a
-                single-use QR ticket.
+                <strong>{PARISH_INFO.name}</strong>. Request{" "}
+                <strong>Parish Certificates</strong> (Baptismal, 1st Communion,
+                Confirmation, Good Moral, Permission, or No Record) or submit{" "}
+                <strong>Mass Intentions</strong> online, upload your
+                requirements before visiting, and claim at the parish office
+                using a single-use QR ticket.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -223,7 +225,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
             </span>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {SERVICES_OVERVIEW.map((service) => (
               <article
                 key={service.serviceType}
@@ -232,7 +234,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                      {service.serviceType === "baptismal_cert" ? (
+                      {service.category === "certificate" ? (
                         <FileCheck2
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
@@ -240,9 +242,9 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                       ) : (
                         <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      {service.serviceType === "baptismal_cert"
+                      {service.category === "certificate"
                         ? "Certificate Request"
-                        : "Mass Intention"}
+                        : "Service Request"}
                     </span>
                     <span className="text-xs font-medium text-muted-foreground">
                       {service.turnaround}
@@ -277,7 +279,11 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                 <div className="mt-6 border-t border-border pt-4">
                   {user ? (
                     <Link
-                      href={portalHref}
+                      href={
+                        user.role === "staff" || user.role === "admin"
+                          ? portalHref
+                          : service.href
+                      }
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <span>Proceed to Request Form</span>
@@ -288,13 +294,54 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                       tab="login"
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                      <span>Sign in to request {service.title}</span>
+                      <span>Sign in to request {service.shortLabel}</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </OpenAuthButton>
                   )}
                 </div>
               </article>
             ))}
+          </div>
+
+          <div className="rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                  Other Parish Certificates Also Available Online
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {OTHER_PARISH_SERVICES.map((item) => (
+                    <span
+                      key={item.serviceType}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground"
+                    >
+                      <FileCheck2
+                        className="h-3 w-3 text-primary"
+                        aria-hidden="true"
+                      />
+                      {item.title}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {user && user.role === "parishioner" ? (
+                <Link
+                  href="/services"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span>Browse All 7 Services</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : !user ? (
+                <OpenAuthButton
+                  tab="login"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span>Sign in to View All</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </OpenAuthButton>
+              ) : null}
+            </div>
           </div>
         </section>
 
