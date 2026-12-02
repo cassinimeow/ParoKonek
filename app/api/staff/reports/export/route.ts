@@ -4,6 +4,7 @@ import {
   filterRequestsByMonth,
   generateRequestsCsv,
   getManilaCurrentMonthKey,
+  normalizeReportServiceFilter,
   type ReportProfileRecord,
   type ReportRequestRecord,
   type ReportTicketRecord,
@@ -52,10 +53,7 @@ export async function GET(request: Request): Promise<Response> {
     : getManilaCurrentMonthKey();
 
   const rawService = (url.searchParams.get("service") ?? "all").trim();
-  const serviceFilter =
-    rawService === "baptismal_cert" || rawService === "mass_intention"
-      ? rawService
-      : "all";
+  const serviceFilter = normalizeReportServiceFilter(rawService);
 
   let query = supabase
     .from("service_requests")
@@ -65,7 +63,9 @@ export async function GET(request: Request): Promise<Response> {
     .is("archived_at", null)
     .order("created_at", { ascending: false });
 
-  if (serviceFilter !== "all") {
+  if (serviceFilter === "certificates") {
+    query = query.neq("service_type", "mass_intention");
+  } else if (serviceFilter !== "all") {
     query = query.eq("service_type", serviceFilter);
   }
 

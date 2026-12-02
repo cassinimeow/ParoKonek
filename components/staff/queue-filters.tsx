@@ -117,8 +117,22 @@ export function QueueFilters({
             className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <option value="all">All Services</option>
-            <option value="baptismal_cert">Baptismal Certificate</option>
-            <option value="mass_intention">Mass Intention</option>
+            <option value="certificates">All Certificate Requests</option>
+            <optgroup label="Featured Services (Big 3)">
+              <option value="baptismal_cert">Baptismal Certificate</option>
+              <option value="mass_intention">Mass Intention</option>
+              <option value="first_communion_cert">
+                1st Communion Certificate
+              </option>
+            </optgroup>
+            <optgroup label="Other Parish Certificates">
+              <option value="confirmation_cert">
+                Confirmation (Kumpil) Certificate
+              </option>
+              <option value="good_moral_cert">Certificate of Good Moral</option>
+              <option value="permission_cert">Parish Permission Letter</option>
+              <option value="no_record_cert">Certificate of No Record</option>
+            </optgroup>
           </select>
         </div>
 

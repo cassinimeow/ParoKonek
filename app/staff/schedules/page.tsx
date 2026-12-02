@@ -4,6 +4,7 @@ import { AlertCircle, CalendarCog, ExternalLink } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { AdminRequiredNotice } from "@/components/staff/admin-required-notice";
 import { SchedulesManager } from "@/components/staff/schedules-manager";
+import { ALL_PARISH_SERVICES } from "@/lib/constants/parish";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaffPageUser } from "@/lib/supabase/staff-queries";
@@ -51,6 +52,15 @@ export default async function StaffSchedulesPage(): Promise<React.ReactElement> 
     supabase.from("service_settings").select("*").order("service_type"),
   ]);
 
+  const serviceOrder = new Map<string, number>(
+    ALL_PARISH_SERVICES.map((item, idx) => [item.serviceType, idx])
+  );
+  const orderedServiceSettings = [...(settingsRes.data ?? [])].sort(
+    (a, b) =>
+      (serviceOrder.get(a.service_type) ?? 99) -
+      (serviceOrder.get(b.service_type) ?? 99)
+  );
+
   const serviceRoleConfigured = Boolean(createAdminClient());
   const todayIso = getManilaTodayIso();
 
@@ -66,8 +76,8 @@ export default async function StaffSchedulesPage(): Promise<React.ReactElement> 
             Schedules &amp; Office Settings
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Configure baptismal and mass intention rules, weekly mass time
-            slots, parish office hours, and upcoming holiday closures.
+            Configure parish certificate and mass intention rules, weekly mass
+            time slots, parish office hours, and upcoming holiday closures.
           </p>
         </div>
 
@@ -93,7 +103,7 @@ export default async function StaffSchedulesPage(): Promise<React.ReactElement> 
           initialMassSchedules={massRes.data ?? []}
           initialOfficeHours={hoursRes.data ?? []}
           initialClosedDates={closedRes.data ?? []}
-          initialServiceSettings={settingsRes.data ?? []}
+          initialServiceSettings={orderedServiceSettings}
           serviceRoleConfigured={serviceRoleConfigured}
           todayIso={todayIso}
         />

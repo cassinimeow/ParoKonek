@@ -21,6 +21,7 @@ import {
   formatManilaTimestamp,
   formatRequestStatus,
   formatServiceTypeLabel,
+  isCertificateServiceType,
   REQUEST_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
 import { formatReadableDate } from "@/lib/utils/scheduling";
@@ -38,10 +39,11 @@ export interface StaffQueueItem {
   requesterName: string;
   requesterEmail: string | null;
   requesterContact: string | null;
-  baptizedFullName: string;
+  subjectName: string;
   purpose: string;
   intentionType: string;
   intentionNames: string;
+  intentionCount: number;
   massTime: string | null;
   massLabel: string | null;
 }
@@ -125,7 +127,12 @@ export function StaffRequestQueue({
     const searchLower = searchQuery.trim().toLowerCase();
 
     return items.filter((item) => {
-      if (serviceFilter !== "all" && item.serviceType !== serviceFilter) {
+      if (serviceFilter === "certificates") {
+        if (!isCertificateServiceType(item.serviceType)) return false;
+      } else if (
+        serviceFilter !== "all" &&
+        item.serviceType !== serviceFilter
+      ) {
         return false;
       }
 
@@ -133,10 +140,9 @@ export function StaffRequestQueue({
         return true;
       }
 
-      const payloadTarget =
-        item.serviceType === "baptismal_cert"
-          ? item.baptizedFullName
-          : item.intentionNames;
+      const payloadTarget = isCertificateServiceType(item.serviceType)
+        ? item.subjectName
+        : item.intentionNames;
 
       return (
         item.referenceNo.toLowerCase().includes(searchLower) ||
@@ -310,23 +316,29 @@ export function StaffRequestQueue({
                 </div>
 
                 {/* Service Summary */}
-                {req.serviceType === "baptismal_cert" ? (
+                {isCertificateServiceType(req.serviceType) ? (
                   <p className="text-sm text-foreground">
                     <span className="text-muted-foreground">
-                      Baptized Person:{" "}
+                      {req.serviceType === "baptismal_cert"
+                        ? "Baptized Person: "
+                        : "Subject: "}
                     </span>
-                    <span className="font-semibold">
-                      {req.baptizedFullName}
-                    </span>
+                    <span className="font-semibold">{req.subjectName}</span>
                     <span className="text-muted-foreground"> · Purpose: </span>
                     <span>{req.purpose}</span>
                   </p>
                 ) : (
                   <p className="text-sm text-foreground">
                     <span className="font-semibold">
-                      {formatIntentionTypeLabel(req.intentionType)}
+                      {req.intentionCount > 1
+                        ? `${req.intentionCount} Mass Intentions`
+                        : formatIntentionTypeLabel(req.intentionType)}
                     </span>
-                    <span className="text-muted-foreground"> · Mass Date: </span>
+                    <span className="text-muted-foreground">
+                      {req.intentionCount > 1
+                        ? " · First Mass Date: "
+                        : " · Mass Date: "}
+                    </span>
                     <span className="font-medium">
                       {req.massDate ? formatReadableDate(req.massDate) : "TBD"}
                     </span>

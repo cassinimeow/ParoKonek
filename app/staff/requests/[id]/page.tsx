@@ -37,9 +37,13 @@ import {
   formatManilaTimestamp,
   formatRequestStatus,
   formatServiceTypeLabel,
-  readPayloadString,
+  getCertificateDetailPairs,
+  getDocumentApprovalBlockReason,
+  isCertificateServiceType,
+  readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
   TICKET_STATUS_BADGE,
+  type PayloadMassIntentionEntry,
 } from "@/lib/utils/requests-display";
 import {
   checkDateAvailability,
@@ -54,6 +58,8 @@ export const dynamic = "force-dynamic";
 
 type ServiceRequestRow = Database["public"]["Tables"]["service_requests"]["Row"];
 type RequestDocumentRow = Database["public"]["Tables"]["request_documents"]["Row"];
+type MassIntentionItemRow =
+  Database["public"]["Tables"]["mass_intention_items"]["Row"];
 type AuditLogRow = Database["public"]["Tables"]["audit_logs"]["Row"];
 type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
 
@@ -95,39 +101,52 @@ export default async function StaffRequestDetailPage({
   const [user, detailPayload] = await Promise.all([
     requireStaffPageUser(`/staff/requests/${id}`),
     (async () => {
-      const [requestRes, docsRes, schedulingCtx, ticketRes, auditRes] =
-        await Promise.all([
-          supabase
-            .from("service_requests")
-            .select("*")
-            .eq("id", id)
-            .maybeSingle(),
-          supabase
-            .from("request_documents")
-            .select(
-              "id, request_id, label, storage_path, file_name, mime_type, size_bytes, review_status, remarks, uploaded_at"
-            )
-            .eq("request_id", id)
-            .order("uploaded_at", { ascending: true }),
-          fetchSchedulingContext(supabase, todayIso),
-          supabase
-            .from("tickets")
-            .select("*")
-            .eq("request_id", id)
-            .maybeSingle(),
-          supabase
-            .from("audit_logs")
-            .select("*")
-            .eq("entity_id", id)
-            .order("created_at", { ascending: false })
-            .limit(30),
-        ]);
+      const [
+        requestRes,
+        docsRes,
+        intentionItemsRes,
+        schedulingCtx,
+        ticketRes,
+        auditRes,
+      ] = await Promise.all([
+        supabase
+          .from("service_requests")
+          .select("*")
+          .eq("id", id)
+          .maybeSingle(),
+        supabase
+          .from("request_documents")
+          .select(
+            "id, request_id, label, storage_path, file_name, mime_type, size_bytes, review_status, remarks, uploaded_at"
+          )
+          .eq("request_id", id)
+          .order("uploaded_at", { ascending: true }),
+        supabase
+          .from("mass_intention_items")
+          .select("*")
+          .eq("request_id", id)
+          .is("archived_at", null)
+          .order("sort_index", { ascending: true }),
+        fetchSchedulingContext(supabase, todayIso),
+        supabase
+          .from("tickets")
+          .select("*")
+          .eq("request_id", id)
+          .maybeSingle(),
+        supabase
+          .from("audit_logs")
+          .select("*")
+          .eq("entity_id", id)
+          .order("created_at", { ascending: false })
+          .limit(30),
+      ]);
 
       if (requestRes.error || !requestRes.data) {
         return {
           error: requestRes.error?.message ?? null,
           request: null as ServiceRequestRow | null,
           rawDocs: [] as RequestDocumentRow[],
+          intentionItems: [] as MassIntentionItemRow[],
           schedulingCtx,
           scheduleMap: new Map(),
           ticketRow: null as TicketRow | null,
@@ -139,6 +158,8 @@ export default async function StaffRequestDetailPage({
 
       const requestRow = requestRes.data as ServiceRequestRow;
       const rawDocs = (docsRes.data ?? []) as RequestDocumentRow[];
+      const intentionItems = (intentionItemsRes.data ??
+        []) as MassIntentionItemRow[];
       const ticketRow = (ticketRes.data ?? null) as TicketRow | null;
       const auditLogs = (auditRes.data ?? []) as AuditLogRow[];
 
@@ -149,14 +170,29 @@ export default async function StaffRequestDetailPage({
         ...auditLogs.map((log) => log.actor_id),
       ].filter((val): val is string => Boolean(val));
 
+      const payloadEntries =
+        requestRow.service_type === "mass_intention"
+          ? readMassIntentionEntries(requestRow.form_payload, {
+              massDate: requestRow.mass_date,
+              massScheduleId: requestRow.mass_schedule_id,
+            })
+          : [];
+
+      const scheduleIdsToLoad = Array.from(
+        new Set(
+          [
+            requestRow.mass_schedule_id,
+            ...intentionItems.map((i) => i.mass_schedule_id),
+            ...payloadEntries.map((i) => i.massScheduleId),
+          ].filter((val): val is string => Boolean(val))
+        )
+      );
+
       const storagePaths = rawDocs.map((doc) => doc.storage_path);
 
       const [profileMap, scheduleMap, signedUrlsRes] = await Promise.all([
         fetchProfileMap(supabase, profileIdsToLoad),
-        fetchMassScheduleMap(
-          supabase,
-          requestRow.mass_schedule_id ? [requestRow.mass_schedule_id] : []
-        ),
+        fetchMassScheduleMap(supabase, scheduleIdsToLoad),
         storagePaths.length > 0
           ? supabase.storage
               .from("request-documents")
@@ -175,6 +211,7 @@ export default async function StaffRequestDetailPage({
         error: null as string | null,
         request: requestRow,
         rawDocs,
+        intentionItems,
         schedulingCtx,
         scheduleMap,
         ticketRow,
@@ -205,11 +242,32 @@ export default async function StaffRequestDetailPage({
 
   const request = detailPayload.request;
   const rawDocs = detailPayload.rawDocs;
+  const intentionItems = detailPayload.intentionItems;
   const schedulingCtx = detailPayload.schedulingCtx;
   const scheduleMap = detailPayload.scheduleMap;
   const ticketRow = detailPayload.ticketRow;
   const auditLogs = user.role === "admin" ? detailPayload.auditLogs : [];
   const profileMap = detailPayload.profileMap;
+
+  const resolvedIntentionEntries: PayloadMassIntentionEntry[] =
+    request.service_type === "mass_intention"
+      ? intentionItems.length > 0
+        ? intentionItems.map((item) => ({
+            intentionType: item.intention_type,
+            intentionNames: item.intention_names,
+            massDate: item.mass_date,
+            massScheduleId: item.mass_schedule_id,
+            additionalNotes: item.additional_notes,
+          }))
+        : readMassIntentionEntries(request.form_payload, {
+            massDate: request.mass_date,
+            massScheduleId: request.mass_schedule_id,
+          })
+      : [];
+
+  const certificateDetails = isCertificateServiceType(request.service_type)
+    ? getCertificateDetailPairs(request.service_type, request.form_payload)
+    : [];
 
   const documentItems: StaffDocumentItem[] = rawDocs.map((doc) => ({
     id: doc.id,
@@ -231,14 +289,11 @@ export default async function StaffRequestDetailPage({
   const ticketScanner = ticketRow?.scanned_by
     ? profileMap.get(ticketRow.scanned_by)
     : undefined;
-  const massSchedule = request.mass_schedule_id
-    ? scheduleMap.get(request.mass_schedule_id)
-    : undefined;
 
   const serviceSetting = schedulingCtx.settingsByType.get(request.service_type);
   const processingWorkingDays =
     serviceSetting?.processing_working_days ??
-    (request.service_type === "baptismal_cert" ? 3 : 0);
+    (isCertificateServiceType(request.service_type) ? 3 : 0);
 
   const earliestClaimDateIso = computeEarliestClaimDateIso(
     todayIso,
@@ -272,6 +327,7 @@ export default async function StaffRequestDetailPage({
   const canReview =
     !isArchived &&
     (request.status === "pending" || request.status === "under_review");
+  const approvalBlockedReason = getDocumentApprovalBlockReason(rawDocs);
 
   const docSummaryCounts = {
     total: documentItems.length,
@@ -377,109 +433,102 @@ export default async function StaffRequestDetailPage({
               </h2>
             </div>
 
-            {request.service_type === "baptismal_cert" ? (
+            {isCertificateServiceType(request.service_type) ? (
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Baptized Person&apos;s Full Name
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-foreground">
-                    {readPayloadString(
-                      request.form_payload,
-                      "baptized_full_name"
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Approximate Baptism Date
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-foreground">
-                    {readPayloadString(
-                      request.form_payload,
-                      "approximate_baptism_date"
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Father&apos;s Name
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-foreground">
-                    {readPayloadString(request.form_payload, "father_name")}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Mother&apos;s Name
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-foreground">
-                    {readPayloadString(request.form_payload, "mother_name")}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Purpose of Request
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-foreground">
-                    {readPayloadString(request.form_payload, "purpose")}
-                  </dd>
-                </div>
+                {certificateDetails.map((pair) => (
+                  <div
+                    key={pair.label}
+                    className={pair.fullWidth ? "sm:col-span-2" : undefined}
+                  >
+                    <dt className="text-xs font-medium text-muted-foreground">
+                      {pair.label}
+                    </dt>
+                    <dd className="mt-0.5 text-sm font-medium text-foreground">
+                      {pair.value}
+                    </dd>
+                  </div>
+                ))}
               </dl>
             ) : (
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Intention Type
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-foreground">
-                    {formatIntentionTypeLabel(
-                      readPayloadString(request.form_payload, "intention_type")
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Preferred Mass Date &amp; Schedule
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-foreground">
-                    {request.mass_date
-                      ? formatReadableDate(request.mass_date)
-                      : "TBD"}
-                    {massSchedule && (
-                      <span className="block text-xs text-muted-foreground">
-                        {format24hTimeTo12h(massSchedule.mass_time)} ·{" "}
-                        {massSchedule.label}
-                        {!massSchedule.label
-                          .toLowerCase()
-                          .includes(massSchedule.language.toLowerCase())
-                          ? ` (${massSchedule.language})`
-                          : ""}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Intention Names
-                  </dt>
-                  <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
-                    {readPayloadString(request.form_payload, "intention_names")}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Additional Notes
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-foreground">
-                    {readPayloadString(
-                      request.form_payload,
-                      "additional_notes",
-                      "None provided"
-                    )}
-                  </dd>
-                </div>
-              </dl>
+              <div className="mt-4 space-y-4">
+                {resolvedIntentionEntries.length > 1 && (
+                  <div className="inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                    <span>
+                      {resolvedIntentionEntries.length} Scheduled Mass
+                      Intentions (Grouped Request)
+                    </span>
+                  </div>
+                )}
+
+                {resolvedIntentionEntries.map((entry, idx) => {
+                  const slot = entry.massScheduleId
+                    ? scheduleMap.get(entry.massScheduleId)
+                    : undefined;
+                  return (
+                    <div
+                      key={`${entry.massDate}-${entry.massScheduleId}-${idx}`}
+                      className="rounded-xl border border-border bg-muted/20 p-4"
+                    >
+                      {resolvedIntentionEntries.length > 1 && (
+                        <p className="mb-3 text-xs font-bold uppercase tracking-wider text-primary">
+                          Intention #{idx + 1}
+                        </p>
+                      )}
+                      <dl className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            Intention Type
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                            {formatIntentionTypeLabel(entry.intentionType)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            Preferred Mass Date &amp; Schedule
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-medium text-foreground">
+                            {entry.massDate
+                              ? formatReadableDate(entry.massDate)
+                              : "TBD"}
+                            {slot ? (
+                              <span className="block text-xs text-muted-foreground">
+                                {format24hTimeTo12h(slot.mass_time)} ·{" "}
+                                {slot.label}
+                                {!slot.label
+                                  .toLowerCase()
+                                  .includes(slot.language.toLowerCase())
+                                  ? ` (${slot.language})`
+                                  : ""}
+                              </span>
+                            ) : entry.massScheduleLabel ? (
+                              <span className="block text-xs text-muted-foreground">
+                                {entry.massScheduleLabel}
+                              </span>
+                            ) : null}
+                          </dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            Intention Names
+                          </dt>
+                          <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-border bg-card p-3 text-sm text-foreground">
+                            {entry.intentionNames}
+                          </dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            Additional Notes
+                          </dt>
+                          <dd className="mt-0.5 text-sm text-foreground">
+                            {entry.additionalNotes || "None provided"}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </section>
 
@@ -508,15 +557,19 @@ export default async function StaffRequestDetailPage({
 
             {documentItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                No uploaded files attached to this request.
+                {request.service_type === "mass_intention"
+                  ? "Mass Intention requests do not require uploaded documents."
+                  : "No uploaded files attached to this request."}
               </div>
             ) : (
               <div className="space-y-4">
-                {documentItems.map((doc) => (
+                {documentItems.map((doc, idx) => (
                   <DocumentReviewCard
                     key={doc.id}
                     doc={doc}
                     canReview={canReview}
+                    isLatest={idx === documentItems.length - 1}
+                    showUploadOrderBadge={documentItems.length > 1}
                   />
                 ))}
               </div>
@@ -538,6 +591,7 @@ export default async function StaffRequestDetailPage({
               processingWorkingDays={processingWorkingDays}
               officeHours={schedulingCtx.officeHours}
               closedDates={schedulingCtx.closedDates}
+              approvalBlockedReason={approvalBlockedReason}
             />
           ) : (
             <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
@@ -648,9 +702,9 @@ export default async function StaffRequestDetailPage({
                     Returned to Parishioner for Corrections
                   </p>
                   <p className="mt-1 text-muted-foreground">
-                    Once the parishioner updates their details or re-uploads a
-                    clear document, this request will return to{" "}
-                    <strong>Pending</strong> for another review.
+                    {isCertificateServiceType(request.service_type)
+                      ? "Once the parishioner re-uploads a clear document, this request will return to Under Review for another check."
+                      : "Once the parishioner updates their Mass Intention details or schedule, this request will return to Under Review for another check."}
                   </p>
                 </div>
               )}

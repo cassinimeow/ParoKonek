@@ -1,5 +1,31 @@
-import { formatManilaTimestamp, readPayloadString } from "@/lib/utils/requests-display";
+import {
+  formatManilaTimestamp,
+  formatServiceTypeLabel,
+  isCertificateServiceType,
+  readCertificateSubjectName,
+  readMassIntentionEntries,
+} from "@/lib/utils/requests-display";
 import type { Json, RequestStatus, ServiceType, TicketStatus } from "@/types/database";
+
+export const ALL_REPORT_SERVICE_TYPES: readonly ServiceType[] = [
+  "baptismal_cert",
+  "mass_intention",
+  "first_communion_cert",
+  "confirmation_cert",
+  "good_moral_cert",
+  "permission_cert",
+  "no_record_cert",
+] as const;
+
+export type ReportServiceFilter = "all" | "certificates" | ServiceType;
+
+export function normalizeReportServiceFilter(raw: string): ReportServiceFilter {
+  if (raw === "certificates") return "certificates";
+  if ((ALL_REPORT_SERVICE_TYPES as readonly string[]).includes(raw)) {
+    return raw as ServiceType;
+  }
+  return "all";
+}
 
 export interface ReportRequestRecord {
   id: string;
@@ -34,7 +60,7 @@ export interface MonthlyTrendPoint {
   monthKey: string;
   label: string;
   totalRequests: number;
-  baptismalCount: number;
+  certificateCount: number;
   massIntentionCount: number;
   completedCount: number;
   amountCollected: number;
@@ -44,8 +70,9 @@ export interface MonthlyReportSummary {
   periodKey: string;
   periodLabel: string;
   totalRequests: number;
-  baptismalCount: number;
+  certificateCount: number;
   massIntentionCount: number;
+  totalIntentionEntries: number;
   completedCount: number;
   approvedCount: number;
   inProgressCount: number;
@@ -54,6 +81,7 @@ export interface MonthlyReportSummary {
   totalAmountCollected: number;
   settledWithAmountCount: number;
   statusCounts: Record<RequestStatus, number>;
+  serviceTypeCounts: Record<ServiceType, number>;
   intentionCounts: Record<string, number>;
   trend: MonthlyTrendPoint[];
 }
@@ -159,26 +187,40 @@ export function buildMonthlyReportSummary(
     special_intention: 0,
   };
 
-  let baptismalCount = 0;
+  const serviceTypeCounts: Record<ServiceType, number> = {
+    baptismal_cert: 0,
+    mass_intention: 0,
+    first_communion_cert: 0,
+    confirmation_cert: 0,
+    good_moral_cert: 0,
+    permission_cert: 0,
+    no_record_cert: 0,
+  };
+
+  let certificateCount = 0;
   let massIntentionCount = 0;
+  let totalIntentionEntries = 0;
   let totalAmountCollected = 0;
   let settledWithAmountCount = 0;
 
   for (const row of periodRows) {
     statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+    serviceTypeCounts[row.service_type] =
+      (serviceTypeCounts[row.service_type] ?? 0) + 1;
 
-    if (row.service_type === "baptismal_cert") {
-      baptismalCount += 1;
+    if (isCertificateServiceType(row.service_type)) {
+      certificateCount += 1;
     } else {
       massIntentionCount += 1;
-      const intentionType = readPayloadString(
-        row.form_payload,
-        "intention_type",
-        ""
-      ).toLowerCase();
-      if (intentionType) {
-        intentionCounts[intentionType] =
-          (intentionCounts[intentionType] ?? 0) + 1;
+      const entries = readMassIntentionEntries(row.form_payload, {
+        massDate: row.mass_date,
+      });
+      for (const entry of entries) {
+        const key = entry.intentionType.toLowerCase();
+        if (key) {
+          intentionCounts[key] = (intentionCounts[key] ?? 0) + 1;
+          totalIntentionEntries += 1;
+        }
       }
     }
 
@@ -226,7 +268,7 @@ export function buildMonthlyReportSummary(
       monthKey: key,
       label: formatMonthKeyLabel(key, true),
       totalRequests: 0,
-      baptismalCount: 0,
+      certificateCount: 0,
       massIntentionCount: 0,
       completedCount: 0,
       amountCollected: 0,
@@ -239,8 +281,8 @@ export function buildMonthlyReportSummary(
     if (!bucket) continue;
 
     bucket.totalRequests += 1;
-    if (row.service_type === "baptismal_cert") {
-      bucket.baptismalCount += 1;
+    if (isCertificateServiceType(row.service_type)) {
+      bucket.certificateCount += 1;
     } else {
       bucket.massIntentionCount += 1;
     }
@@ -261,8 +303,9 @@ export function buildMonthlyReportSummary(
     periodKey: selectedMonth,
     periodLabel: formatMonthKeyLabel(selectedMonth),
     totalRequests,
-    baptismalCount,
+    certificateCount,
     massIntentionCount,
+    totalIntentionEntries,
     completedCount,
     approvedCount,
     inProgressCount,
@@ -271,6 +314,7 @@ export function buildMonthlyReportSummary(
     totalAmountCollected,
     settledWithAmountCount,
     statusCounts,
+    serviceTypeCounts,
     intentionCounts,
     trend: Array.from(trendMap.values()),
   };
@@ -317,20 +361,20 @@ export function generateRequestsCsv(
     const requester = profileMap.get(row.user_id);
     const ticket = ticketByRequestId.get(row.id);
 
-    const subject =
-      row.service_type === "baptismal_cert"
-        ? readPayloadString(row.form_payload, "baptized_full_name", "—")
-        : `${readPayloadString(row.form_payload, "intention_type", "")}: ${readPayloadString(
-            row.form_payload,
-            "intention_names",
-            "—"
-          )}`;
+    const subject = isCertificateServiceType(row.service_type)
+      ? readCertificateSubjectName(row.form_payload)
+      : readMassIntentionEntries(row.form_payload, { massDate: row.mass_date })
+          .map(
+            (e) =>
+              `${e.intentionType}: ${e.intentionNames}${
+                e.massDate ? ` (${e.massDate})` : ""
+              }`
+          )
+          .join(" | ") || "—";
 
     const line = [
       row.reference_no,
-      row.service_type === "baptismal_cert"
-        ? "Baptismal Certificate"
-        : "Mass Intention",
+      formatServiceTypeLabel(row.service_type),
       row.status,
       requester?.full_name ?? "Parishioner",
       requester?.email ?? "",

@@ -27,7 +27,10 @@ import {
   updateMassScheduleAction,
   updateServiceSettingAction,
 } from "@/lib/actions/admin";
-import { format24hTimeTo12h } from "@/lib/utils/requests-display";
+import {
+  format24hTimeTo12h,
+  isCertificateServiceType,
+} from "@/lib/utils/requests-display";
 import { formatReadableDate } from "@/lib/utils/scheduling";
 import type { Database } from "@/types/database";
 
@@ -490,7 +493,7 @@ export function SchedulesManager({
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {setting.service_type === "baptismal_cert"
+                        {isCertificateServiceType(setting.service_type)
                           ? "Certificate Service"
                           : "Intention Offering"}
                       </p>

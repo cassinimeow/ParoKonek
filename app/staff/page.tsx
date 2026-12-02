@@ -31,7 +31,9 @@ import {
   formatManilaTimestamp,
   formatRequestStatus,
   formatServiceTypeLabel,
-  readPayloadString,
+  isCertificateServiceType,
+  readCertificateSubjectName,
+  readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
 import { formatReadableDate, getManilaTodayIso } from "@/lib/utils/scheduling";
@@ -207,11 +209,15 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
   ];
 
   const renderRequestSubtitle = (req: DashboardRequestRow): string => {
-    if (req.service_type === "baptismal_cert") {
-      const person = readPayloadString(req.form_payload, "baptized_full_name");
+    if (isCertificateServiceType(req.service_type)) {
+      const person = readCertificateSubjectName(req.form_payload);
       return `For: ${person}`;
     }
-    const intentionType = readPayloadString(req.form_payload, "intention_type");
+    const entries = readMassIntentionEntries(req.form_payload, {
+      massDate: req.mass_date,
+      massScheduleId: req.mass_schedule_id,
+    });
+    const first = entries[0];
     const schedule = req.mass_schedule_id
       ? scheduleMap.get(req.mass_schedule_id)
       : undefined;
@@ -219,9 +225,14 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
     const timePart = schedule
       ? `${format24hTimeTo12h(schedule.mass_time)}`
       : "";
-    return `${formatIntentionTypeLabel(intentionType)} · ${datePart}${
-      timePart ? ` (${timePart})` : ""
-    }`;
+    if (entries.length > 1) {
+      return `${entries.length} Mass Intentions · First: ${datePart}${
+        timePart ? ` (${timePart})` : ""
+      }`;
+    }
+    return `${formatIntentionTypeLabel(
+      first?.intentionType ?? "special_intention"
+    )} · ${datePart}${timePart ? ` (${timePart})` : ""}`;
   };
 
   return (
@@ -238,7 +249,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             Magandang araw, {user.fullName}!
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Review Baptismal Certificate and Mass Intention requests, verify
+            Review Parish Certificate and Mass Intention requests, verify
             uploaded identification documents, and assign parish claim dates.
           </p>
         </div>
@@ -584,7 +595,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                             </p>
                           </div>
                           <span className="shrink-0 rounded-md bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
-                            {req.service_type === "baptismal_cert"
+                            {isCertificateServiceType(req.service_type)
                               ? "Certificate"
                               : "Mass"}
                           </span>

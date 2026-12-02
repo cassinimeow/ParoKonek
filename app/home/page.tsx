@@ -13,6 +13,7 @@ import { PortalShell } from "@/components/portal/portal-shell";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
+import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
 
 export const dynamic = "force-dynamic";
 
@@ -108,7 +109,7 @@ export default async function ParishionerHomePage({
               Magandang araw, {user.fullName}!
             </h1>
             <p className="text-sm text-muted-foreground">
-              Track your active parish requests or submit a new Baptismal Certificate or Mass Intention.
+              Track your active parish requests or submit a new Parish Certificate or Mass Intention.
             </p>
           </div>
 
@@ -166,9 +167,7 @@ export default async function ParishionerHomePage({
                     </span>
                   </div>
                   <h3 className="font-bold text-card-foreground">
-                    {req.service_type === "baptismal_cert"
-                      ? "Baptismal Certificate Request"
-                      : "Mass Intention"}
+                    {formatServiceTypeLabel(req.service_type)}
                   </h3>
                   {req.status === "approved" && ticketCodeByRequestId.has(req.id) && (
                     <div className="inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
@@ -200,7 +199,7 @@ export default async function ParishionerHomePage({
               <div className="space-y-1">
                 <h3 className="text-base font-semibold">No active requests yet</h3>
                 <p className="text-sm text-muted-foreground">
-                  Need a Baptismal Certificate or want to offer a Mass Intention? Submit a request online in minutes.
+                  Need a Parish Certificate or want to offer Mass Intentions? Submit a request online in minutes.
                 </p>
               </div>
               <Link

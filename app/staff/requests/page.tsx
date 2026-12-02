@@ -12,7 +12,11 @@ import {
   requireStaffPageUser,
 } from "@/lib/supabase/staff-queries";
 import { createClient } from "@/lib/supabase/server";
-import { readPayloadString } from "@/lib/utils/requests-display";
+import {
+  readCertificateSubjectName,
+  readMassIntentionEntries,
+  readPayloadString,
+} from "@/lib/utils/requests-display";
 import type { Json, RequestStatus, ServiceType } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +36,14 @@ const ALLOWED_STATUS_FILTERS = new Set<QueueStatusFilter>([
 
 const ALLOWED_SERVICE_FILTERS = new Set([
   "all",
+  "certificates",
   "baptismal_cert",
   "mass_intention",
+  "first_communion_cert",
+  "confirmation_cert",
+  "good_moral_cert",
+  "permission_cert",
+  "no_record_cert",
 ]);
 
 interface QueueRequestRow {
@@ -159,6 +169,17 @@ export default async function StaffRequestsPage({
     const schedule = req.mass_schedule_id
       ? queuePayload.scheduleMap.get(req.mass_schedule_id)
       : undefined;
+    const entries =
+      req.service_type === "mass_intention"
+        ? readMassIntentionEntries(req.form_payload, {
+            massDate: req.mass_date,
+            massScheduleId: req.mass_schedule_id,
+          })
+        : [];
+    const combinedIntentionNames =
+      entries.length > 0
+        ? entries.map((e) => e.intentionNames).join(", ")
+        : readPayloadString(req.form_payload, "intention_names", "");
 
     return {
       id: req.id,
@@ -172,13 +193,13 @@ export default async function StaffRequestsPage({
       requesterName: requester?.full_name ?? "Parishioner",
       requesterEmail: requester?.email ?? null,
       requesterContact: requester?.contact_number ?? null,
-      baptizedFullName: readPayloadString(
-        req.form_payload,
-        "baptized_full_name"
-      ),
+      subjectName: readCertificateSubjectName(req.form_payload),
       purpose: readPayloadString(req.form_payload, "purpose"),
-      intentionType: readPayloadString(req.form_payload, "intention_type"),
-      intentionNames: readPayloadString(req.form_payload, "intention_names", ""),
+      intentionType:
+        entries[0]?.intentionType ??
+        readPayloadString(req.form_payload, "intention_type"),
+      intentionNames: combinedIntentionNames,
+      intentionCount: Math.max(entries.length, 1),
       massTime: schedule?.mass_time ?? null,
       massLabel: schedule?.label ?? null,
     };
