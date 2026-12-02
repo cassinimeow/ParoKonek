@@ -45,7 +45,7 @@ export const staffDecisionSchema = z
           path: ["staffRemarks"],
           message:
             data.decision === "return"
-              ? "Please enter remarks (at least 5 characters) explaining what needs to be re-uploaded."
+              ? "Please enter remarks (at least 5 characters) explaining what the parishioner needs to update."
               : "Please enter remarks (at least 5 characters) explaining why the request is declined.",
         });
       }

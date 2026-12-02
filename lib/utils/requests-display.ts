@@ -1,7 +1,10 @@
+import { getParishServiceByType } from "@/lib/constants/parish";
 import { INTENTION_TYPES } from "@/lib/validations/requests";
 import type {
+  DocumentReviewStatus,
   Json,
   RequestStatus,
+  ServiceCategory,
   ServiceType,
   TicketStatus,
 } from "@/types/database";
@@ -37,9 +40,271 @@ export function formatRequestStatus(status: string): string {
 }
 
 export function formatServiceTypeLabel(serviceType: ServiceType): string {
-  return serviceType === "baptismal_cert"
-    ? "Baptismal Certificate"
-    : "Mass Intention";
+  return getParishServiceByType(serviceType).shortLabel;
+}
+
+export function getServiceCategory(serviceType: ServiceType): ServiceCategory {
+  return getParishServiceByType(serviceType).category;
+}
+
+export function isCertificateServiceType(serviceType: ServiceType): boolean {
+  return serviceType !== "mass_intention";
+}
+
+/**
+ * Determines whether uploaded requirement documents block staff approval.
+ * Rejecting the latest uploaded document blocks approval until reversed back to
+ * Accepted or Pending, or until a newly uploaded replacement document is Accepted.
+ */
+export function getDocumentApprovalBlockReason(
+  docs: ReadonlyArray<{ review_status: DocumentReviewStatus; uploaded_at: string }>
+): string | null {
+  if (docs.length === 0) return null;
+
+  const sorted = [...docs].sort((a, b) =>
+    a.uploaded_at.localeCompare(b.uploaded_at)
+  );
+  const latestDoc = sorted[sorted.length - 1];
+  const hasAnyRejected = sorted.some((d) => d.review_status === "rejected");
+
+  if (latestDoc.review_status === "rejected") {
+    return "Approval is disabled because the uploaded document is marked Rejected. Choose Return or Decline, or reverse the document status to Accepted or Pending if rejected by mistake.";
+  }
+
+  if (hasAnyRejected && latestDoc.review_status !== "accepted") {
+    return "A previous document was rejected. Review and Accept the latest re-uploaded document before approving, or choose Return or Decline.";
+  }
+
+  return null;
+}
+
+export interface PayloadMassIntentionEntry {
+  intentionType: string;
+  intentionNames: string;
+  massDate: string;
+  massScheduleId: string;
+  massScheduleLabel?: string;
+  additionalNotes: string;
+}
+
+export function readMassIntentionEntries(
+  payload: Json,
+  fallback?: { massDate?: string | null; massScheduleId?: string | null }
+): PayloadMassIntentionEntry[] {
+  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    const record = payload as Record<string, Json | undefined>;
+    const rawItems = record.items;
+    if (Array.isArray(rawItems) && rawItems.length > 0) {
+      const parsed: PayloadMassIntentionEntry[] = [];
+      for (const entry of rawItems) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+        const e = entry as Record<string, Json | undefined>;
+        parsed.push({
+          intentionType:
+            typeof e.intention_type === "string"
+              ? e.intention_type
+              : "special_intention",
+          intentionNames:
+            typeof e.intention_names === "string" ? e.intention_names : "—",
+          massDate:
+            typeof e.mass_date === "string"
+              ? e.mass_date
+              : (fallback?.massDate ?? ""),
+          massScheduleId:
+            typeof e.mass_schedule_id === "string"
+              ? e.mass_schedule_id
+              : (fallback?.massScheduleId ?? ""),
+          massScheduleLabel:
+            typeof e.mass_schedule_label === "string"
+              ? e.mass_schedule_label
+              : undefined,
+          additionalNotes:
+            typeof e.additional_notes === "string" ? e.additional_notes : "",
+        });
+      }
+      if (parsed.length > 0) return parsed;
+    }
+
+    // Backward-compatible legacy single-intention form_payload
+    const singleType = readPayloadString(payload, "intention_type", "");
+    const singleNames = readPayloadString(payload, "intention_names", "");
+    if (singleType || singleNames) {
+      return [
+        {
+          intentionType: singleType || "special_intention",
+          intentionNames: singleNames || "—",
+          massDate: fallback?.massDate ?? "",
+          massScheduleId: fallback?.massScheduleId ?? "",
+          additionalNotes: readPayloadString(payload, "additional_notes", ""),
+        },
+      ];
+    }
+  }
+  return [];
+}
+
+export function readCertificateSubjectName(payload: Json): string {
+  const subject = readPayloadString(payload, "subject_full_name", "");
+  if (subject) return subject;
+  return readPayloadString(payload, "baptized_full_name", "—");
+}
+
+export function getCertificateDetailPairs(
+  serviceType: ServiceType,
+  payload: Json
+): { label: string; value: string; fullWidth?: boolean }[] {
+  const purpose = readPayloadString(payload, "purpose");
+  switch (serviceType) {
+    case "baptismal_cert":
+      return [
+        {
+          label: "Baptized Person's Full Name",
+          value: readPayloadString(payload, "baptized_full_name"),
+        },
+        {
+          label: "Date / Approximate Date of Baptism",
+          value: readPayloadString(payload, "approximate_baptism_date"),
+        },
+        {
+          label: "Father's Name",
+          value: readPayloadString(payload, "father_name"),
+        },
+        {
+          label: "Mother's Name",
+          value: readPayloadString(payload, "mother_name"),
+        },
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+      ];
+    case "first_communion_cert":
+      return [
+        {
+          label: "Communicant's Full Name",
+          value: readCertificateSubjectName(payload),
+        },
+        {
+          label: "Date of 1st Communion",
+          value: readPayloadString(payload, "sacrament_date"),
+        },
+        {
+          label: "Father's Name",
+          value: readPayloadString(payload, "father_name"),
+        },
+        {
+          label: "Mother's Name",
+          value: readPayloadString(payload, "mother_name"),
+        },
+        ...(readPayloadString(payload, "school_or_program", "")
+          ? [
+              {
+                label: "School / Parish Program",
+                value: readPayloadString(payload, "school_or_program"),
+                fullWidth: true,
+              },
+            ]
+          : []),
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+      ];
+    case "confirmation_cert":
+      return [
+        {
+          label: "Confirmed Person's Full Name",
+          value: readCertificateSubjectName(payload),
+        },
+        {
+          label: "Date of Confirmation (Kumpil)",
+          value: readPayloadString(payload, "sacrament_date"),
+        },
+        {
+          label: "Father's Name",
+          value: readPayloadString(payload, "father_name"),
+        },
+        {
+          label: "Mother's Name",
+          value: readPayloadString(payload, "mother_name"),
+        },
+        ...(readPayloadString(payload, "sponsor_names", "")
+          ? [
+              {
+                label: "Sponsors (Ninong / Ninang)",
+                value: readPayloadString(payload, "sponsor_names"),
+                fullWidth: true,
+              },
+            ]
+          : []),
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+      ];
+    case "good_moral_cert":
+      return [
+        {
+          label: "Full Name",
+          value: readCertificateSubjectName(payload),
+        },
+        {
+          label: "Date of Birth",
+          value: readPayloadString(payload, "birth_date"),
+        },
+        {
+          label: "Current Parish / Barangay Address",
+          value: readPayloadString(payload, "parish_address"),
+          fullWidth: true,
+        },
+        ...(readPayloadString(payload, "years_in_parish", "")
+          ? [
+              {
+                label: "Years in Parish / Residency",
+                value: readPayloadString(payload, "years_in_parish"),
+              },
+            ]
+          : []),
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+      ];
+    case "permission_cert":
+      return [
+        {
+          label: "Recipient's Full Name",
+          value: readCertificateSubjectName(payload),
+        },
+        {
+          label: "Sacrament Being Permitted",
+          value: readPayloadString(payload, "target_sacrament"),
+        },
+        {
+          label: "Receiving / Host Parish",
+          value: readPayloadString(payload, "receiving_parish"),
+        },
+        {
+          label: "Target Sacrament Date",
+          value: readPayloadString(payload, "target_date"),
+        },
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+      ];
+    case "no_record_cert":
+      return [
+        {
+          label: "Full Name to Certify",
+          value: readCertificateSubjectName(payload),
+        },
+        {
+          label: "Record Scope",
+          value: readPayloadString(payload, "record_scope"),
+        },
+        {
+          label: "Date of Birth",
+          value: readPayloadString(payload, "birth_date"),
+        },
+        {
+          label: "Father's Name",
+          value: readPayloadString(payload, "father_name"),
+        },
+        {
+          label: "Mother's Name",
+          value: readPayloadString(payload, "mother_name"),
+        },
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+      ];
+    default:
+      return [{ label: "Purpose of Request", value: purpose, fullWidth: true }];
+  }
 }
 
 export function formatIntentionTypeLabel(value: string): string {

@@ -159,7 +159,15 @@ export const closedDateUpdateSchema = closedDateInputSchema.extend({
 export type ClosedDateUpdateInput = z.infer<typeof closedDateUpdateSchema>;
 
 export const serviceSettingInputSchema = z.object({
-  serviceType: z.enum(["baptismal_cert", "mass_intention"]),
+  serviceType: z.enum([
+    "baptismal_cert",
+    "mass_intention",
+    "first_communion_cert",
+    "confirmation_cert",
+    "good_moral_cert",
+    "permission_cert",
+    "no_record_cert",
+  ]),
   displayName: z
     .string()
     .trim()

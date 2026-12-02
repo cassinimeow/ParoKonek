@@ -8,7 +8,16 @@ export type Json =
 
 export type UserRole = "parishioner" | "staff" | "admin";
 
-export type ServiceType = "baptismal_cert" | "mass_intention";
+export type ServiceType =
+  | "baptismal_cert"
+  | "mass_intention"
+  | "first_communion_cert"
+  | "confirmation_cert"
+  | "good_moral_cert"
+  | "permission_cert"
+  | "no_record_cert";
+
+export type ServiceCategory = "certificate" | "service";
 
 export type RequestStatus =
   | "pending"
@@ -159,6 +168,8 @@ export interface Database {
           ticket_validity_working_days: number;
           default_capacity: number;
           is_accepting_requests: boolean;
+          service_category: ServiceCategory;
+          sort_order: number;
           updated_at: string;
         };
         Insert: {
@@ -169,6 +180,8 @@ export interface Database {
           ticket_validity_working_days?: number;
           default_capacity?: number;
           is_accepting_requests?: boolean;
+          service_category?: ServiceCategory;
+          sort_order?: number;
           updated_at?: string;
         };
         Update: {
@@ -179,6 +192,8 @@ export interface Database {
           ticket_validity_working_days?: number;
           default_capacity?: number;
           is_accepting_requests?: boolean;
+          service_category?: ServiceCategory;
+          sort_order?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -273,6 +288,45 @@ export interface Database {
           review_status?: DocumentReviewStatus;
           remarks?: string | null;
           uploaded_at?: string;
+        };
+        Relationships: [];
+      };
+      mass_intention_items: {
+        Row: {
+          id: string;
+          request_id: string;
+          sort_index: number;
+          intention_type: string;
+          intention_names: string;
+          mass_date: string;
+          mass_schedule_id: string;
+          additional_notes: string;
+          archived_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          sort_index?: number;
+          intention_type: string;
+          intention_names: string;
+          mass_date: string;
+          mass_schedule_id: string;
+          additional_notes?: string;
+          archived_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          sort_index?: number;
+          intention_type?: string;
+          intention_names?: string;
+          mass_date?: string;
+          mass_schedule_id?: string;
+          additional_notes?: string;
+          archived_at?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };

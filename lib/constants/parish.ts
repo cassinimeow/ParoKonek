@@ -107,30 +107,186 @@ export const DEFAULT_MASS_SCHEDULE_GROUPS: readonly MassScheduleGroup[] = [
   },
 ] as const;
 
-export const SERVICES_OVERVIEW = [
+export type ParishServiceCategory = "certificate" | "service";
+export type ParishServiceTier = "featured" | "other";
+
+export interface ParishServiceCatalogItem {
+  serviceType:
+    | "baptismal_cert"
+    | "mass_intention"
+    | "first_communion_cert"
+    | "confirmation_cert"
+    | "good_moral_cert"
+    | "permission_cert"
+    | "no_record_cert";
+  slug: string;
+  href: string;
+  title: string;
+  shortLabel: string;
+  category: ParishServiceCategory;
+  tier: ParishServiceTier;
+  summary: string;
+  turnaround: string;
+  requirements: readonly string[];
+}
+
+export const PURPOSE_PRESET_OPTIONS = [
+  "School / Enrollment Requirement",
+  "Employment",
+  "Marriage / Pre-Cana",
+  "Confirmation (Kumpil)",
+  "First Communion",
+  "Government ID / Passport / Travel",
+  "Personal / Family Record",
+] as const;
+
+export const PURPOSE_OTHER_VALUE = "__other__";
+
+export const ALL_PARISH_SERVICES: readonly ParishServiceCatalogItem[] = [
   {
-    serviceType: "baptismal_cert" as const,
+    serviceType: "baptismal_cert",
+    slug: "baptismal",
+    href: "/services/baptismal",
     title: "Baptismal Certificate Request",
+    shortLabel: "Baptismal Certificate",
+    category: "certificate",
+    tier: "featured",
     summary:
       "Request an official copy of a Baptismal Certificate online. Upload your valid government ID and baptism details up front, then claim at the parish office with a single-use QR ticket.",
     turnaround: "Released at least 3 working days after staff approval",
     requirements: [
-      "Full name of baptized person & approximate baptism date",
+      "Full name of baptized person & date of baptism",
       "Parents' full names & purpose of request",
       "1 valid government ID of the requester (JPG, PNG, or PDF up to 5 MB)",
     ],
   },
   {
-    serviceType: "mass_intention" as const,
+    serviceType: "mass_intention",
+    slug: "mass-intention",
+    href: "/services/mass-intention",
     title: "Mass Intention",
+    shortLabel: "Mass Intention",
+    category: "service",
+    tier: "featured",
     summary:
-      "Submit intentions for Thanksgiving, Healing, Souls of the Departed, or Special Intentions for any scheduled parish mass.",
-    turnaround: "Must be submitted at least 2 days before the preferred mass date",
+      "Submit one or multiple Mass intentions (Thanksgiving, Healing, Souls of the Departed, or Special Intentions) with individual dates and scheduled Mass times.",
+    turnaround: "Must be submitted at least 2 days before each preferred mass date",
     requirements: [
-      "Intention type (Thanksgiving, Healing, Departed Souls, Special)",
-      "Names to be included in the intention",
-      "Preferred mass date & schedule (up to 15 intentions per mass)",
+      "Intention type & names for each Mass entry (up to 10 intentions per submission)",
+      "Preferred mass date & active Mass schedule per entry",
+      "Optional additional notes (max 150 characters per entry)",
+    ],
+  },
+  {
+    serviceType: "first_communion_cert",
+    slug: "first-communion",
+    href: "/services/first-communion",
+    title: "1st Communion Certificate",
+    shortLabel: "1st Communion Certificate",
+    category: "certificate",
+    tier: "featured",
+    summary:
+      "Request an official certificate of First Holy Communion received at Nuestra Señora de Salvacion Parish for school, Confirmation, or personal records.",
+    turnaround: "Released at least 3 working days after staff approval",
+    requirements: [
+      "Full name of communicant & date of 1st Communion",
+      "Parents' full names & purpose of request",
+      "1 valid government ID of the requester (JPG, PNG, or PDF up to 5 MB)",
+    ],
+  },
+  {
+    serviceType: "confirmation_cert",
+    slug: "confirmation",
+    href: "/services/confirmation",
+    title: "Confirmation (Kumpil) Certificate",
+    shortLabel: "Confirmation (Kumpil)",
+    category: "certificate",
+    tier: "other",
+    summary:
+      "Request an official Confirmation (Kumpil) Certificate for marriage requirements, parish transfer, or personal documentation.",
+    turnaround: "Released at least 3 working days after staff approval",
+    requirements: [
+      "Full name of confirmed person & date of Confirmation",
+      "Parents' full names, sponsors (optional) & purpose of request",
+      "1 valid government ID of the requester (JPG, PNG, or PDF up to 5 MB)",
+    ],
+  },
+  {
+    serviceType: "good_moral_cert",
+    slug: "good-moral",
+    href: "/services/good-moral",
+    title: "Certificate of Good Moral",
+    shortLabel: "Good Moral Certificate",
+    category: "certificate",
+    tier: "other",
+    summary:
+      "Request a Parish Certificate of Good Moral Character for employment, scholarship, school admission, or civic requirements.",
+    turnaround: "Released at least 3 working days after staff approval",
+    requirements: [
+      "Full name, date of birth & current parish/barangay address",
+      "Purpose of request & approximate years in the parish (optional)",
+      "1 valid government ID of the requester (JPG, PNG, or PDF up to 5 MB)",
+    ],
+  },
+  {
+    serviceType: "permission_cert",
+    slug: "permission",
+    href: "/services/permission",
+    title: "Parish Permission Letter",
+    shortLabel: "Parish Permission Letter",
+    category: "certificate",
+    tier: "other",
+    summary:
+      "Request an official parish permission letter (Permiso) authorizing a sacrament (Baptism, Confirmation, or Marriage) to be celebrated in another parish.",
+    turnaround: "Released at least 3 working days after staff approval",
+    requirements: [
+      "Full name of recipient, target sacrament & receiving parish name",
+      "Target sacrament date & purpose of request",
+      "1 valid government ID of the requester (JPG, PNG, or PDF up to 5 MB)",
+    ],
+  },
+  {
+    serviceType: "no_record_cert",
+    slug: "no-record",
+    href: "/services/no-record",
+    title: "Certificate of No Record",
+    shortLabel: "No Record Certificate",
+    category: "certificate",
+    tier: "other",
+    summary:
+      "Request a formal Certification of No Baptismal and/or First Communion Record on file at Nuestra Señora de Salvacion Parish.",
+    turnaround: "Released at least 3 working days after staff approval",
+    requirements: [
+      "Full name, date of birth & parents' full names",
+      "Record scope (No Baptism / No 1st Communion / Both) & purpose",
+      "1 valid government ID of the requester (JPG, PNG, or PDF up to 5 MB)",
     ],
   },
 ] as const;
+
+export const FEATURED_PARISH_SERVICES = ALL_PARISH_SERVICES.filter(
+  (s) => s.tier === "featured"
+);
+
+export const OTHER_PARISH_SERVICES = ALL_PARISH_SERVICES.filter(
+  (s) => s.tier === "other"
+);
+
+/** Backward-compatible featured services overview used on landing page. */
+export const SERVICES_OVERVIEW = FEATURED_PARISH_SERVICES;
+
+export function getParishServiceByType(
+  serviceType: ParishServiceCatalogItem["serviceType"]
+): ParishServiceCatalogItem {
+  return (
+    ALL_PARISH_SERVICES.find((item) => item.serviceType === serviceType) ??
+    ALL_PARISH_SERVICES[0]
+  );
+}
+
+export function getParishServiceBySlug(
+  slug: string
+): ParishServiceCatalogItem | undefined {
+  return ALL_PARISH_SERVICES.find((item) => item.slug === slug);
+}
 

@@ -11,6 +11,9 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [
   "application/pdf",
 ] as const;
 
+export const MAX_MASS_INTENTION_NOTES_CHARS = 150;
+export const MAX_MASS_INTENTION_ITEMS = 10;
+
 export const INTENTION_TYPES = [
   { value: "thanksgiving", label: "Thanksgiving (Pasasalamat)" },
   { value: "healing", label: "Healing & Recovery" },
@@ -18,37 +21,142 @@ export const INTENTION_TYPES = [
   { value: "special_intention", label: "Special Intention" },
 ] as const;
 
+export const PERMISSION_SACRAMENT_OPTIONS = [
+  "Baptism",
+  "First Holy Communion",
+  "Confirmation (Kumpil)",
+  "Marriage (Matrimony)",
+  "Other Sacrament",
+] as const;
+
+export const NO_RECORD_SCOPE_OPTIONS = [
+  "No Baptismal Record",
+  "No First Communion Record",
+  "No Baptismal & First Communion Record",
+] as const;
+
+const purposeField = z
+  .string()
+  .trim()
+  .min(3, "Please choose or specify the purpose of this certificate request.")
+  .max(200, "Purpose must not exceed 200 characters.");
+
+const fullNameField = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(2, `Please enter ${label}.`)
+    .max(120, "Name must not exceed 120 characters.");
+
+const historicalDateField = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(2, `Please select ${label}.`)
+    .max(60, "Date value must not exceed 60 characters.");
+
+const exactDateField = (label: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, `Please select a valid ${label} from the calendar.`);
+
 export const baptismalRequestSchema = z.object({
-  baptizedFullName: z
-    .string()
-    .trim()
-    .min(2, "Please enter the full name of the baptized person.")
-    .max(120, "Name must not exceed 120 characters."),
-  approximateBaptismDate: z
-    .string()
-    .trim()
-    .min(2, "Please enter the date or approximate year of baptism.")
-    .max(60, "Date description must not exceed 60 characters."),
-  fatherName: z
-    .string()
-    .trim()
-    .min(2, "Please enter the father's full name.")
-    .max(120, "Name must not exceed 120 characters."),
-  motherName: z
-    .string()
-    .trim()
-    .min(2, "Please enter the mother's full name.")
-    .max(120, "Name must not exceed 120 characters."),
-  purpose: z
-    .string()
-    .trim()
-    .min(3, "Please state the purpose of this certificate request.")
-    .max(200, "Purpose must not exceed 200 characters."),
+  baptizedFullName: fullNameField("the full name of the baptized person"),
+  approximateBaptismDate: historicalDateField("the date or approximate year of baptism"),
+  fatherName: fullNameField("the father's full name"),
+  motherName: fullNameField("the mother's full name"),
+  purpose: purposeField,
 });
 
 export type BaptismalRequestInput = z.infer<typeof baptismalRequestSchema>;
 
-export const massIntentionSchema = z.object({
+export const firstCommunionRequestSchema = z.object({
+  subjectFullName: fullNameField("the communicant's full name"),
+  sacramentDate: historicalDateField("the date of 1st Communion"),
+  schoolOrProgram: z
+    .string()
+    .trim()
+    .max(120, "School or parish program must not exceed 120 characters.")
+    .optional(),
+  fatherName: fullNameField("the father's full name"),
+  motherName: fullNameField("the mother's full name"),
+  purpose: purposeField,
+});
+
+export type FirstCommunionRequestInput = z.infer<
+  typeof firstCommunionRequestSchema
+>;
+
+export const confirmationRequestSchema = z.object({
+  subjectFullName: fullNameField("the confirmed person's full name"),
+  sacramentDate: historicalDateField("the date of Confirmation (Kumpil)"),
+  sponsorNames: z
+    .string()
+    .trim()
+    .max(200, "Sponsor names must not exceed 200 characters.")
+    .optional(),
+  fatherName: fullNameField("the father's full name"),
+  motherName: fullNameField("the mother's full name"),
+  purpose: purposeField,
+});
+
+export type ConfirmationRequestInput = z.infer<
+  typeof confirmationRequestSchema
+>;
+
+export const goodMoralRequestSchema = z.object({
+  subjectFullName: fullNameField("your full name"),
+  birthDate: exactDateField("date of birth"),
+  parishAddress: z
+    .string()
+    .trim()
+    .min(5, "Please enter your current parish or barangay address.")
+    .max(200, "Address must not exceed 200 characters."),
+  yearsInParish: z
+    .string()
+    .trim()
+    .max(40, "Residency duration must not exceed 40 characters.")
+    .optional(),
+  purpose: purposeField,
+});
+
+export type GoodMoralRequestInput = z.infer<typeof goodMoralRequestSchema>;
+
+export const permissionRequestSchema = z.object({
+  subjectFullName: fullNameField("the recipient's full name"),
+  targetSacrament: z
+    .string()
+    .trim()
+    .min(2, "Please select the sacrament being permitted.")
+    .max(80),
+  receivingParish: z
+    .string()
+    .trim()
+    .min(3, "Please enter the receiving or host parish name.")
+    .max(160, "Parish name must not exceed 160 characters."),
+  targetDate: exactDateField("target sacrament date"),
+  purpose: purposeField,
+});
+
+export type PermissionRequestInput = z.infer<typeof permissionRequestSchema>;
+
+export const noRecordRequestSchema = z.object({
+  subjectFullName: fullNameField("the full name to be certified"),
+  recordScope: z
+    .string()
+    .trim()
+    .min(3, "Please select which record type to certify.")
+    .max(100),
+  birthDate: exactDateField("date of birth"),
+  fatherName: fullNameField("the father's full name"),
+  motherName: fullNameField("the mother's full name"),
+  purpose: purposeField,
+});
+
+export type NoRecordRequestInput = z.infer<typeof noRecordRequestSchema>;
+
+export const massIntentionItemSchema = z.object({
   intentionType: z.enum([
     "thanksgiving",
     "healing",
@@ -60,21 +168,36 @@ export const massIntentionSchema = z.object({
     .trim()
     .min(2, "Please enter the name(s) for the mass intention.")
     .max(300, "Names must not exceed 300 characters."),
-  massDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Please select a valid mass date."),
+  massDate: exactDateField("preferred mass date"),
   massScheduleId: z
     .string()
     .uuid("Please select a valid mass schedule."),
   additionalNotes: z
     .string()
     .trim()
-    .max(300, "Notes must not exceed 300 characters.")
+    .max(
+      MAX_MASS_INTENTION_NOTES_CHARS,
+      `Additional notes must not exceed ${MAX_MASS_INTENTION_NOTES_CHARS} characters.`
+    )
     .optional(),
 });
 
-export type MassIntentionInput = z.infer<typeof massIntentionSchema>;
+export type MassIntentionItemInput = z.infer<typeof massIntentionItemSchema>;
+
+export const massIntentionSchema = massIntentionItemSchema;
+export type MassIntentionInput = MassIntentionItemInput;
+
+export const massIntentionBatchSchema = z.object({
+  items: z
+    .array(massIntentionItemSchema)
+    .min(1, "Please add at least one Mass intention.")
+    .max(
+      MAX_MASS_INTENTION_ITEMS,
+      `You can submit up to ${MAX_MASS_INTENTION_ITEMS} Mass intentions at once.`
+    ),
+});
+
+export type MassIntentionBatchInput = z.infer<typeof massIntentionBatchSchema>;
 
 export const profileUpdateSchema = z.object({
   fullName: z
