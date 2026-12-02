@@ -8,6 +8,7 @@ import {
   ExternalLink,
   CheckCircle2,
   XCircle,
+  RotateCcw,
   AlertCircle,
   Loader2,
   ShieldCheck,
@@ -42,21 +43,28 @@ const DOC_STATUS_BADGE: Record<DocumentReviewStatus, string> = {
 export function DocumentReviewCard({
   doc,
   canReview,
+  isLatest = false,
+  showUploadOrderBadge = false,
 }: {
   doc: StaffDocumentItem;
   canReview: boolean;
+  isLatest?: boolean;
+  showUploadOrderBadge?: boolean;
 }): React.ReactElement {
   const router = useRouter();
   const [remarks, setRemarks] = React.useState(doc.remarks ?? "");
-  const [submitting, setSubmitting] = React.useState<DocumentReviewStatus | null>(
-    null
-  );
+  const [submitting, setSubmitting] =
+    React.useState<DocumentReviewStatus | null>(null);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
-  const handleReview = async (status: "accepted" | "rejected") => {
+  React.useEffect(() => {
+    setRemarks(doc.remarks ?? "");
+  }, [doc.remarks]);
+
+  const handleReview = async (status: DocumentReviewStatus) => {
     setFeedback(null);
     setSubmitting(status);
     const res = await reviewDocumentAction({
@@ -84,11 +92,22 @@ export function DocumentReviewCard({
     <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
             <h3 className="text-sm font-bold text-card-foreground">
               {doc.label}
             </h3>
+            {showUploadOrderBadge && (
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                  isLatest
+                    ? "bg-primary/15 text-primary"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isLatest ? "Latest Upload" : "Earlier Upload"}
+              </span>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             {doc.fileName} · {formatFileSize(doc.sizeBytes)} · Uploaded{" "}
@@ -178,11 +197,19 @@ export function DocumentReviewCard({
             <button
               type="button"
               disabled={submitting !== null}
-              onClick={() => handleReview("accepted")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success transition-colors hover:bg-success/20 disabled:opacity-60"
+              aria-pressed={doc.reviewStatus === "accepted"}
+              onClick={() => void handleReview("accepted")}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring ${
+                doc.reviewStatus === "accepted"
+                  ? "border-success bg-success text-success-foreground shadow-xs"
+                  : "border-success/40 bg-success/10 text-success hover:bg-success/20"
+              }`}
             >
               {submitting === "accepted" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               )}
@@ -192,17 +219,48 @@ export function DocumentReviewCard({
             <button
               type="button"
               disabled={submitting !== null}
-              onClick={() => handleReview("rejected")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-60"
+              aria-pressed={doc.reviewStatus === "rejected"}
+              onClick={() => void handleReview("rejected")}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring ${
+                doc.reviewStatus === "rejected"
+                  ? "border-destructive bg-destructive text-destructive-foreground shadow-xs"
+                  : "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
+              }`}
             >
               {submitting === "rejected" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>Reject Document</span>
             </button>
+
+            {doc.reviewStatus !== "pending" && (
+              <button
+                type="button"
+                disabled={submitting !== null}
+                onClick={() => void handleReview("pending")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {submitting === "pending" ? (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>Reset to Pending</span>
+              </button>
+            )}
           </div>
+
+          <p className="text-[11px] text-muted-foreground">
+            Document decisions are reversible while the request is under review.
+          </p>
         </div>
       )}
 

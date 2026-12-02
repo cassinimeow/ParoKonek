@@ -7,21 +7,36 @@ import {
   CancelPendingButton,
   ResubmitDocumentForm,
 } from "@/components/ticket/request-actions";
+import {
+  ResubmitMassIntentionForm,
+  type InitialMassIntentionEntry,
+} from "@/components/ticket/resubmit-mass-intention-form";
+import type { MassScheduleOption } from "@/components/services/mass-intention-form";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
 import { createClient } from "@/lib/supabase/server";
 import {
+  formatIntentionTypeLabel,
   formatManilaTimestamp,
   formatServiceTypeLabel,
   isTicketPastValidUntil,
+  readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
   TICKET_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
+import {
+  addCalendarDaysIso,
+  formatReadableDate,
+  getManilaTodayIso,
+} from "@/lib/utils/scheduling";
 import { generateQrDataUrl } from "@/lib/utils/tickets";
 import type { Database } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
+type MassIntentionItemRow =
+  Database["public"]["Tables"]["mass_intention_items"]["Row"];
 
 const ACTIVE_STATUSES = ["pending", "under_review", "returned", "approved"];
 
@@ -48,7 +63,7 @@ export default async function TicketPage({
     ? await supabase
         .from("service_requests")
         .select(
-          "id, reference_no, service_type, status, staff_remarks, claim_date, mass_date, created_at"
+          "id, reference_no, service_type, status, staff_remarks, claim_date, mass_date, mass_schedule_id, form_payload, created_at"
         )
         .eq("user_id", user.id)
         .is("archived_at", null)
@@ -62,6 +77,55 @@ export default async function TicketPage({
   const historyRequests = allRequests.filter(
     (r) => !ACTIVE_STATUSES.includes(r.status)
   );
+
+  const returnedMassIntentionIds = activeRequests
+    .filter((r) => r.status === "returned" && r.service_type === "mass_intention")
+    .map((r) => r.id);
+
+  let schedulesForResubmit: MassScheduleOption[] = [];
+  const closedDatesMap: Record<string, string> = {};
+  let massLeadDays = 2;
+  const todayIso = getManilaTodayIso();
+  const activeItemsByRequestId = new Map<string, MassIntentionItemRow[]>();
+
+  if (supabase && returnedMassIntentionIds.length > 0) {
+    const [schedulesRes, closedRes, settingsMap, intentionItemsRes] =
+      await Promise.all([
+        supabase
+          .from("mass_schedules")
+          .select(
+            "id, day_of_week, mass_time, label, language, intention_capacity"
+          )
+          .eq("is_active", true)
+          .order("day_of_week")
+          .order("mass_time"),
+        supabase
+          .from("closed_dates")
+          .select("closed_date, reason")
+          .gte("closed_date", todayIso)
+          .order("closed_date"),
+        fetchServiceSettingsMap(),
+        supabase
+          .from("mass_intention_items")
+          .select("*")
+          .in("request_id", returnedMassIntentionIds)
+          .is("archived_at", null)
+          .order("sort_index", { ascending: true }),
+      ]);
+
+    schedulesForResubmit = schedulesRes.data ?? [];
+    for (const row of closedRes.data ?? []) {
+      closedDatesMap[row.closed_date] = row.reason;
+    }
+    massLeadDays = settingsMap.get("mass_intention")?.min_lead_days ?? 2;
+    for (const item of (intentionItemsRes.data ?? []) as MassIntentionItemRow[]) {
+      const list = activeItemsByRequestId.get(item.request_id) ?? [];
+      list.push(item);
+      activeItemsByRequestId.set(item.request_id, list);
+    }
+  }
+
+  const minMassDateIso = addCalendarDaysIso(todayIso, massLeadDays);
 
   const ticketByRequestId = new Map<string, TicketRow>();
   const qrDataUrlByTicketId = new Map<string, string>();
@@ -194,6 +258,46 @@ export default async function TicketPage({
                     )}
                   </div>
 
+                  {req.service_type === "mass_intention" && (() => {
+                    const entries = readMassIntentionEntries(req.form_payload, {
+                      massDate: req.mass_date,
+                    });
+                    if (entries.length === 0) return null;
+                    return (
+                      <div className="print:hidden space-y-2 rounded-lg border border-border bg-muted/35 p-3.5 text-xs">
+                        <p className="font-semibold text-foreground">
+                          {entries.length > 1
+                            ? `Scheduled Mass Intentions (${entries.length})`
+                            : "Scheduled Mass Intention"}
+                        </p>
+                        <ul className="space-y-1.5">
+                          {entries.map((entry, idx) => (
+                            <li
+                              key={`${req.id}-mi-${idx}`}
+                              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0"
+                            >
+                              <span className="font-medium text-foreground">
+                                {entries.length > 1 ? `#${idx + 1} · ` : ""}
+                                {formatIntentionTypeLabel(entry.intentionType)}:{" "}
+                                <span className="font-normal text-muted-foreground">
+                                  {entry.intentionNames}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-[11px] font-medium text-primary">
+                                {entry.massDate
+                                  ? formatReadableDate(entry.massDate)
+                                  : "TBD"}
+                                {entry.massScheduleLabel
+                                  ? ` · ${entry.massScheduleLabel}`
+                                  : ""}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
+
                   {req.staff_remarks && (
                     <div className="print:hidden rounded-lg border border-border bg-muted/50 p-3.5 text-xs">
                       <span className="font-semibold text-foreground">
@@ -242,7 +346,43 @@ export default async function TicketPage({
 
                   {req.status === "returned" && (
                     <div className="print:hidden">
-                      <ResubmitDocumentForm requestId={req.id} />
+                      {req.service_type === "mass_intention" ? (
+                        <ResubmitMassIntentionForm
+                          requestId={req.id}
+                          initialEntries={(() => {
+                            const dbRows = activeItemsByRequestId.get(req.id);
+                            if (dbRows && dbRows.length > 0) {
+                              return dbRows.map(
+                                (item): InitialMassIntentionEntry => ({
+                                  intentionType: item.intention_type,
+                                  intentionNames: item.intention_names,
+                                  massDate: item.mass_date,
+                                  massScheduleId: item.mass_schedule_id,
+                                  additionalNotes: item.additional_notes,
+                                })
+                              );
+                            }
+                            return readMassIntentionEntries(req.form_payload, {
+                              massDate: req.mass_date,
+                              massScheduleId: req.mass_schedule_id,
+                            }).map(
+                              (entry): InitialMassIntentionEntry => ({
+                                intentionType: entry.intentionType,
+                                intentionNames: entry.intentionNames,
+                                massDate: entry.massDate,
+                                massScheduleId: entry.massScheduleId,
+                                additionalNotes: entry.additionalNotes,
+                              })
+                            );
+                          })()}
+                          schedules={schedulesForResubmit}
+                          minDateIso={minMassDateIso}
+                          leadDays={massLeadDays}
+                          closedDatesMap={closedDatesMap}
+                        />
+                      ) : (
+                        <ResubmitDocumentForm requestId={req.id} />
+                      )}
                     </div>
                   )}
 
@@ -263,7 +403,7 @@ export default async function TicketPage({
             />
             <h2 className="text-base font-semibold">No active requests</h2>
             <p className="text-sm text-muted-foreground">
-              Submit a Baptismal Certificate request or Mass Intention from the
+              Submit a Parish Certificate request or Mass Intention from the
               Services page.
             </p>
           </div>
