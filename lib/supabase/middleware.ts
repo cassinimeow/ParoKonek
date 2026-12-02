@@ -10,17 +10,47 @@ const PARISHIONER_PROTECTED_PREFIXES = [
   "/profile",
 ];
 
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some(
+      (cookie) =>
+        cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token")
+    );
+}
+
 export async function updateSession(
   request: NextRequest
 ): Promise<NextResponse> {
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
+  const pathname = request.nextUrl.pathname;
+  const isParishionerRoute = PARISHIONER_PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  const isStaffRoute =
+    pathname === "/staff" || pathname.startsWith("/staff/");
+  const isProtectedRoute = isParishionerRoute || isStaffRoute;
 
   const status = getSupabaseEnv();
   if (!status.configured) {
-    return supabaseResponse;
+    return NextResponse.next({ request });
   }
+
+  // Fast path: unauthenticated visitors carry no Supabase auth cookie.
+  // Avoid initializing a Supabase client or making auth round-trips on public routes.
+  if (!hasSupabaseAuthCookie(request)) {
+    if (isProtectedRoute) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/";
+      redirectUrl.searchParams.set("auth", "login");
+      redirectUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(redirectUrl);
+    }
+    return NextResponse.next({ request });
+  }
+
+  let supabaseResponse = NextResponse.next({
+    request,
+  });
 
   const supabase = createServerClient<Database>(
     status.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -30,7 +60,7 @@ export async function updateSession(
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
@@ -40,24 +70,23 @@ export async function updateSession(
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           );
+          if (headers) {
+            Object.entries(headers).forEach(([key, value]) => {
+              supabaseResponse.headers.set(key, value);
+            });
+          }
         },
       },
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // `getClaims()` verifies the JWT locally via cached JWKS public keys (and
+  // refreshes expired tokens automatically), avoiding a remote /auth/v1/user
+  // HTTP round-trip on every route transition and prefetch.
+  const { data } = await supabase.auth.getClaims();
+  const hasValidClaims = Boolean(data?.claims?.sub);
 
-  const pathname = request.nextUrl.pathname;
-
-  const isParishionerRoute = PARISHIONER_PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
-  const isStaffRoute =
-    pathname === "/staff" || pathname.startsWith("/staff/");
-
-  if ((isParishionerRoute || isStaffRoute) && !user) {
+  if (isProtectedRoute && !hasValidClaims) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/";
     redirectUrl.searchParams.set("auth", "login");
