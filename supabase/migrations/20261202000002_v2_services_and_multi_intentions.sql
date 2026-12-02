@@ -55,6 +55,22 @@ alter table public.service_requests
     or (service_type <> 'mass_intention')
   );
 
+alter table public.service_requests
+  drop constraint if exists service_requests_staff_remarks_length_check;
+
+alter table public.service_requests
+  add constraint service_requests_staff_remarks_length_check check (
+    staff_remarks is null or char_length(staff_remarks) <= 300
+  ) not valid;
+
+alter table public.request_documents
+  drop constraint if exists request_documents_remarks_length_check;
+
+alter table public.request_documents
+  add constraint request_documents_remarks_length_check check (
+    remarks is null or char_length(remarks) <= 300
+  ) not valid;
+
 -- 3. Normalized child table for grouped Multi-Intention Mass schedules
 -- ----------------------------------------------------------------------------
 create table if not exists public.mass_intention_items (

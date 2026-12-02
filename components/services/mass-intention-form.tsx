@@ -376,7 +376,11 @@ export function MassIntentionForm({
                     </label>
                     <span
                       id={`items-${index}-notes-counter`}
-                      aria-live="polite"
+                      aria-live={
+                        notesCount >= MAX_MASS_INTENTION_NOTES_CHARS - 20
+                          ? "polite"
+                          : "off"
+                      }
                       className={`text-[11px] font-medium tabular-nums ${
                         notesCount >= MAX_MASS_INTENTION_NOTES_CHARS
                           ? "text-destructive"

@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { reviewDocumentAction } from "@/lib/actions/staff";
+import { MAX_DOCUMENT_REMARKS_CHARS } from "@/lib/validations/staff";
 import {
   formatFileSize,
   formatManilaTimestamp,
@@ -177,17 +178,40 @@ export function DocumentReviewCard({
       {canReview && (
         <div className="space-y-3 border-t border-border pt-4">
           <div className="space-y-1">
-            <label
-              htmlFor={`doc-remarks-${doc.id}`}
-              className="text-xs font-semibold text-foreground"
-            >
-              Document Note (Optional)
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor={`doc-remarks-${doc.id}`}
+                className="text-xs font-semibold text-foreground"
+              >
+                Document Note (Optional)
+              </label>
+              <span
+                id={`doc-remarks-counter-${doc.id}`}
+                aria-live={
+                  remarks.length >= MAX_DOCUMENT_REMARKS_CHARS - 20
+                    ? "polite"
+                    : "off"
+                }
+                className={`text-[11px] font-medium tabular-nums ${
+                  remarks.length >= MAX_DOCUMENT_REMARKS_CHARS
+                    ? "text-destructive"
+                    : remarks.length >= MAX_DOCUMENT_REMARKS_CHARS - 20
+                    ? "text-warning"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {remarks.length}/{MAX_DOCUMENT_REMARKS_CHARS}
+              </span>
+            </div>
             <input
               id={`doc-remarks-${doc.id}`}
               type="text"
+              maxLength={MAX_DOCUMENT_REMARKS_CHARS}
+              aria-describedby={`doc-remarks-counter-${doc.id}`}
               value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
+              onChange={(e) =>
+                setRemarks(e.target.value.slice(0, MAX_DOCUMENT_REMARKS_CHARS))
+              }
               placeholder="e.g., ID clearly matches requester name"
               className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />

@@ -403,7 +403,21 @@ export function ResubmitMassIntentionForm({
                         (Optional)
                       </span>
                     </label>
-                    <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+                    <span
+                      id={`${prefixId}-notes-counter`}
+                      aria-live={
+                        notesCount >= MAX_MASS_INTENTION_NOTES_CHARS - 20
+                          ? "polite"
+                          : "off"
+                      }
+                      className={`text-[11px] font-medium tabular-nums ${
+                        notesCount >= MAX_MASS_INTENTION_NOTES_CHARS
+                          ? "text-destructive"
+                          : notesCount >= MAX_MASS_INTENTION_NOTES_CHARS - 20
+                          ? "text-warning"
+                          : "text-muted-foreground"
+                      }`}
+                    >
                       {notesCount}/{MAX_MASS_INTENTION_NOTES_CHARS}
                     </span>
                   </div>
@@ -412,6 +426,7 @@ export function ResubmitMassIntentionForm({
                     type="text"
                     maxLength={MAX_MASS_INTENTION_NOTES_CHARS}
                     placeholder="Short note for the parish office (max 150 characters)"
+                    aria-describedby={`${prefixId}-notes-counter`}
                     {...form.register(`items.${index}.additionalNotes`)}
                     className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   />

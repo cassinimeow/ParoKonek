@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const MAX_DOCUMENT_REMARKS_CHARS = 300;
+export const MAX_STAFF_REMARKS_CHARS = 300;
+
 export const documentReviewSchema = z.object({
   documentId: z.string().uuid("Invalid document reference."),
   requestId: z.string().uuid("Invalid request reference."),
@@ -7,7 +10,10 @@ export const documentReviewSchema = z.object({
   remarks: z
     .string()
     .trim()
-    .max(300, "Document remarks must not exceed 300 characters.")
+    .max(
+      MAX_DOCUMENT_REMARKS_CHARS,
+      `Document remarks must not exceed ${MAX_DOCUMENT_REMARKS_CHARS} characters.`
+    )
     .optional(),
 });
 
@@ -24,7 +30,10 @@ export const staffDecisionSchema = z
     staffRemarks: z
       .string()
       .trim()
-      .max(500, "Remarks must not exceed 500 characters.")
+      .max(
+        MAX_STAFF_REMARKS_CHARS,
+        `Remarks must not exceed ${MAX_STAFF_REMARKS_CHARS} characters.`
+      )
       .optional(),
   })
   .superRefine((data, ctx) => {

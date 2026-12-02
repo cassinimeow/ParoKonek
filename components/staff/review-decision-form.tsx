@@ -15,6 +15,8 @@ import {
   startReviewRequestAction,
   submitStaffDecisionAction,
 } from "@/lib/actions/staff";
+import { MAX_STAFF_REMARKS_CHARS } from "@/lib/validations/staff";
+import { DatePickerField } from "@/components/date-picker-field";
 import {
   formatReadableDate,
   validateClaimDateForRequest,
@@ -90,6 +92,21 @@ export function ReviewDecisionForm({
       setDecision((prev) => (prev === "approve" ? "return" : prev));
     }
   }, [isApproveBlocked]);
+
+  const disabledClosedDates = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const item of closedDates) {
+      map[item.closed_date] = item.reason || "Parish office closed";
+    }
+    return map;
+  }, [closedDates]);
+
+  const openDaysOfWeek = React.useMemo(() => {
+    if (officeHours.length === 0) return undefined;
+    return officeHours
+      .filter((hour) => hour.is_open)
+      .map((hour) => hour.day_of_week);
+  }, [officeHours]);
 
   const dateValidation = React.useMemo(() => {
     if (decision !== "approve") {
@@ -311,17 +328,25 @@ export function ReviewDecisionForm({
               >
                 Scheduled Claim Date <span className="text-destructive">*</span>
               </label>
-              <input
+              <DatePickerField
                 id="claim-date-input"
-                type="date"
-                required
-                min={earliestClaimDateIso}
+                name="claimDate"
                 value={claimDate}
-                onChange={(e) => setClaimDate(e.target.value)}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onChange={setClaimDate}
+                placeholder="Select scheduled claim date"
+                minDateIso={earliestClaimDateIso}
+                disabledDates={disabledClosedDates}
+                allowedDaysOfWeek={openDaysOfWeek}
+                ariaInvalid={!dateValidation.valid}
+                ariaDescribedBy={
+                  !dateValidation.valid ? "claim-date-validation-error" : undefined
+                }
               />
               {!dateValidation.valid && (
-                <p className="text-xs font-medium text-destructive">
+                <p
+                  id="claim-date-validation-error"
+                  className="text-xs font-medium text-destructive"
+                >
                   {dateValidation.reason}
                 </p>
               )}
@@ -378,23 +403,46 @@ export function ReviewDecisionForm({
         )}
 
         <div className="space-y-1.5">
-          <label
-            htmlFor="staff-remarks-input"
-            className="text-xs font-semibold text-foreground"
-          >
-            Staff Remarks{" "}
-            {decision === "approve" ? (
-              <span className="font-normal text-muted-foreground">(Optional)</span>
-            ) : (
-              <span className="text-destructive">* (Required)</span>
-            )}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="staff-remarks-input"
+              className="text-xs font-semibold text-foreground"
+            >
+              Staff Remarks{" "}
+              {decision === "approve" ? (
+                <span className="font-normal text-muted-foreground">(Optional)</span>
+              ) : (
+                <span className="text-destructive">* (Required)</span>
+              )}
+            </label>
+            <span
+              id="staff-remarks-counter"
+              aria-live={
+                staffRemarks.length >= MAX_STAFF_REMARKS_CHARS - 20
+                  ? "polite"
+                  : "off"
+              }
+              className={`text-[11px] font-medium tabular-nums ${
+                staffRemarks.length >= MAX_STAFF_REMARKS_CHARS
+                  ? "text-destructive"
+                  : staffRemarks.length >= MAX_STAFF_REMARKS_CHARS - 20
+                  ? "text-warning"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {staffRemarks.length}/{MAX_STAFF_REMARKS_CHARS}
+            </span>
+          </div>
           <textarea
             id="staff-remarks-input"
             rows={3}
             required={decision !== "approve"}
+            maxLength={MAX_STAFF_REMARKS_CHARS}
+            aria-describedby="staff-remarks-counter"
             value={staffRemarks}
-            onChange={(e) => setStaffRemarks(e.target.value)}
+            onChange={(e) =>
+              setStaffRemarks(e.target.value.slice(0, MAX_STAFF_REMARKS_CHARS))
+            }
             placeholder={
               decision === "approve"
                 ? "e.g., Valid ID verified. Please bring your original ID on the claim date."

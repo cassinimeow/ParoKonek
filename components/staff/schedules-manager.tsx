@@ -17,6 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { DatePickerField } from "@/components/date-picker-field";
 import {
   addClosedDateAction,
   createMassScheduleAction,
@@ -331,6 +332,10 @@ export function SchedulesManager({
   const handleSubmitClosedDate = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFeedback(null);
+    if (!closedDate) {
+      setFeedback({ type: "error", text: "Please select a calendar date." });
+      return;
+    }
     setBusyKey("closed-form");
 
     startTransition(async () => {
@@ -1155,14 +1160,13 @@ export function SchedulesManager({
                 >
                   Calendar Date
                 </label>
-                <input
+                <DatePickerField
                   id="closed-date-input"
                   name="closedDate"
-                  type="date"
-                  required
                   value={closedDate}
-                  onChange={(e) => setClosedDate(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={setClosedDate}
+                  placeholder="Select holiday or closed date"
+                  minYear={2024}
                 />
               </div>
 
@@ -1183,7 +1187,7 @@ export function SchedulesManager({
                   value={closedReason}
                   onChange={(e) => setClosedReason(e.target.value)}
                   placeholder="e.g. Good Friday — Parish Office Closed"
-                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
             </div>
