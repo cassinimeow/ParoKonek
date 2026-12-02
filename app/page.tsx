@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
-  ShieldCheck,
   FileCheck2,
   QrCode,
   Megaphone,
@@ -11,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { PublicHeader } from "@/components/public-header";
+import { SiteFooter } from "@/components/site-footer";
 import { OpenAuthButton } from "@/components/auth/open-auth-button";
 import {
   PARISH_INFO,
@@ -399,19 +399,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-card py-6 text-xs text-muted-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-          <p>
-            <strong>{PARISH_INFO.systemName}</strong> — {PARISH_INFO.name}
-          </p>
-          <p className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
-            <span>
-              Aligned with RA 10173 (Data Privacy Act of 2012) · PUP Manila
-            </span>
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

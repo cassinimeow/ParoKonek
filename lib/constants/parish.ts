@@ -6,8 +6,13 @@ export const PARISH_INFO = {
   greeting: "Magandang araw! Maligayang pagdating sa ParoKonek.",
   contact: {
     landline: "(02) 8777-9425",
-    mobile: "0951-974-7578",
+    landlineHref: "tel:+63287779425",
+    mobile: "+63 951-974-7578",
+    mobileHref: "tel:+639519747578",
     email: "nsdsalvacion@gmail.com",
+    facebookLabel: "Nuestra Señora de Salvacion Parish",
+    facebookUrl:
+      "https://www.facebook.com/search/top?q=Nuestra%20Se%C3%B1ora%20de%20Salvacion%20Parish",
   },
   officeHours: {
     daysLabel: "Monday – Sunday",

@@ -5,6 +5,7 @@ import { ArrowLeft, Megaphone, AlertCircle } from "lucide-react";
 import { PublicHeader } from "@/components/public-header";
 import { resolvePublicPagePortalState } from "@/components/portal/portal-nav-items";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { SiteFooter } from "@/components/site-footer";
 import {
   AnnouncementsFeed,
   type AnnouncementItem,
@@ -111,14 +112,7 @@ export default async function AnnouncementsPage({
   );
 
   const footer = (
-    <footer className="border-t border-border bg-card py-6 text-xs text-muted-foreground">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-        <p>
-          <strong>{PARISH_INFO.systemName}</strong> — {PARISH_INFO.name}
-        </p>
-        <p>Public Parish Channel · No account required to read</p>
-      </div>
-    </footer>
+    <SiteFooter channelNote="Public Parish Channel · No account required to read" />
   );
 
   if (inPortal && user) {
