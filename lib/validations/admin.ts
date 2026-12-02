@@ -1,8 +1,11 @@
 import { z } from "zod";
+import {
+  isValidOptionalPhMobile,
+  PH_MOBILE_ERROR_MESSAGE,
+} from "@/lib/utils/phone";
 
 const TIME_24H_REGEX = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
 const DATE_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const PH_MOBILE_REGEX = /^(09\d{9}|\+639\d{9}|09\d{2}-\d{3}-\d{4})$/;
 
 export function normalizeTimeWithSeconds(value: string): string {
   const trimmed = value.trim();
@@ -192,10 +195,7 @@ export const createStaffAccountSchema = z.object({
   contactNumber: z
     .string()
     .trim()
-    .refine(
-      (val) => val.length === 0 || PH_MOBILE_REGEX.test(val),
-      "Use PH mobile format (e.g. 09171234567 or +639171234567)."
-    ),
+    .refine(isValidOptionalPhMobile, PH_MOBILE_ERROR_MESSAGE),
   role: z.enum(["staff", "admin"]),
   mpin: z
     .string()

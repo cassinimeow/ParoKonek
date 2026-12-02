@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  isValidOptionalPhMobile,
+  PH_MOBILE_ERROR_MESSAGE,
+} from "@/lib/utils/phone";
 
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_DOCUMENT_MIME_TYPES = [
@@ -82,11 +86,7 @@ export const profileUpdateSchema = z.object({
     .string()
     .trim()
     .optional()
-    .refine(
-      (val) =>
-        !val || /^(09\d{9}|\+639\d{9}|09\d{2}-\d{3}-\d{4})$/.test(val),
-      "Enter a valid Philippine mobile number (e.g., 09171234567)."
-    ),
+    .refine(isValidOptionalPhMobile, PH_MOBILE_ERROR_MESSAGE),
 });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

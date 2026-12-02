@@ -12,6 +12,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { PhMobileInput } from "@/components/ph-mobile-input";
 import {
   createStaffUserAction,
   updateUserRoleAction,
@@ -329,17 +330,15 @@ export function UsersManager({
                 htmlFor="staff-contact"
                 className="text-xs font-semibold text-foreground"
               >
-                Mobile Number (Optional)
+                Mobile Number (Optional, PH +63)
               </label>
-              <input
+              <PhMobileInput
                 id="staff-contact"
                 name="contactNumber"
-                type="tel"
-                autoComplete="tel"
                 value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-                placeholder="09171234567"
-                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={setContactNumber}
+                placeholder="9171234567"
+                compact
               />
             </div>
 
