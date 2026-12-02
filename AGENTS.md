@@ -2,7 +2,8 @@
 
 ## 1. Project Context
 - ParoKonek is a capstone project (PUP Manila) for Nuestra Señora de Salvacion Parish: a web-based parish ticketing and scheduling system with QR code ticket claiming.
-- v1 scope is **only** Baptismal Certificate requests and Mass Intentions, plus public announcements. Do not build out-of-scope features (online payments, SMS, other sacraments).
+- **v1 baseline (Phases 1–8)** delivered Baptismal Certificate requests, Mass Intentions, public announcements, schedules, QR claim ticketing, reports, and Vercel deployment.
+- **v2 post-deployment expansion (Phases 9–14, authorized after parish office & panel review)** adds performance optimization (removing blocking loading screens), Forgot MPIN recovery, strict `+63` mobile formatting, branded parish footer with social links, interactive calendars, purpose dropdowns, multi-intention schedules, 5 additional certificate/service types (1st Communion, Confirmation/Kumpil, Good Moral, Permission, No Record), max-5 pagination & history filters, announcement cover images, elderly Walk-In kiosk mode + live office TV queue display, and active device session management. Online payments and SMS gateways remain **out of scope**.
 - The implementation plan is the source of truth for features, business rules, data model, and page map. If a request conflicts with it, point out the conflict before proceeding.
 
 ## 2. Tech Stack (fixed)
@@ -22,6 +23,12 @@ Each development phase has its own branch:
 | `phase-6-announcements-reports` | Announcement composer, admin schedules/settings, reports |
 | `phase-7-testing-uat` | E2E testing, UAT fixes, polish |
 | `phase-8-deployment` | Production deploy, manuals, documentation |
+| `phase-9-perf-polish-footer` | Loading screen removal, auth/SSR speed optimization, Forgot MPIN, `+63` mobile input, branded footer |
+| `phase-10-forms-and-services` | Calendar picker, Purpose dropdown, 150-char notes, multiple Mass intentions, Big 3 + 5 new certificate/service forms |
+| `phase-11-pagination-and-history` | Max-5 pagination & filters across `/ticket`, `/staff/requests`, `/staff/users`, `/staff/scanner` (month filter) |
+| `phase-12-announcement-images` | Optional cover image upload & display for announcements (`announcement-images` bucket) |
+| `phase-13-walkin-kiosk-queue` | Elderly Walk-In kiosk flow (no ID upload, printable queue slip, auto-logout) & `/queue-display` TV monitor |
+| `phase-14-device-sessions-uat` | Active device session list & remote sign-out on `/profile`, full v2 E2E UAT & documentation |
 
 Rules:
 - **Check the current branch before starting any work.** Only do work that belongs to that phase. If a request belongs to another phase, warn first.

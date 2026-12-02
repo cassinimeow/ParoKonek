@@ -2,6 +2,20 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 9 — Performance, Auth Recovery, Mobile Formatting & Branded Footer] - 2026-12-02 (`phase-9-perf-polish-footer`)
+
+### Added
+- **Forgot MPIN Recovery Flow (`lib/validations/auth.ts`, `lib/actions/auth.ts`, `components/auth/auth-sheet.tsx`):** Added a 2-step `"Forgot MPIN?"` workflow inside the Login drawer allowing parishioners and staff to request an email verification code (`requestForgotMpinOtpAction` with hCaptcha enforcement and anti-enumeration messaging) and set a new 4-digit MPIN (`resetForgottenMpinAction`), automatically clearing any prior MPIN lockout counter and redirecting by role.
+- **Strict `+63` Philippine Mobile Input (`lib/utils/phone.ts`, `components/ph-mobile-input.tsx`, `components/profile/profile-form.tsx`, `components/auth/auth-sheet.tsx`, `components/staff/users-manager.tsx`):** Added reusable `<PhMobileInput />` with a fixed `+63` country prefix, numeric-only 10-digit suffix (`9XXXXXXXXX`), automatic normalization on paste/load (converting legacy `09...` numbers seamlessly), and strict `+639XXXXXXXXX` Zod validation across Profile, Sign Up, and Admin Staff creation.
+- **Shared Branded Parish Footer (`components/site-footer.tsx`, `lib/constants/parish.ts`, `app/page.tsx`, `app/announcements/page.tsx`, `app/schedules/page.tsx`, `components/portal/portal-frame.tsx`):** Replaced per-page minimal footers with a shared `<SiteFooter />` featuring the ParoKonek emblem, parish office hours, clickable landline/mobile/email links, Facebook Page social button, and RA 10173 compliance notice.
+
+### Changed
+- **Auth & SSR Speed Optimization (`lib/supabase/middleware.ts`, `lib/supabase/server.ts`, `lib/supabase/auth-user.ts`, `lib/supabase/parish-data.ts`, `next.config.ts`):** Added an unauthenticated fast-path in middleware (zero Supabase client/network overhead when no auth cookie exists), switched middleware and `getCurrentHeaderUser()` to local JWT signature validation via `supabase.auth.getClaims()`, forwarded `@supabase/ssr` token-refresh cache headers, memoized per-request Supabase clients and schedule queries with `React.cache()`, and enabled `experimental.optimizePackageImports: ["lucide-react"]`.
+- **v2 Post-Deployment Governance (`AGENTS.md`):** Updated scope and branch workflow table to authorize Phases 9–14 post-deployment expansion while keeping online payments, SMS gateways, and unapproved npm dependencies out of scope.
+
+### Removed
+- **Blocking Full-Screen Route Loading Screens (`app/**/loading.tsx`, `components/page-loader.tsx`):** Removed all 18 full-screen `<PageLoader />` route boundaries so App Router transitions swap directly without blocking spinner flashes.
+
 ## [Post-Deployment — Staff & Admin Navigation Scoping] - 2026-11-15 (`fix/baptismal-realtime-updates`)
 
 ### Changed
