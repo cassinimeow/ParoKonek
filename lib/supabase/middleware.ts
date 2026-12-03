@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import { extractSessionIdFromClaims } from "@/lib/utils/device-sessions";
 import { getSupabaseEnv } from "@/lib/validations/env";
 
 const PARISHIONER_PROTECTED_PREFIXES = [
@@ -92,6 +93,34 @@ export async function updateSession(
     redirectUrl.searchParams.set("auth", "login");
     redirectUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(redirectUrl);
+  }
+
+  // Enforce remote device revocation cleanly on protected portal routes.
+  if (isProtectedRoute && hasValidClaims) {
+    const sessionId = extractSessionIdFromClaims(
+      data?.claims as Record<string, unknown> | undefined
+    );
+    if (sessionId) {
+      const { data: revokedRow } = await supabase
+        .from("user_sessions")
+        .select("session_id")
+        .eq("session_id", sessionId)
+        .not("revoked_at", "is", null)
+        .maybeSingle();
+
+      if (revokedRow) {
+        await supabase.auth.signOut({ scope: "local" });
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/";
+        redirectUrl.searchParams.set("auth", "login");
+        redirectUrl.searchParams.set("session_revoked", "1");
+        const revokedRedirect = NextResponse.redirect(redirectUrl);
+        supabaseResponse.cookies.getAll().forEach((cookie) => {
+          revokedRedirect.cookies.set(cookie.name, cookie.value, cookie);
+        });
+        return revokedRedirect;
+      }
+    }
   }
 
   // Note: Staff/admin role authorization and redirects are enforced directly by

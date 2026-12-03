@@ -236,8 +236,8 @@ export async function activateKioskDeviceAction(
     console.warn("Device activation audit skipped:", err);
   }
 
-  // Clear the activating staff session BEFORE writing the kiosk/TV device cookie
-  await auth.supabase.auth.signOut();
+  // Clear the activating staff session locally BEFORE writing the kiosk/TV device cookie
+  await auth.supabase.auth.signOut({ scope: "local" });
 
   const cookieStore = await cookies();
   cookieStore.set(KIOSK_DEVICE_COOKIE, token, {
@@ -519,7 +519,7 @@ export async function clearKioskGuestSessionAction(): Promise<{ cleared: boolean
       return { cleared: false };
     }
 
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { cleared: true };
   } catch {
     return { cleared: false };

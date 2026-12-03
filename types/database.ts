@@ -37,6 +37,15 @@ export type SubmissionChannel = "online" | "walk_in";
 
 export type QueueStatus = "waiting" | "now_serving" | "completed" | "skipped";
 
+export type DeviceType = "desktop" | "mobile" | "tablet" | "unknown";
+
+export type SessionRevokeReason =
+  | "user_sign_out"
+  | "remote_sign_out"
+  | "sign_out_others"
+  | "mpin_reset"
+  | "kiosk_clear";
+
 export interface Database {
   public: {
     Tables: {
@@ -541,6 +550,48 @@ export interface Database {
         };
         Relationships: [];
       };
+      user_sessions: {
+        Row: {
+          session_id: string;
+          user_id: string;
+          device_label: string;
+          device_type: DeviceType;
+          browser_name: string;
+          os_name: string;
+          ip_masked: string | null;
+          created_at: string;
+          last_seen_at: string;
+          revoked_at: string | null;
+          revoked_reason: SessionRevokeReason | null;
+        };
+        Insert: {
+          session_id: string;
+          user_id: string;
+          device_label: string;
+          device_type?: DeviceType;
+          browser_name?: string;
+          os_name?: string;
+          ip_masked?: string | null;
+          created_at?: string;
+          last_seen_at?: string;
+          revoked_at?: string | null;
+          revoked_reason?: SessionRevokeReason | null;
+        };
+        Update: {
+          session_id?: string;
+          user_id?: string;
+          device_label?: string;
+          device_type?: DeviceType;
+          browser_name?: string;
+          os_name?: string;
+          ip_masked?: string | null;
+          created_at?: string;
+          last_seen_at?: string;
+          revoked_at?: string | null;
+          revoked_reason?: SessionRevokeReason | null;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -551,6 +602,10 @@ export interface Database {
       record_login_attempt: {
         Args: { p_email: string; p_success: boolean };
         Returns: Json;
+      };
+      revoke_user_auth_session: {
+        Args: { p_user_id: string; p_session_id: string };
+        Returns: boolean;
       };
     };
     Enums: {

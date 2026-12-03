@@ -7,6 +7,13 @@ import {
   recordLoginAttempt,
 } from "@/lib/supabase/login-attempts";
 import { createClient } from "@/lib/supabase/server";
+import {
+  getCurrentVerifiedSessionId,
+  markOtherSessionsRevoked,
+  markSessionRevoked,
+  recordOrTouchUserSession,
+} from "@/lib/supabase/user-sessions";
+import { extractSessionIdFromAccessToken } from "@/lib/utils/device-sessions";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
@@ -121,6 +128,13 @@ export async function loginAction(
 
   // Reset failed attempt counter on successful login
   await recordLoginAttempt(normalizedEmail, true);
+
+  await recordOrTouchUserSession({
+    supabase,
+    userId: data.user.id,
+    sessionId: extractSessionIdFromAccessToken(data.session?.access_token),
+    forceTouch: true,
+  });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -264,6 +278,13 @@ export async function verifySignUpOtpAction(
         "Invalid or expired 6-digit OTP code. Please try again or resend a new code.",
     };
   }
+
+  await recordOrTouchUserSession({
+    supabase,
+    userId: data.user.id,
+    sessionId: extractSessionIdFromAccessToken(data.session?.access_token),
+    forceTouch: true,
+  });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -452,6 +473,29 @@ export async function resetForgottenMpinAction(
   // Clear any prior failed MPIN attempt lockouts once verified by email OTP
   await recordLoginAttempt(normalizedEmail, true);
 
+  const currentSessionId = extractSessionIdFromAccessToken(
+    verifyData.session?.access_token
+  );
+  await recordOrTouchUserSession({
+    supabase,
+    userId: verifyData.user.id,
+    sessionId: currentSessionId,
+    forceTouch: true,
+  });
+  if (typeof supabase.auth.signOut === "function") {
+    try {
+      await supabase.auth.signOut({ scope: "others" });
+    } catch {
+      // Non-fatal: MPIN update succeeded
+    }
+  }
+  await markOtherSessionsRevoked({
+    supabase,
+    userId: verifyData.user.id,
+    keepSessionId: currentSessionId,
+    reason: "mpin_reset",
+  });
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")
@@ -473,7 +517,26 @@ export async function resetForgottenMpinAction(
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
   if (supabase) {
-    await supabase.auth.signOut();
+    const [
+      {
+        data: { user },
+      },
+      sessionId,
+    ] = await Promise.all([
+      supabase.auth.getUser(),
+      getCurrentVerifiedSessionId(supabase),
+    ]);
+
+    if (user && sessionId) {
+      await markSessionRevoked({
+        supabase,
+        userId: user.id,
+        sessionId,
+        reason: "user_sign_out",
+      });
+    }
+
+    await supabase.auth.signOut({ scope: "local" });
   }
   revalidatePath("/", "layout");
   redirect("/");

@@ -6,6 +6,11 @@ import { recordLoginAttempt } from "@/lib/supabase/login-attempts";
 import { validateAndPrepareMassIntentionItems } from "@/lib/supabase/mass-intention-validation";
 import { createClient } from "@/lib/supabase/server";
 import {
+  getCurrentVerifiedSessionId,
+  markOtherSessionsRevoked,
+  recordOrTouchUserSession,
+} from "@/lib/supabase/user-sessions";
+import {
   massIntentionBatchSchema,
   parseCertificateDetailsPayload,
   profileUpdateSchema,
@@ -853,6 +858,27 @@ export async function confirmMpinChangeAction(
 
   // Clear any previous lockout count for this email
   await recordLoginAttempt(user.email, true);
+
+  const currentSessionId = await getCurrentVerifiedSessionId(supabase);
+  await recordOrTouchUserSession({
+    supabase,
+    userId: user.id,
+    sessionId: currentSessionId,
+    forceTouch: true,
+  });
+  if (typeof supabase.auth.signOut === "function") {
+    try {
+      await supabase.auth.signOut({ scope: "others" });
+    } catch {
+      // Non-fatal: MPIN update succeeded
+    }
+  }
+  await markOtherSessionsRevoked({
+    supabase,
+    userId: user.id,
+    keepSessionId: currentSessionId,
+    reason: "mpin_reset",
+  });
 
   revalidatePath("/profile");
 
