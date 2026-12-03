@@ -12,6 +12,7 @@ import {
   requireStaffPageUser,
 } from "@/lib/supabase/staff-queries";
 import { createClient } from "@/lib/supabase/server";
+import { parsePositivePageParam } from "@/lib/utils/pagination";
 import {
   readCertificateSubjectName,
   readMassIntentionEntries,
@@ -65,6 +66,7 @@ interface StaffRequestsPageProps {
     status?: string;
     service?: string;
     q?: string;
+    page?: string;
   }>;
 }
 
@@ -88,6 +90,7 @@ export default async function StaffRequestsPage({
       : "all";
 
   const currentSearch = (rawParams.q ?? "").trim();
+  const currentPage = parsePositivePageParam(rawParams.page);
 
   if (!supabase) {
     const user = await requireStaffPageUser("/staff/requests");
@@ -212,6 +215,7 @@ export default async function StaffRequestsPage({
         initialStatus={currentStatus}
         initialService={currentService}
         initialSearch={currentSearch}
+        initialPage={currentPage}
         isTruncated={items.length >= QUEUE_FETCH_LIMIT}
       />
     </PortalShell>

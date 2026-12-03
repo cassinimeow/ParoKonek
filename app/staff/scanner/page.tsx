@@ -1,20 +1,22 @@
 import * as React from "react";
-import Link from "next/link";
-import { CheckCircle2, ScanQrCode } from "lucide-react";
+import { ScanQrCode } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
+import {
+  ClaimedTicketsHistory,
+  type ClaimedTicketHistoryItem,
+} from "@/components/staff/claimed-tickets-history";
 import { QrScannerPanel } from "@/components/staff/qr-scanner-panel";
 import {
   fetchProfileMap,
   requireStaffPageUser,
 } from "@/lib/supabase/staff-queries";
 import { createClient } from "@/lib/supabase/server";
-import {
-  formatManilaTimestamp,
-  formatServiceTypeLabel,
-} from "@/lib/utils/requests-display";
+import { chunkArray, getManilaMonthKey } from "@/lib/utils/pagination";
 import type { ServiceType } from "@/types/database";
 
 export const dynamic = "force-dynamic";
+
+const SCANNER_HISTORY_LIMIT = 500;
 
 interface RecentScannedTicket {
   id: string;
@@ -45,20 +47,27 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
       .select("id, ticket_code, request_id, scanned_at, amount_received")
       .eq("status", "used")
       .order("scanned_at", { ascending: false })
-      .limit(8);
+      .limit(SCANNER_HISTORY_LIMIT);
 
     recentScans = (usedTickets ?? []) as RecentScannedTicket[];
 
     if (recentScans.length > 0) {
-      const { data: reqRows } = await supabase
-        .from("service_requests")
-        .select("id, reference_no, service_type, user_id")
-        .in(
-          "id",
-          recentScans.map((t) => t.request_id)
-        );
+      const requestIdChunks = chunkArray(
+        recentScans.map((t) => t.request_id),
+        80
+      );
+      const reqResponses = await Promise.all(
+        requestIdChunks.map((chunk) =>
+          supabase
+            .from("service_requests")
+            .select("id, reference_no, service_type, user_id")
+            .in("id", chunk)
+        )
+      );
 
-      const typedReqs = (reqRows ?? []) as LinkedRequestInfo[];
+      const typedReqs = reqResponses.flatMap(
+        (res) => (res.data ?? []) as LinkedRequestInfo[]
+      );
       for (const req of typedReqs) {
         requestMap.set(req.id, req);
       }
@@ -69,6 +78,22 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
       );
     }
   }
+
+  const claimedItems: ClaimedTicketHistoryItem[] = recentScans.map((ticket) => {
+    const req = requestMap.get(ticket.request_id);
+    const requester = req ? profileMap.get(req.user_id) : undefined;
+    return {
+      id: ticket.id,
+      ticketCode: ticket.ticket_code,
+      requestId: req?.id ?? null,
+      referenceNo: req?.reference_no ?? null,
+      serviceType: req?.service_type ?? null,
+      claimantName: requester?.full_name ?? "Parishioner",
+      scannedAt: ticket.scanned_at,
+      monthKey: getManilaMonthKey(ticket.scanned_at),
+      amountReceived: ticket.amount_received,
+    };
+  });
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-8">
@@ -90,68 +115,17 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
 
       {/* Recently Claimed Tickets */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-foreground">
-          Recently Claimed Tickets
-        </h2>
-        {recentScans.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
-            No tickets have been claimed yet. Scanned claims will appear here.
-          </div>
-        ) : (
-          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-            {recentScans.map((ticket) => {
-              const req = requestMap.get(ticket.request_id);
-              const requester = req
-                ? profileMap.get(req.user_id)
-                : undefined;
-
-              return (
-                <div
-                  key={ticket.id}
-                  className="flex flex-col justify-between gap-2 p-4 text-xs sm:flex-row sm:items-center"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CheckCircle2
-                        className="h-3.5 w-3.5 text-success"
-                        aria-hidden="true"
-                      />
-                      <span className="font-mono font-bold text-primary">
-                        {ticket.ticket_code}
-                      </span>
-                      {req && (
-                        <Link
-                          href={`/staff/requests/${req.id}`}
-                          className="font-mono text-muted-foreground hover:text-primary hover:underline"
-                        >
-                          {req.reference_no}
-                        </Link>
-                      )}
-                      {req && (
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-                          {formatServiceTypeLabel(req.service_type)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-muted-foreground">
-                      Claimed by{" "}
-                      <span className="font-medium text-foreground">
-                        {requester?.full_name ?? "Parishioner"}
-                      </span>{" "}
-                      on {formatManilaTimestamp(ticket.scanned_at)}
-                    </p>
-                  </div>
-
-                  {typeof ticket.amount_received === "number" && (
-                    <span className="self-start shrink-0 rounded-md bg-success/15 px-2.5 py-1 font-semibold text-success sm:self-center">
-                      PHP {ticket.amount_received.toFixed(2)}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold text-foreground">
+            Recently Claimed Tickets
+          </h2>
+          {claimedItems.length >= SCANNER_HISTORY_LIMIT && (
+            <span className="text-xs text-muted-foreground">
+              Showing latest {SCANNER_HISTORY_LIMIT} claimed tickets
+            </span>
+          )}
+        </div>
+        <ClaimedTicketsHistory items={claimedItems} />
       </section>
     </PortalShell>
   );

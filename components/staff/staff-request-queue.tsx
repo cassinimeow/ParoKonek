@@ -15,6 +15,8 @@ import {
   QueueFilters,
   type QueueStatusFilter,
 } from "@/components/staff/queue-filters";
+import { PaginationControls } from "@/components/pagination-controls";
+import { DEFAULT_PAGE_SIZE, paginateItems } from "@/lib/utils/pagination";
 import {
   format24hTimeTo12h,
   formatIntentionTypeLabel,
@@ -53,6 +55,7 @@ interface StaffRequestQueueProps {
   initialStatus: QueueStatusFilter;
   initialService: string;
   initialSearch: string;
+  initialPage?: number;
   isTruncated?: boolean;
 }
 
@@ -67,11 +70,17 @@ function matchesStatusTab(
   return status === tab;
 }
 
-function buildQueueUrl(status: string, service: string, search: string): string {
+function buildQueueUrl(
+  status: string,
+  service: string,
+  search: string,
+  page: number
+): string {
   const params = new URLSearchParams();
   if (status && status !== "needs_action") params.set("status", status);
   if (service && service !== "all") params.set("service", service);
   if (search.trim()) params.set("q", search.trim());
+  if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/staff/requests?${query}` : "/staff/requests";
 }
@@ -81,6 +90,7 @@ export function StaffRequestQueue({
   initialStatus,
   initialService,
   initialSearch,
+  initialPage = 1,
   isTruncated = false,
 }: StaffRequestQueueProps): React.ReactElement {
   const router = useRouter();
@@ -90,6 +100,7 @@ export function StaffRequestQueue({
     React.useState<QueueStatusFilter>(initialStatus);
   const [serviceFilter, setServiceFilter] = React.useState(initialService);
   const [searchQuery, setSearchQuery] = React.useState(initialSearch);
+  const [currentPage, setCurrentPage] = React.useState(initialPage);
 
   // Sync URL query params when coming back from a request detail page
   React.useEffect(() => {
@@ -104,11 +115,15 @@ export function StaffRequestQueue({
     setSearchQuery(initialSearch);
   }, [initialSearch]);
 
+  React.useEffect(() => {
+    setCurrentPage(initialPage);
+  }, [initialPage]);
+
   const replaceUrlShallow = React.useCallback(
-    (nextStatus: string, nextService: string, nextSearch: string) => {
+    (nextStatus: string, nextService: string, nextSearch: string, nextPage: number) => {
       if (typeof window === "undefined") return;
       if (window.location.pathname !== "/staff/requests") return;
-      const nextUrl = buildQueueUrl(nextStatus, nextService, nextSearch);
+      const nextUrl = buildQueueUrl(nextStatus, nextService, nextSearch, nextPage);
       window.history.replaceState(null, "", nextUrl);
     },
     []
@@ -117,10 +132,10 @@ export function StaffRequestQueue({
   // Debounce URL updates while typing so live search never floods history API
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
-      replaceUrlShallow(statusFilter, serviceFilter, searchQuery);
+      replaceUrlShallow(statusFilter, serviceFilter, searchQuery, currentPage);
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [statusFilter, serviceFilter, searchQuery, replaceUrlShallow]);
+  }, [statusFilter, serviceFilter, searchQuery, currentPage, replaceUrlShallow]);
 
   // Filter first by service type + search so tab counters accurately reflect matches
   const baseMatchedItems = React.useMemo(() => {
@@ -192,25 +207,50 @@ export function StaffRequestQueue({
     );
   }, [baseMatchedItems, statusFilter]);
 
+  const paginated = React.useMemo(
+    () => paginateItems(filteredRows, currentPage, DEFAULT_PAGE_SIZE),
+    [filteredRows, currentPage]
+  );
+
+  React.useEffect(() => {
+    if (currentPage !== paginated.currentPage) {
+      setCurrentPage(paginated.currentPage);
+    }
+  }, [currentPage, paginated.currentPage]);
+
   const handleStatusChange = (nextStatus: QueueStatusFilter) => {
     setStatusFilter(nextStatus);
-    replaceUrlShallow(nextStatus, serviceFilter, searchQuery);
+    setCurrentPage(1);
+    replaceUrlShallow(nextStatus, serviceFilter, searchQuery, 1);
   };
 
   const handleServiceChange = (nextService: string) => {
     setServiceFilter(nextService);
-    replaceUrlShallow(statusFilter, nextService, searchQuery);
+    setCurrentPage(1);
+    replaceUrlShallow(statusFilter, nextService, searchQuery, 1);
+  };
+
+  const handleSearchChange = (nextSearch: string) => {
+    setSearchQuery(nextSearch);
+    setCurrentPage(1);
   };
 
   const handleSearchSubmit = () => {
-    replaceUrlShallow(statusFilter, serviceFilter, searchQuery);
+    setCurrentPage(1);
+    replaceUrlShallow(statusFilter, serviceFilter, searchQuery, 1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    replaceUrlShallow(statusFilter, serviceFilter, searchQuery, nextPage);
   };
 
   const handleResetFilters = () => {
     setStatusFilter("all");
     setServiceFilter("all");
     setSearchQuery("");
-    replaceUrlShallow("all", "all", "");
+    setCurrentPage(1);
+    replaceUrlShallow("all", "all", "", 1);
   };
 
   const handleRefresh = () => {
@@ -239,7 +279,9 @@ export function StaffRequestQueue({
         <div className="text-xs text-muted-foreground">
           Showing{" "}
           <span className="font-semibold text-foreground tabular-nums">
-            {filteredRows.length}
+            {filteredRows.length === 0
+              ? 0
+              : `${paginated.startIndex}–${paginated.endIndex} of ${filteredRows.length}`}
           </span>{" "}
           {filteredRows.length === 1 ? "request" : "requests"} (newest first)
           {isTruncated ? " · capped at latest 500" : ""}
@@ -255,7 +297,7 @@ export function StaffRequestQueue({
         isRefreshing={isRefreshing}
         onStatusChange={handleStatusChange}
         onServiceChange={handleServiceChange}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
         onSearchSubmit={handleSearchSubmit}
         onRefresh={handleRefresh}
       />
@@ -287,8 +329,9 @@ export function StaffRequestQueue({
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredRows.map((req) => (
+        <div className="space-y-4">
+          <div className="space-y-3" data-testid="staff-queue-items">
+            {paginated.items.map((req) => (
             <article
               key={req.id}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary/40 sm:flex-row sm:items-center"
@@ -399,7 +442,19 @@ export function StaffRequestQueue({
                 </Link>
               </div>
             </article>
-          ))}
+            ))}
+          </div>
+
+          <PaginationControls
+            currentPage={paginated.currentPage}
+            totalPages={paginated.totalPages}
+            totalItems={paginated.totalItems}
+            startIndex={paginated.startIndex}
+            endIndex={paginated.endIndex}
+            onPageChange={handlePageChange}
+            ariaLabel="Review queue"
+            itemLabel="requests"
+          />
         </div>
       )}
     </div>

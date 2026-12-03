@@ -1,8 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Clock, Ticket, FilePlus2, QrCode } from "lucide-react";
+import { CheckCircle2, Ticket, FilePlus2, QrCode } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { QrTicketCard } from "@/components/ticket/qr-ticket-card";
+import {
+  RequestHistoryList,
+  type RequestHistoryItem,
+} from "@/components/ticket/request-history-list";
 import {
   CancelPendingButton,
   ResubmitDocumentForm,
@@ -15,14 +19,15 @@ import type { MassScheduleOption } from "@/components/services/mass-intention-fo
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
 import { createClient } from "@/lib/supabase/server";
+import { chunkArray } from "@/lib/utils/pagination";
 import {
   formatIntentionTypeLabel,
-  formatManilaTimestamp,
   formatServiceTypeLabel,
+  isCertificateServiceType,
   isTicketPastValidUntil,
+  readCertificateSubjectName,
   readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
-  TICKET_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
 import {
   addCalendarDaysIso,
@@ -131,15 +136,19 @@ export default async function TicketPage({
   const qrDataUrlByTicketId = new Map<string, string>();
 
   if (supabase && allRequests.length > 0) {
-    const { data: ticketRows } = await supabase
-      .from("tickets")
-      .select("*")
-      .in(
-        "request_id",
-        allRequests.map((r) => r.id)
-      );
+    const requestChunks = chunkArray(
+      allRequests.map((r) => r.id),
+      80
+    );
+    const ticketResponses = await Promise.all(
+      requestChunks.map((chunk) =>
+        supabase.from("tickets").select("*").in("request_id", chunk)
+      )
+    );
 
-    const typedTickets = (ticketRows ?? []) as TicketRow[];
+    const typedTickets = ticketResponses.flatMap(
+      (res) => (res.data ?? []) as TicketRow[]
+    );
     for (const ticket of typedTickets) {
       ticketByRequestId.set(ticket.request_id, ticket);
     }
@@ -154,6 +163,35 @@ export default async function TicketPage({
       qrDataUrlByTicketId.set(ticketId, dataUrl);
     }
   }
+
+  const historyItems: RequestHistoryItem[] = historyRequests.map((req) => {
+    const ticket = ticketByRequestId.get(req.id);
+    const entries =
+      req.service_type === "mass_intention"
+        ? readMassIntentionEntries(req.form_payload, {
+            massDate: req.mass_date,
+            massScheduleId: req.mass_schedule_id,
+          })
+        : [];
+    const summaryText = isCertificateServiceType(req.service_type)
+      ? readCertificateSubjectName(req.form_payload)
+      : entries.map((entry) => entry.intentionNames).filter(Boolean).join(", ");
+
+    return {
+      id: req.id,
+      referenceNo: req.reference_no,
+      serviceType: req.service_type,
+      status: req.status,
+      createdAt: req.created_at,
+      claimDate: req.claim_date,
+      staffRemarks: req.staff_remarks,
+      ticketCode: ticket?.ticket_code ?? null,
+      ticketStatus: ticket?.status ?? null,
+      scannedAt: ticket?.scanned_at ?? null,
+      summaryText,
+      intentionCount: entries.length,
+    };
+  });
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
@@ -413,57 +451,7 @@ export default async function TicketPage({
       {/* Request History */}
       <section className="print:hidden space-y-3">
         <h2 className="text-lg font-bold tracking-tight">Request History</h2>
-        {historyRequests.length > 0 ? (
-          <div className="space-y-3">
-            {historyRequests.map((req) => {
-              const ticket = ticketByRequestId.get(req.id);
-              return (
-                <div
-                  key={req.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-primary">
-                        {req.reference_no}
-                      </span>
-                      {ticket && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${TICKET_STATUS_BADGE[ticket.status]}`}
-                        >
-                          {ticket.ticket_code}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-semibold">
-                      {formatServiceTypeLabel(req.service_type)}
-                    </p>
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      <span>
-                        {ticket?.scanned_at
-                          ? `Claimed ${formatManilaTimestamp(ticket.scanned_at)}`
-                          : `Submitted ${formatManilaTimestamp(req.created_at)}`}
-                      </span>
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      REQUEST_STATUS_BADGE[req.status] ??
-                      "bg-muted text-foreground"
-                    }`}
-                  >
-                    {formatStatus(req.status)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
-            No past or archived requests yet.
-          </div>
-        )}
+        <RequestHistoryList items={historyItems} />
       </section>
     </PortalShell>
   );
