@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS } from "@/lib/utils/announcements";
 import {
   isValidOptionalPhMobile,
   PH_MOBILE_ERROR_MESSAGE,
@@ -12,6 +13,15 @@ export function normalizeTimeWithSeconds(value: string): string {
   return trimmed.length === 5 ? `${trimmed}:00` : trimmed;
 }
 
+const imageAltSchema = z
+  .string()
+  .trim()
+  .max(
+    MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS,
+    `Image description cannot exceed ${MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS} characters.`
+  )
+  .optional();
+
 export const announcementInputSchema = z.object({
   title: z
     .string()
@@ -24,6 +34,7 @@ export const announcementInputSchema = z.object({
     .min(10, "Announcement message must be at least 10 characters.")
     .max(4000, "Announcement message cannot exceed 4,000 characters."),
   publishNow: z.boolean(),
+  imageAlt: imageAltSchema,
 });
 
 export type AnnouncementInput = z.infer<typeof announcementInputSchema>;
@@ -40,6 +51,7 @@ export const announcementUpdateSchema = z.object({
     .trim()
     .min(10, "Announcement message must be at least 10 characters.")
     .max(4000, "Announcement message cannot exceed 4,000 characters."),
+  imageAlt: imageAltSchema,
 });
 
 export type AnnouncementUpdateInput = z.infer<typeof announcementUpdateSchema>;

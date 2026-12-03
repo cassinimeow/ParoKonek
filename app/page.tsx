@@ -12,6 +12,7 @@ import {
 import { PublicHeader } from "@/components/public-header";
 import { SiteFooter } from "@/components/site-footer";
 import { OpenAuthButton } from "@/components/auth/open-auth-button";
+import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
 import {
   OTHER_PARISH_SERVICES,
   PARISH_INFO,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,8 @@ interface PublishedAnnouncement {
   id: string;
   title: string;
   body: string;
+  imageUrl: string | null;
+  imageAlt: string | null;
   published_at: string | null;
   created_at: string;
 }
@@ -44,14 +48,22 @@ async function fetchLatestAnnouncements(): Promise<{
 
   const { data, error } = await supabase
     .from("announcements")
-    .select("id, title, body, published_at, created_at")
+    .select("id, title, body, image_path, image_alt, published_at, created_at")
     .eq("is_published", true)
     .is("archived_at", null)
     .order("published_at", { ascending: false })
     .limit(4);
 
   return {
-    announcements: data ?? [],
+    announcements: (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      imageUrl: getAnnouncementImagePublicUrl(row.image_path),
+      imageAlt: row.image_alt,
+      published_at: row.published_at,
+      created_at: row.created_at,
+    })),
     errorMessage: error?.message ?? null,
   };
 }
@@ -387,27 +399,36 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                   key={item.id}
                   className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs space-y-3"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-                        Parish Notice
-                      </span>
-                      <time
-                        dateTime={item.published_at ?? item.created_at}
-                        className="text-xs text-muted-foreground"
-                      >
-                        {formatAnnouncementDate(
-                          item.published_at,
-                          item.created_at
-                        )}
-                      </time>
+                  <div className="space-y-3">
+                    {item.imageUrl && (
+                      <AnnouncementCoverImage
+                        src={item.imageUrl}
+                        alt={item.imageAlt ?? item.title}
+                        compact
+                      />
+                    )}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                          Parish Notice
+                        </span>
+                        <time
+                          dateTime={item.published_at ?? item.created_at}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {formatAnnouncementDate(
+                            item.published_at,
+                            item.created_at
+                          )}
+                        </time>
+                      </div>
+                      <h3 className="text-base font-bold text-card-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.body}
+                      </p>
                     </div>
-                    <h3 className="text-base font-bold text-card-foreground">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
                   </div>
                 </article>
               ))}

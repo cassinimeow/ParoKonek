@@ -10,9 +10,11 @@ import {
   QrCode,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
+import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +59,7 @@ export default async function ParishionerHomePage({
     supabase
       ? supabase
           .from("announcements")
-          .select("id, title, body, published_at")
+          .select("id, title, body, image_path, image_alt, published_at")
           .eq("is_published", true)
           .is("archived_at", null)
           .order("published_at", { ascending: false })
@@ -240,17 +242,29 @@ export default async function ParishionerHomePage({
                     : "md:grid-cols-3"
               }`}
             >
-              {announcements.map((item) => (
-                <article
-                  key={item.id}
-                  className="rounded-xl border border-border bg-card p-4 shadow-xs space-y-2"
-                >
-                  <h3 className="text-sm font-bold text-card-foreground">{item.title}</h3>
-                  <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                    {item.body}
-                  </p>
-                </article>
-              ))}
+              {announcements.map((item) => {
+                const imageUrl = getAnnouncementImagePublicUrl(item.image_path);
+                return (
+                  <article
+                    key={item.id}
+                    className="rounded-xl border border-border bg-card p-4 shadow-xs space-y-2.5"
+                  >
+                    {imageUrl && (
+                      <AnnouncementCoverImage
+                        src={imageUrl}
+                        alt={item.image_alt ?? item.title}
+                        compact
+                      />
+                    )}
+                    <h3 className="text-sm font-bold text-card-foreground">
+                      {item.title}
+                    </h3>
+                    <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">

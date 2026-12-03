@@ -9,25 +9,36 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  ImagePlus,
   Loader2,
   Megaphone,
   Plus,
+  RotateCcw,
   Search,
   Send,
+  Trash2,
   X,
 } from "lucide-react";
+import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
 import {
   archiveAnnouncementAction,
   createAnnouncementAction,
   toggleAnnouncementPublishAction,
   updateAnnouncementAction,
 } from "@/lib/actions/admin";
+import {
+  MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS,
+  validateAnnouncementImageFile,
+} from "@/lib/utils/announcements";
 import { formatManilaTimestamp } from "@/lib/utils/requests-display";
 
 export interface AnnouncementItem {
   id: string;
   title: string;
   body: string;
+  imagePath: string | null;
+  imageUrl: string | null;
+  imageAlt: string | null;
   authorName: string;
   isPublished: boolean;
   publishedAt: string | null;
@@ -49,10 +60,20 @@ export function AnnouncementsManager({
   const [isPending, startTransition] = React.useTransition();
   const [busyId, setBusyId] = React.useState<string | null>(null);
 
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState("");
   const [body, setBody] = React.useState("");
   const [publishNow, setPublishNow] = React.useState(true);
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = React.useState<string | null>(
+    null
+  );
+  const [existingImageUrl, setExistingImageUrl] = React.useState<string | null>(
+    null
+  );
+  const [removeExistingImage, setRemoveExistingImage] = React.useState(false);
+  const [imageAlt, setImageAlt] = React.useState("");
 
   const [filter, setFilter] = React.useState<AnnouncementFilter>("all");
   const [search, setSearch] = React.useState("");
@@ -61,37 +82,97 @@ export function AnnouncementsManager({
     text: string;
   } | null>(null);
 
+  React.useEffect(() => {
+    if (!selectedFile) {
+      setLocalPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(selectedFile);
+    setLocalPreviewUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [selectedFile]);
+
+  const clearSelectedFile = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const resetForm = () => {
     setEditingId(null);
     setTitle("");
     setBody("");
     setPublishNow(true);
+    clearSelectedFile();
+    setExistingImageUrl(null);
+    setRemoveExistingImage(false);
+    setImageAlt("");
   };
 
   const handleStartEdit = (item: AnnouncementItem) => {
     setEditingId(item.id);
     setTitle(item.title);
     setBody(item.body);
+    clearSelectedFile();
+    setExistingImageUrl(item.imageUrl);
+    setRemoveExistingImage(false);
+    setImageAlt(item.imageAlt ?? "");
     setFeedback(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const handleImageFileChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+
+    const errorMessage = validateAnnouncementImageFile(file);
+    if (errorMessage) {
+      setFeedback({ type: "error", text: errorMessage });
+      event.target.value = "";
+      setSelectedFile(null);
+      return;
+    }
+
+    setFeedback(null);
+    setSelectedFile(file);
+    setRemoveExistingImage(false);
+  };
+
+  const activePreviewUrl =
+    localPreviewUrl ?? (!removeExistingImage ? existingImageUrl : null);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFeedback(null);
 
+    const formData = new FormData();
+    formData.set("title", title);
+    formData.set("body", body);
+    if (imageAlt.trim()) {
+      formData.set("imageAlt", imageAlt.trim());
+    }
+    if (selectedFile) {
+      formData.set("image", selectedFile);
+    }
+
     startTransition(async () => {
-      const result = editingId
-        ? await updateAnnouncementAction({
-            id: editingId,
-            title,
-            body,
-          })
-        : await createAnnouncementAction({
-            title,
-            body,
-            publishNow,
-          });
+      let result;
+      if (editingId) {
+        formData.set("id", editingId);
+        formData.set("removeImage", removeExistingImage ? "true" : "false");
+        result = await updateAnnouncementAction(formData);
+      } else {
+        formData.set("publishNow", publishNow ? "true" : "false");
+        result = await createAnnouncementAction(formData);
+      }
 
       if (result.success) {
         setFeedback({ type: "success", text: result.message });
@@ -308,6 +389,141 @@ export function AnnouncementsManager({
           />
         </div>
 
+        {/* Optional Cover Image Upload & Preview */}
+        <div className="space-y-3 rounded-xl border border-border bg-muted/25 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="announcement-image"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground"
+              >
+                <ImagePlus
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                <span>Cover Image (Optional)</span>
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Upload a parish poster or banner image (JPG, PNG, or WebP · max
+                5 MB).
+              </p>
+            </div>
+
+            {selectedFile ? (
+              <button
+                type="button"
+                onClick={clearSelectedFile}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear Selected Image</span>
+              </button>
+            ) : existingImageUrl && editingId ? (
+              removeExistingImage ? (
+                <button
+                  type="button"
+                  onClick={() => setRemoveExistingImage(false)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Keep Current Image</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRemoveExistingImage(true)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Remove Current Image</span>
+                </button>
+              )
+            ) : null}
+          </div>
+
+          <input
+            ref={fileInputRef}
+            id="announcement-image"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleImageFileChange}
+            className="block w-full cursor-pointer rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+
+          {removeExistingImage && !selectedFile && (
+            <p className="text-xs font-medium text-warning">
+              Existing cover image will be removed when you click Save Changes.
+            </p>
+          )}
+
+          {activePreviewUrl && (
+            <div className="space-y-3 pt-1">
+              <div className="overflow-hidden rounded-xl border border-border bg-card">
+                <p className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                  {selectedFile
+                    ? `Selected Preview: ${selectedFile.name}`
+                    : "Current Cover Image"}
+                </p>
+                <div className="p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activePreviewUrl}
+                    alt={imageAlt.trim() || title.trim() || "Announcement cover preview"}
+                    className="max-h-64 w-full rounded-lg object-cover"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="announcement-image-alt"
+                    className="text-xs font-semibold text-foreground"
+                  >
+                    Image Description / Alt Text{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (Optional, for screen readers)
+                    </span>
+                  </label>
+                  <span
+                    id="announcement-image-alt-counter"
+                    aria-live={
+                      imageAlt.length >= MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS - 20
+                        ? "polite"
+                        : "off"
+                    }
+                    className={`text-[11px] font-medium tabular-nums ${
+                      imageAlt.length >= MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS
+                        ? "text-destructive"
+                        : imageAlt.length >= MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS - 20
+                        ? "text-warning"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {imageAlt.length}/{MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS}
+                  </span>
+                </div>
+                <input
+                  id="announcement-image-alt"
+                  name="imageAlt"
+                  type="text"
+                  maxLength={MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS}
+                  aria-describedby="announcement-image-alt-counter"
+                  value={imageAlt}
+                  onChange={(e) =>
+                    setImageAlt(
+                      e.target.value.slice(0, MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS)
+                    )
+                  }
+                  placeholder="e.g. Holy Week confession and Mass schedule poster"
+                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           {!editingId ? (
             <label
@@ -436,37 +652,52 @@ export function AnnouncementsManager({
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isArchived ? (
-                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                          Archived
+                  <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-start">
+                    {item.imageUrl && (
+                      <div className="w-full shrink-0 sm:w-40">
+                        <AnnouncementCoverImage
+                          src={item.imageUrl}
+                          alt={item.imageAlt ?? item.title}
+                          compact
+                        />
+                      </div>
+                    )}
+
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isArchived ? (
+                          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                            Archived
+                          </span>
+                        ) : item.isPublished ? (
+                          <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-success">
+                            Published
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">
+                            Draft
+                          </span>
+                        )}
+                        <h3 className="text-base font-bold text-foreground">
+                          {item.title}
+                        </h3>
+                      </div>
+
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                        {item.body}
+                      </p>
+
+                      <p className="pt-1 text-xs text-muted-foreground">
+                        Posted by{" "}
+                        <span className="font-medium text-foreground">
+                          {item.authorName}
                         </span>
-                      ) : item.isPublished ? (
-                        <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-success">
-                          Published
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">
-                          Draft
-                        </span>
-                      )}
-                      <h3 className="text-base font-bold text-foreground">
-                        {item.title}
-                      </h3>
+                        {" · "}
+                        {item.publishedAt
+                          ? `Published ${formatManilaTimestamp(item.publishedAt)}`
+                          : `Created ${formatManilaTimestamp(item.createdAt)}`}
+                      </p>
                     </div>
-
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
-
-                    <p className="pt-1 text-xs text-muted-foreground">
-                      Posted by <span className="font-medium text-foreground">{item.authorName}</span>
-                      {" · "}
-                      {item.publishedAt
-                        ? `Published ${formatManilaTimestamp(item.publishedAt)}`
-                        : `Created ${formatManilaTimestamp(item.createdAt)}`}
-                    </p>
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">

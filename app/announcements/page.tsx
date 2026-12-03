@@ -13,6 +13,7 @@ import {
 import { PARISH_INFO } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 
 export const dynamic = "force-dynamic";
 
@@ -35,13 +36,21 @@ async function fetchPublishedAnnouncements(): Promise<{
 
   const { data, error } = await supabase
     .from("announcements")
-    .select("id, title, body, published_at, created_at")
+    .select("id, title, body, image_path, image_alt, published_at, created_at")
     .eq("is_published", true)
     .is("archived_at", null)
     .order("published_at", { ascending: false });
 
   return {
-    items: data ?? [],
+    items: (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      image_url: getAnnouncementImagePublicUrl(row.image_path),
+      image_alt: row.image_alt,
+      published_at: row.published_at,
+      created_at: row.created_at,
+    })),
     errorMessage: error?.message ?? null,
   };
 }

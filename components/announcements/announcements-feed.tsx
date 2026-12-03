@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import { Search, Megaphone, Calendar } from "lucide-react";
+import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
 
 export interface AnnouncementItem {
   id: string;
   title: string;
   body: string;
+  image_url?: string | null;
+  image_alt?: string | null;
   published_at: string | null;
   created_at: string;
 }
@@ -73,31 +76,41 @@ export function AnnouncementsFeed({
       {/* Announcements list or empty state */}
       {filtered.length > 0 ? (
         <div className="space-y-4">
-          {filtered.map((item) => (
+          {filtered.map((item, idx) => (
             <article
               key={item.id}
-              className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-3"
+              className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                  <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Official Parish Announcement</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                  <time dateTime={item.published_at ?? item.created_at}>
-                    {formatDate(item.published_at, item.created_at)}
-                  </time>
-                </span>
+              {item.image_url && (
+                <AnnouncementCoverImage
+                  src={item.image_url}
+                  alt={item.image_alt ?? item.title}
+                  priority={idx === 0}
+                />
+              )}
+
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
+                    <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Official Parish Announcement</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                    <time dateTime={item.published_at ?? item.created_at}>
+                      {formatDate(item.published_at, item.created_at)}
+                    </time>
+                  </span>
+                </div>
+
+                <h2 className="text-lg font-bold text-card-foreground sm:text-xl">
+                  {item.title}
+                </h2>
+
+                <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  {item.body}
+                </p>
               </div>
-
-              <h2 className="text-lg font-bold text-card-foreground sm:text-xl">
-                {item.title}
-              </h2>
-
-              <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {item.body}
-              </p>
             </article>
           ))}
         </div>
