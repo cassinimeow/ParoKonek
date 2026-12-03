@@ -10,6 +10,11 @@ import {
   profileUpdateSchema,
   type ProfileUpdateInput,
 } from "@/lib/validations/requests";
+import {
+  FULL_NAME_MAX_LENGTH,
+  normalizeFullName,
+  sanitizeFullNameInput,
+} from "@/lib/utils/name";
 import { normalizePhMobileToE164 } from "@/lib/utils/phone";
 import { updateProfileAction } from "@/lib/actions/requests";
 
@@ -90,14 +95,39 @@ export function ProfileForm({
         <label htmlFor="profile-fullname" className="block text-xs font-semibold">
           Full Name
         </label>
-        <input
-          id="profile-fullname"
-          type="text"
-          {...form.register("fullName")}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        <Controller
+          control={form.control}
+          name="fullName"
+          render={({ field }) => (
+            <input
+              id="profile-fullname"
+              name="fullName"
+              type="text"
+              autoComplete="name"
+              maxLength={FULL_NAME_MAX_LENGTH}
+              value={field.value ?? ""}
+              onChange={(event) => {
+                field.onChange(sanitizeFullNameInput(event.target.value));
+              }}
+              onBlur={() => {
+                field.onChange(normalizeFullName(field.value ?? ""));
+                field.onBlur();
+              }}
+              aria-invalid={Boolean(form.formState.errors.fullName)}
+              aria-describedby={
+                form.formState.errors.fullName
+                  ? "profile-fullname-error profile-fullname-help"
+                  : "profile-fullname-help"
+              }
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            />
+          )}
         />
+        <p id="profile-fullname-help" className="text-[11px] text-muted-foreground">
+          Letters, spaces, periods (.), hyphens (-), and apostrophes (&apos;) only.
+        </p>
         {form.formState.errors.fullName && (
-          <p className="text-xs text-destructive">
+          <p id="profile-fullname-error" className="text-xs text-destructive">
             {form.formState.errors.fullName.message}
           </p>
         )}

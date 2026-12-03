@@ -1,5 +1,12 @@
 import { z } from "zod";
 import {
+  FULL_NAME_ERROR_MESSAGE,
+  FULL_NAME_MAX_LENGTH,
+  FULL_NAME_MIN_LENGTH,
+  isValidFullName,
+  normalizeFullName,
+} from "@/lib/utils/name";
+import {
   isValidOptionalPhMobile,
   PH_MOBILE_ERROR_MESSAGE,
 } from "@/lib/utils/phone";
@@ -202,9 +209,19 @@ export type MassIntentionBatchInput = z.infer<typeof massIntentionBatchSchema>;
 export const profileUpdateSchema = z.object({
   fullName: z
     .string()
-    .trim()
-    .min(2, "Full name must be at least 2 characters.")
-    .max(100, "Full name must not exceed 100 characters."),
+    .transform(normalizeFullName)
+    .refine(
+      (value) => value.length >= FULL_NAME_MIN_LENGTH,
+      "Full name must be at least 2 characters."
+    )
+    .refine(
+      (value) => value.length <= FULL_NAME_MAX_LENGTH,
+      "Full name must not exceed 100 characters."
+    )
+    .refine(
+      (value) => isValidFullName(value, FULL_NAME_MAX_LENGTH),
+      FULL_NAME_ERROR_MESSAGE
+    ),
   contactNumber: z
     .string()
     .trim()
