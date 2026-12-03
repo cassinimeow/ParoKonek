@@ -2,6 +2,17 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 12 — Announcement Cover Images] - 2026-12-03 (`phase-12-announcement-images`)
+
+### Added
+- **Announcement Cover Image Schema & Storage Bucket (`supabase/migrations/20261203000002_announcement_images.sql`, `types/database.ts`):** Added `image_path` (`text`) and `image_alt` (`text`, `<= 200` chars `NOT VALID` check constraint) to `public.announcements`, provisioned the public `announcement-images` Supabase Storage bucket (`5 MB` max, `image/jpeg`, `image/png`, `image/webp`), and added 4 `storage.objects` RLS policies scoped via `(select private.is_staff_or_admin())`.
+- **Announcement Image Utilities & Shared Cover Component (`lib/utils/announcements.ts`, `components/announcements/announcement-cover-image.tsx`):** Added `ANNOUNCEMENT_IMAGES_BUCKET`, MIME/size validation (`validateAnnouncementImageFile`), file-header magic-byte verification (`hasValidImageMagicBytes`), path-traversal-safe public URL resolution (`getAnnouncementImagePublicUrl`), and `<AnnouncementCoverImage />` featuring a responsive `16:9` zero-CLS frame (`width={960}`, `height={540}`, `unoptimized`, priority/lazy loading, `onError` fallback, and semantic Tailwind tokens).
+
+### Changed
+- **Server-Side Upload, Replace & Cleanup Pipeline (`lib/validations/admin.ts`, `lib/actions/admin.ts`):** Extended `announcementInputSchema` and `announcementUpdateSchema` with optional `imageAlt` (`max 200`), refactored `uploadAnnouncementImageIfPresent()` and `removeAnnouncementImageQuietly()`, and upgraded `createAnnouncementAction` and `updateAnnouncementAction` to accept `FormData` alongside plain objects—enforcing magic-byte checks, rollback storage cleanup on failed DB writes, automatic cleanup of replaced/removed images, audit-log metadata, and `/home` revalidation.
+- **Staff Announcements Composer & Public Feeds (`app/staff/announcements/page.tsx`, `components/staff/announcements-manager.tsx`, `app/announcements/page.tsx`, `components/announcements/announcements-feed.tsx`, `app/page.tsx`, `app/home/page.tsx`):** Added optional cover-image picker, `URL.createObjectURL` live preview with unmount/change cleanup, `Clear Selected Image`, Edit-mode replace/remove controls (`Remove Current Image` / `Undo Remove`), accessible `0/200` outside alt-text counter, `FormData` submissions, compact staff thumbnails, and `16:9` cover posters across `/`, `/home`, and `/announcements`.
+
+
 ## [Phase 11 — Filtering & 5-Per-Page Pagination] - 2026-12-03 (`phase-11-pagination-and-history`)
 
 ### Added
