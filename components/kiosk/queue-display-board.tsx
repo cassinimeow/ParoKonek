@@ -199,6 +199,19 @@ export function QueueDisplayBoard({
 
           {primaryServing ? (
             <div className="my-auto space-y-4 py-8 text-center">
+              <div className="flex justify-center">
+                <span
+                  className={`inline-flex rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                    primaryServing.queueNumber.startsWith("C-")
+                      ? "bg-info/15 text-info"
+                      : "bg-secondary text-secondary-foreground"
+                  }`}
+                >
+                  {primaryServing.queueNumber.startsWith("C-")
+                    ? "Online Claim"
+                    : "Walk-In Request"}
+                </span>
+              </div>
               <p className="font-mono text-7xl font-black tracking-tight text-primary sm:text-8xl lg:text-9xl">
                 {primaryServing.queueNumber}
               </p>
@@ -206,8 +219,9 @@ export function QueueDisplayBoard({
                 {formatServiceTypeLabel(primaryServing.serviceType)}
               </p>
               <p className="mx-auto max-w-md rounded-xl bg-accent/60 px-4 py-2.5 text-sm font-semibold text-accent-foreground sm:text-base">
-                Please proceed to the parish counter and present a valid
-                physical ID.
+                {primaryServing.queueNumber.startsWith("C-")
+                  ? "Please proceed to the parish counter and present your QR pass and valid physical ID."
+                  : "Please proceed to the parish counter and present a valid physical ID."}
               </p>
             </div>
           ) : (
@@ -216,12 +230,12 @@ export function QueueDisplayBoard({
                 — — —
               </p>
               <p className="text-lg font-bold text-foreground sm:text-xl">
-                Ready for Walk-In Guests
+                Ready for Counter Visitors
               </p>
               <p className="text-sm text-muted-foreground sm:text-base">
                 {waiting.length > 0
                   ? "Staff will call the next waiting queue number shortly."
-                  : "Use the parish kiosk tablet or visit /walk-in to receive a queue number."}
+                  : "Walk-in visitors and online claim check-ins appear here in arrival order."}
               </p>
             </div>
           )}
@@ -312,6 +326,17 @@ export function QueueDisplayBoard({
                       </span>
                       <span className="font-mono text-2xl font-black text-primary">
                         {entry.queueNumber}
+                      </span>
+                      <span
+                        className={`hidden rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-flex ${
+                          entry.queueNumber.startsWith("C-")
+                            ? "bg-info/15 text-info"
+                            : "bg-secondary text-secondary-foreground"
+                        }`}
+                      >
+                        {entry.queueNumber.startsWith("C-")
+                          ? "Online Claim"
+                          : "Walk-In"}
                       </span>
                     </div>
                     <span className="text-right text-sm font-semibold text-foreground">

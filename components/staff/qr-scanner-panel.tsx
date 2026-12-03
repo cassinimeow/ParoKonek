@@ -42,7 +42,11 @@ import type { Html5Qrcode } from "html5-qrcode";
 
 const QR_READER_ELEMENT_ID = "parokonek-qr-reader";
 
-export function QrScannerPanel(): React.ReactElement {
+export function QrScannerPanel({
+  initialCode = "",
+}: {
+  initialCode?: string;
+} = {}): React.ReactElement {
   const router = useRouter();
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -51,7 +55,7 @@ export function QrScannerPanel(): React.ReactElement {
   const [cameraBusy, setCameraBusy] = React.useState(false);
   const [cameraError, setCameraError] = React.useState<string | null>(null);
 
-  const [manualCode, setManualCode] = React.useState("");
+  const [manualCode, setManualCode] = React.useState(initialCode);
   const [lookingUp, setLookingUp] = React.useState(false);
   const [lookupError, setLookupError] = React.useState<string | null>(null);
 
@@ -135,6 +139,15 @@ export function QrScannerPanel(): React.ReactElement {
       setLookingUp(false);
     }
   }, []);
+
+  const initialLookupRanRef = React.useRef(false);
+  React.useEffect(() => {
+    const trimmed = initialCode.trim();
+    if (!trimmed || initialLookupRanRef.current) return;
+    initialLookupRanRef.current = true;
+    setManualCode(trimmed);
+    void performLookup(trimmed);
+  }, [initialCode, performLookup]);
 
   const handleStartCamera = async () => {
     setCameraError(null);

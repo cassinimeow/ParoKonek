@@ -1,5 +1,12 @@
 import { z } from "zod";
 import {
+  FULL_NAME_ERROR_MESSAGE,
+  FULL_NAME_MAX_LENGTH,
+  FULL_NAME_MIN_LENGTH,
+  isValidFullName,
+  normalizeFullName,
+} from "@/lib/utils/name";
+import {
   isValidOptionalPhMobile,
   PH_MOBILE_ERROR_MESSAGE,
 } from "@/lib/utils/phone";
@@ -25,9 +32,19 @@ export const signUpSchema = z
   .object({
     fullName: z
       .string()
-      .trim()
-      .min(2, "Please enter your full name (at least 2 characters).")
-      .max(100, "Full name must not exceed 100 characters."),
+      .transform(normalizeFullName)
+      .refine(
+        (value) => value.length >= FULL_NAME_MIN_LENGTH,
+        "Please enter your full name (at least 2 characters)."
+      )
+      .refine(
+        (value) => value.length <= FULL_NAME_MAX_LENGTH,
+        "Full name must not exceed 100 characters."
+      )
+      .refine(
+        (value) => isValidFullName(value, FULL_NAME_MAX_LENGTH),
+        FULL_NAME_ERROR_MESSAGE
+      ),
     contactNumber: z
       .string()
       .trim()

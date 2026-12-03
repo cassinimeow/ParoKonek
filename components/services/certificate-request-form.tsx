@@ -124,6 +124,16 @@ export function CertificateRequestForm({
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
+  const redirectTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const todayIso = React.useMemo(() => getTodayManilaIsoClient(), []);
   const serviceMeta = getParishServiceByType(serviceType);
@@ -218,15 +228,25 @@ export function CertificateRequestForm({
         return;
       }
 
-      router.push("/ticket?submitted=1");
-      router.refresh();
+      setIsRedirecting(true);
+      router.replace("/ticket?submitted=1");
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = window.setTimeout(() => {
+        if (window.location.pathname !== "/ticket") {
+          window.location.assign("/ticket?submitted=1");
+        }
+      }, 1500);
     } catch {
+      setIsRedirecting(false);
       setServerError(
         "Upload failed before reaching the server. Please make sure your ID file is 5 MB or smaller and try again."
       );
     }
   };
 
+  const isBusy = form.formState.isSubmitting || isRedirecting;
   const errors = form.formState.errors;
 
   const inputClass = (hasError: boolean) =>
@@ -238,6 +258,7 @@ export function CertificateRequestForm({
     <form
       onSubmit={form.handleSubmit(onSubmit)}
       noValidate
+      data-submitting={isBusy ? "true" : undefined}
       className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6"
     >
       {serverError && (
@@ -825,14 +846,16 @@ export function CertificateRequestForm({
 
       <button
         type="submit"
-        disabled={form.formState.isSubmitting}
+        disabled={isBusy}
         className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
       >
-        {form.formState.isSubmitting && (
+        {isBusy && (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         )}
         <span>
-          {form.formState.isSubmitting
+          {isRedirecting
+            ? "Redirecting to My Ticket..."
+            : form.formState.isSubmitting
             ? "Submitting Request..."
             : `Submit ${buttonLabel} Request`}
         </span>

@@ -35,8 +35,16 @@ interface LinkedRequestInfo {
   walk_in_full_name: string | null;
 }
 
-export default async function StaffScannerPage(): Promise<React.ReactElement> {
-  const user = await requireStaffPageUser("/staff/scanner");
+export default async function StaffScannerPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string }>;
+}): Promise<React.ReactElement> {
+  const [user, resolvedSearchParams] = await Promise.all([
+    requireStaffPageUser("/staff/scanner"),
+    searchParams,
+  ]);
+  const initialCode = resolvedSearchParams.code?.trim() || "";
   const supabase = await createClient();
 
   let recentScans: RecentScannedTicket[] = [];
@@ -119,7 +127,7 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
         </p>
       </header>
 
-      <QrScannerPanel />
+      <QrScannerPanel initialCode={initialCode} />
 
       {/* Recently Claimed Tickets */}
       <section className="space-y-3">
