@@ -296,7 +296,7 @@ export function NotificationBell({
 
       <button
         type="button"
-        {...({ popovertarget: popoverId } as Record<string, string>)}
+        popoverTarget={popoverId}
         aria-label={
           unreadCount > 0
             ? `Notifications (${unreadCount} unread)`
@@ -319,7 +319,7 @@ export function NotificationBell({
       <div
         ref={popoverRef}
         id={popoverId}
-        {...({ popover: "auto" } as Record<string, string>)}
+        popover="auto"
         aria-label="Notifications"
         data-testid="notification-popover"
         className="notification-popover z-50 w-[min(calc(100vw-1.5rem),23rem)] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
