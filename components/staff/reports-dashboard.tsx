@@ -12,14 +12,19 @@ import {
   Printer,
 } from "lucide-react";
 import {
+  ALL_REPORT_SERVICE_TYPES,
   buildMonthlyReportSummary,
   buildRecentMonthOptions,
+  normalizeReportServiceFilter,
   type ReportRequestRecord,
+  type ReportServiceFilter,
   type ReportTicketRecord,
 } from "@/lib/utils/reports";
 import {
   formatIntentionTypeLabel,
   formatRequestStatus,
+  formatServiceTypeLabel,
+  isCertificateServiceType,
 } from "@/lib/utils/requests-display";
 import type { RequestStatus } from "@/types/database";
 
@@ -63,9 +68,8 @@ export function ReportsDashboard({
   initialMonth,
 }: ReportsDashboardProps): React.ReactElement {
   const [selectedMonth, setSelectedMonth] = React.useState<string>(initialMonth);
-  const [serviceFilter, setServiceFilter] = React.useState<
-    "all" | "baptismal_cert" | "mass_intention"
-  >("all");
+  const [serviceFilter, setServiceFilter] =
+    React.useState<ReportServiceFilter>("all");
 
   const monthOptions = React.useMemo(
     () => buildRecentMonthOptions(requests, 6),
@@ -79,6 +83,9 @@ export function ReportsDashboard({
 
   const serviceScopedRequests = React.useMemo(() => {
     if (serviceFilter === "all") return requests;
+    if (serviceFilter === "certificates") {
+      return requests.filter((r) => isCertificateServiceType(r.service_type));
+    }
     return requests.filter((r) => r.service_type === serviceFilter);
   }, [requests, serviceFilter]);
 
@@ -101,12 +108,16 @@ export function ReportsDashboard({
     ...summary.trend.map((point) => point.totalRequests)
   );
 
-  const baptismalShare =
+  const certificateShare =
     summary.totalRequests > 0
-      ? Math.round((summary.baptismalCount / summary.totalRequests) * 100)
+      ? Math.round((summary.certificateCount / summary.totalRequests) * 100)
       : 0;
   const intentionShare =
-    summary.totalRequests > 0 ? 100 - baptismalShare : 0;
+    summary.totalRequests > 0 ? 100 - certificateShare : 0;
+  const intentionDenominator = Math.max(
+    summary.totalIntentionEntries,
+    summary.massIntentionCount
+  );
 
   const exportHref = `/api/staff/reports/export?month=${encodeURIComponent(
     selectedMonth
@@ -152,18 +163,17 @@ export function ReportsDashboard({
               name="serviceType"
               value={serviceFilter}
               onChange={(e) =>
-                setServiceFilter(
-                  e.target.value === "baptismal_cert" ||
-                    e.target.value === "mass_intention"
-                    ? e.target.value
-                    : "all"
-                )
+                setServiceFilter(normalizeReportServiceFilter(e.target.value))
               }
               className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="all">All Parish Services</option>
-              <option value="baptismal_cert">Baptismal Certificates</option>
-              <option value="mass_intention">Mass Intentions</option>
+              <option value="certificates">All Certificate Requests</option>
+              {ALL_REPORT_SERVICE_TYPES.map((st) => (
+                <option key={st} value={st}>
+                  {formatServiceTypeLabel(st)}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -318,15 +328,15 @@ export function ReportsDashboard({
               </h2>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Share of Baptismal Certificate vs. Mass Intention filings
+              Share of Parish Certificate vs. Mass Intention filings
             </p>
           </div>
 
           <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-4">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-foreground">
-                Baptismal Certificates: {summary.baptismalCount} (
-                {baptismalShare}%)
+                Parish Certificates: {summary.certificateCount} (
+                {certificateShare}%)
               </span>
               <span className="text-foreground">
                 Mass Intentions: {summary.massIntentionCount} ({intentionShare}
@@ -339,8 +349,8 @@ export function ReportsDashboard({
                 <>
                   <div
                     className="h-full bg-primary"
-                    style={{ width: `${baptismalShare}%` }}
-                    title={`Baptismal Certificates: ${summary.baptismalCount}`}
+                    style={{ width: `${certificateShare}%` }}
+                    title={`Parish Certificates: ${summary.certificateCount}`}
                   />
                   <div
                     className="h-full bg-gold"
@@ -350,6 +360,24 @@ export function ReportsDashboard({
                 </>
               )}
             </div>
+
+            {summary.certificateCount > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {ALL_REPORT_SERVICE_TYPES.filter(
+                  (st) =>
+                    isCertificateServiceType(st) &&
+                    (summary.serviceTypeCounts[st] ?? 0) > 0
+                ).map((st) => (
+                  <span
+                    key={st}
+                    className="rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground"
+                  >
+                    {formatServiceTypeLabel(st)}:{" "}
+                    <strong>{summary.serviceTypeCounts[st]}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="space-y-2.5">
@@ -367,8 +395,8 @@ export function ReportsDashboard({
               (typeKey) => {
                 const val = summary.intentionCounts[typeKey] ?? 0;
                 const pct =
-                  summary.massIntentionCount > 0
-                    ? Math.round((val / summary.massIntentionCount) * 100)
+                  intentionDenominator > 0
+                    ? Math.round((val / intentionDenominator) * 100)
                     : 0;
                 return (
                   <div key={typeKey} className="space-y-1">
@@ -424,7 +452,7 @@ export function ReportsDashboard({
                   Month
                 </th>
                 <th scope="col" className="px-4 py-3">
-                  Baptismal
+                  Certificates
                 </th>
                 <th scope="col" className="px-4 py-3">
                   Mass Intention
@@ -463,10 +491,10 @@ export function ReportsDashboard({
                       {point.label}
                     </th>
                     <td
-                      data-label="Baptismal"
+                      data-label="Certificates"
                       className="px-4 py-3 text-muted-foreground"
                     >
-                      {point.baptismalCount}
+                      {point.certificateCount}
                     </td>
                     <td
                       data-label="Mass Intention"

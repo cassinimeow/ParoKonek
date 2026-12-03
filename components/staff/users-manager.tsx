@@ -12,6 +12,9 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { PhMobileInput } from "@/components/ph-mobile-input";
+import { PaginationControls } from "@/components/pagination-controls";
+import { DEFAULT_PAGE_SIZE, paginateItems } from "@/lib/utils/pagination";
 import {
   createStaffUserAction,
   updateUserRoleAction,
@@ -61,6 +64,7 @@ export function UsersManager({
 
   const [roleFilter, setRoleFilter] = React.useState<"all" | UserRole>("all");
   const [search, setSearch] = React.useState("");
+  const [currentPage, setCurrentPage] = React.useState(1);
   const [pendingRoles, setPendingRoles] = React.useState<
     Record<string, UserRole>
   >(() =>
@@ -110,6 +114,17 @@ export function UsersManager({
       );
     });
   }, [initialUsers, roleFilter, search]);
+
+  const paginated = React.useMemo(
+    () => paginateItems(filteredUsers, currentPage, DEFAULT_PAGE_SIZE),
+    [filteredUsers, currentPage]
+  );
+
+  React.useEffect(() => {
+    if (currentPage !== paginated.currentPage) {
+      setCurrentPage(paginated.currentPage);
+    }
+  }, [currentPage, paginated.currentPage]);
 
   const handleRoleUpdate = (userRow: DirectoryUserRow) => {
     const nextRole = pendingRoles[userRow.id] ?? userRow.role;
@@ -329,17 +344,15 @@ export function UsersManager({
                 htmlFor="staff-contact"
                 className="text-xs font-semibold text-foreground"
               >
-                Mobile Number (Optional)
+                Mobile Number (Optional, PH +63)
               </label>
-              <input
+              <PhMobileInput
                 id="staff-contact"
                 name="contactNumber"
-                type="tel"
-                autoComplete="tel"
                 value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-                placeholder="09171234567"
-                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={setContactNumber}
+                placeholder="9171234567"
+                compact
               />
             </div>
 
@@ -407,7 +420,10 @@ export function UsersManager({
                 key={tab.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setRoleFilter(tab.id)}
+                onClick={() => {
+                  setRoleFilter(tab.id);
+                  setCurrentPage(1);
+                }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
                     ? "bg-primary text-primary-foreground shadow-xs"
@@ -433,7 +449,10 @@ export function UsersManager({
             name="q"
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Search name, email, or phone..."
             className="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
@@ -447,11 +466,25 @@ export function UsersManager({
           <p className="text-sm font-semibold text-foreground">
             No matching accounts found
           </p>
+          {(roleFilter !== "all" || search.trim().length > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                setRoleFilter("all");
+                setSearch("");
+                setCurrentPage(1);
+              }}
+              className="mt-1 inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Clear Filters
+            </button>
+          )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-          <div className="divide-y divide-border">
-            {filteredUsers.map((userRow) => {
+        <div className="space-y-4">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+            <div className="divide-y divide-border" data-testid="users-directory-items">
+              {paginated.items.map((userRow) => {
               const isSelf = userRow.id === currentAdminId;
               const selectedRole = pendingRoles[userRow.id] ?? userRow.role;
               const isDirty = selectedRole !== userRow.role;
@@ -530,8 +563,20 @@ export function UsersManager({
                   </div>
                 </div>
               );
-            })}
+              })}
+            </div>
           </div>
+
+          <PaginationControls
+            currentPage={paginated.currentPage}
+            totalPages={paginated.totalPages}
+            totalItems={paginated.totalItems}
+            startIndex={paginated.startIndex}
+            endIndex={paginated.endIndex}
+            onPageChange={setCurrentPage}
+            ariaLabel="User directory"
+            itemLabel="accounts"
+          />
         </div>
       )}
     </div>

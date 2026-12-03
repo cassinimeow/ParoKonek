@@ -6,6 +6,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 import {
+  ANNOUNCEMENT_IMAGES_BUCKET,
+  getAnnouncementImageExtension,
+  hasValidImageMagicBytes,
+  validateAnnouncementImageFile,
+} from "@/lib/utils/announcements";
+import {
   announcementInputSchema,
   announcementUpdateSchema,
   closedDateInputSchema,
@@ -113,6 +119,7 @@ async function tryWriteAdminAuditLog(params: {
 
 function revalidatePhase6Paths(): void {
   revalidatePath("/");
+  revalidatePath("/home");
   revalidatePath("/announcements");
   revalidatePath("/schedules");
   revalidatePath("/services");
@@ -126,17 +133,104 @@ function revalidatePhase6Paths(): void {
   revalidatePath("/staff/audit-logs");
 }
 
+async function uploadAnnouncementImageIfPresent(params: {
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>;
+  userId: string;
+  imageEntry: FormDataEntryValue | null;
+}): Promise<
+  | { ok: true; path: string | null }
+  | { ok: false; message: string }
+> {
+  const { supabase, userId, imageEntry } = params;
+  if (!(imageEntry instanceof File) || imageEntry.size === 0) {
+    return { ok: true, path: null };
+  }
+
+  const fileError = validateAnnouncementImageFile(imageEntry);
+  if (fileError) {
+    return { ok: false, message: fileError };
+  }
+
+  const ext = getAnnouncementImageExtension(imageEntry.type);
+  if (!ext) {
+    return {
+      ok: false,
+      message: "Please choose a JPG, PNG, or WebP image for the announcement cover.",
+    };
+  }
+
+  const buffer = await imageEntry.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (!hasValidImageMagicBytes(bytes, imageEntry.type)) {
+    return {
+      ok: false,
+      message:
+        "The uploaded file does not appear to be a valid JPG, PNG, or WebP image.",
+    };
+  }
+
+  const normalizedMime =
+    imageEntry.type.trim().toLowerCase() === "image/jpg"
+      ? "image/jpeg"
+      : imageEntry.type.trim().toLowerCase();
+  const storagePath = `${userId}/${crypto.randomUUID()}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(ANNOUNCEMENT_IMAGES_BUCKET)
+    .upload(storagePath, bytes, {
+      contentType: normalizedMime,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return {
+      ok: false,
+      message:
+        uploadError.message || "Could not upload the announcement cover image.",
+    };
+  }
+
+  return { ok: true, path: storagePath };
+}
+
+async function removeAnnouncementImageQuietly(
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
+  storagePath: string | null | undefined
+): Promise<void> {
+  if (!storagePath) return;
+  try {
+    const { error } = await supabase.storage
+      .from(ANNOUNCEMENT_IMAGES_BUCKET)
+      .remove([storagePath]);
+    if (error) {
+      console.warn("Announcement image cleanup skipped:", error.message);
+    }
+  } catch (err) {
+    console.warn("Announcement image cleanup skipped:", err);
+  }
+}
+
 // ============================================================================
 // ANNOUNCEMENTS (Staff + Admin)
 // ============================================================================
 
 export async function createAnnouncementAction(
-  rawInput: AnnouncementInput
+  rawInput: AnnouncementInput | FormData
 ): Promise<AdminActionResult> {
   const actor = await requireActor(["staff", "admin"]);
   if (!actor.ok) return { success: false, message: actor.message };
 
-  const parsed = announcementInputSchema.safeParse(rawInput);
+  const isFormData = rawInput instanceof FormData;
+  const parsedInput = isFormData
+    ? {
+        title: String(rawInput.get("title") ?? ""),
+        body: String(rawInput.get("body") ?? ""),
+        publishNow: rawInput.get("publishNow") === "true",
+        imageAlt: String(rawInput.get("imageAlt") ?? "") || undefined,
+      }
+    : rawInput;
+
+  const parsed = announcementInputSchema.safeParse(parsedInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -145,12 +239,26 @@ export async function createAnnouncementAction(
     };
   }
 
+  const uploadRes = await uploadAnnouncementImageIfPresent({
+    supabase: actor.supabase,
+    userId: actor.userId,
+    imageEntry: isFormData ? rawInput.get("image") : null,
+  });
+  if (!uploadRes.ok) {
+    return { success: false, message: uploadRes.message };
+  }
+
+  const uploadedPath = uploadRes.path;
+  const cleanedAlt = uploadedPath ? parsed.data.imageAlt?.trim() || null : null;
+
   const nowIso = new Date().toISOString();
   const { data: created, error } = await actor.supabase
     .from("announcements")
     .insert({
       title: parsed.data.title,
       body: parsed.data.body,
+      image_path: uploadedPath,
+      image_alt: cleanedAlt,
       posted_by: actor.userId,
       is_published: parsed.data.publishNow,
       published_at: parsed.data.publishNow ? nowIso : null,
@@ -159,6 +267,7 @@ export async function createAnnouncementAction(
     .single();
 
   if (error || !created) {
+    await removeAnnouncementImageQuietly(actor.supabase, uploadedPath);
     return {
       success: false,
       message: error?.message ?? "Could not create announcement.",
@@ -173,7 +282,10 @@ export async function createAnnouncementAction(
     entity: "announcements",
     entityId: created.id,
     newStatus: parsed.data.publishNow ? "published" : "draft",
-    metadata: { title: parsed.data.title },
+    metadata: {
+      title: parsed.data.title,
+      has_image: Boolean(uploadedPath),
+    },
   });
 
   revalidatePhase6Paths();
@@ -186,12 +298,23 @@ export async function createAnnouncementAction(
 }
 
 export async function updateAnnouncementAction(
-  rawInput: AnnouncementUpdateInput
+  rawInput: AnnouncementUpdateInput | FormData
 ): Promise<AdminActionResult> {
   const actor = await requireActor(["staff", "admin"]);
   if (!actor.ok) return { success: false, message: actor.message };
 
-  const parsed = announcementUpdateSchema.safeParse(rawInput);
+  const isFormData = rawInput instanceof FormData;
+  const removeImage = isFormData && rawInput.get("removeImage") === "true";
+  const parsedInput = isFormData
+    ? {
+        id: String(rawInput.get("id") ?? ""),
+        title: String(rawInput.get("title") ?? ""),
+        body: String(rawInput.get("body") ?? ""),
+        imageAlt: String(rawInput.get("imageAlt") ?? "") || undefined,
+      }
+    : rawInput;
+
+  const parsed = announcementUpdateSchema.safeParse(parsedInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -200,19 +323,67 @@ export async function updateAnnouncementAction(
     };
   }
 
+  const { data: existing, error: fetchError } = await actor.supabase
+    .from("announcements")
+    .select("id, image_path, image_alt")
+    .eq("id", parsed.data.id)
+    .single();
+
+  if (fetchError || !existing) {
+    return {
+      success: false,
+      message: "Announcement could not be found.",
+    };
+  }
+
+  const uploadRes = await uploadAnnouncementImageIfPresent({
+    supabase: actor.supabase,
+    userId: actor.userId,
+    imageEntry: isFormData ? rawInput.get("image") : null,
+  });
+  if (!uploadRes.ok) {
+    return { success: false, message: uploadRes.message };
+  }
+
+  const uploadedPath = uploadRes.path;
+  let nextImagePath = existing.image_path;
+  let nextImageAlt = existing.image_alt;
+  let imageAction: "replaced" | "removed" | "unchanged" = "unchanged";
+
+  if (uploadedPath) {
+    nextImagePath = uploadedPath;
+    nextImageAlt = parsed.data.imageAlt?.trim() || null;
+    imageAction = existing.image_path ? "replaced" : "replaced";
+  } else if (removeImage) {
+    nextImagePath = null;
+    nextImageAlt = null;
+    if (existing.image_path) {
+      imageAction = "removed";
+    }
+  } else if (nextImagePath && isFormData) {
+    nextImageAlt = parsed.data.imageAlt?.trim() || null;
+  }
+
   const { error } = await actor.supabase
     .from("announcements")
     .update({
       title: parsed.data.title,
       body: parsed.data.body,
+      image_path: nextImagePath,
+      image_alt: nextImageAlt,
     })
     .eq("id", parsed.data.id);
 
   if (error) {
+    await removeAnnouncementImageQuietly(actor.supabase, uploadedPath);
     return {
       success: false,
       message: error.message || "Could not update announcement.",
     };
+  }
+
+  if (existing.image_path && existing.image_path !== nextImagePath) {
+    await removeAnnouncementImageQuietly(actor.supabase, existing.image_path);
   }
 
   await tryWriteAdminAuditLog({
@@ -220,7 +391,10 @@ export async function updateAnnouncementAction(
     action: "announcement_updated",
     entity: "announcements",
     entityId: parsed.data.id,
-    metadata: { title: parsed.data.title },
+    metadata: {
+      title: parsed.data.title,
+      image_action: imageAction,
+    },
   });
 
   revalidatePhase6Paths();

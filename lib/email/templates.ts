@@ -158,12 +158,18 @@ export function buildRequestReturnedEmail(params: {
   serviceLabel: string;
   remarks: string;
   portalUrl: string;
+  requiresDocumentUpload?: boolean;
 }): EmailMessageContent {
-  const intro = `Your ${params.serviceLabel} request was returned by parish staff because an uploaded requirement needs correction or re-upload.`;
+  const requiresDoc = params.requiresDocumentUpload ?? true;
+  const intro = requiresDoc
+    ? `Your ${params.serviceLabel} request was returned by parish staff because an uploaded requirement needs correction or re-upload.`
+    : `Your ${params.serviceLabel} request was returned by parish staff because some intention details or schedule selections need an update.`;
   const ticketUrl = `${params.portalUrl}/ticket`;
 
   return {
-    subject: `[ParoKonek] Action Needed: Re-upload Requested (${params.referenceNo})`,
+    subject: requiresDoc
+      ? `[ParoKonek] Action Needed: Re-upload Requested (${params.referenceNo})`
+      : `[ParoKonek] Action Needed: Update Request (${params.referenceNo})`,
     html: wrapEmailHtml({
       heading: "Action Needed on Your Request",
       greetingName: params.fullName,
@@ -174,12 +180,17 @@ export function buildRequestReturnedEmail(params: {
         { label: "Status", value: "Returned for Corrections" },
         { label: "Staff Remarks", value: params.remarks },
       ],
-      callout:
-        "Please sign in to ParoKonek and open My Ticket to upload a clearer or updated document.",
-      ctaLabel: "Upload Updated Document",
+      callout: requiresDoc
+        ? "Please sign in to ParoKonek and open My Ticket to upload a clearer or updated document."
+        : "Please sign in to ParoKonek and open My Ticket to edit and resubmit your Mass Intention details.",
+      ctaLabel: requiresDoc
+        ? "Upload Updated Document"
+        : "Update & Resubmit Request",
       ctaUrl: ticketUrl,
     }),
-    text: `Magandang araw, ${params.fullName}!\n\n${intro}\n\nReference Number: ${params.referenceNo}\nStaff Remarks: ${params.remarks}\n\nRe-upload your document here: ${ticketUrl}`,
+    text: requiresDoc
+      ? `Magandang araw, ${params.fullName}!\n\n${intro}\n\nReference Number: ${params.referenceNo}\nStaff Remarks: ${params.remarks}\n\nRe-upload your document here: ${ticketUrl}`
+      : `Magandang araw, ${params.fullName}!\n\n${intro}\n\nReference Number: ${params.referenceNo}\nStaff Remarks: ${params.remarks}\n\nUpdate and resubmit your request here: ${ticketUrl}`,
   };
 }
 

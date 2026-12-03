@@ -39,15 +39,16 @@ Business rules are enforced in **both** TypeScript (Zod + Next.js Server Actions
 
 ---
 
-## 4. Known Scope Boundaries (v1)
+## 4. Scope Boundaries (v1 & v2)
 
-- **Online Payments:** Intentionally excluded in v1; stipends/fees are settled in person at the parish counter and optionally logged upon QR claiming.
-- **Other Sacraments:** Schema uses an extensible `service_type` enum so Confirmation, Marriage, or House Blessing workflows can be added later without redesigning core tables.
-- **SMS Notifications:** Out of scope for v1; transactional updates deliver via email (`Resend`) and live UI updates (`Supabase Realtime`).
+- **Online Payments:** Intentionally excluded in v1 & v2; fees/stipends are settled in person at the parish counter and optionally logged upon QR claiming or Walk-In completion.
+- **Expanded v2 Services:** Beyond Baptismal Certificates and Mass Intentions, v2 adds 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, Certificate of No Record, and 1–10 multi-slot Mass Intentions under one grouped QR pass.
+- **SMS Notifications:** Out of scope; transactional updates deliver via email (`Resend`), real-time UI refreshes (`Supabase Realtime`), and role-aware in-app bell alerts (`public.notifications` with DB-trigger enforcement).
+- **v2 Privacy & Security Additions:** Zero-PII `queue_display_entries` TV mirror (`W-001` only, zero names/phones/emails), staff-signed midnight-expiring `parokonek_kiosk_device` `HttpOnly` cookie + optional `KIOSK_ALLOWED_HOSTS` subdomain isolation, magic-byte validated `announcement-images`, `user_sessions` remote device revocation + `auth.sessions` termination (`revoke_user_auth_session`), and immutable `guard_notification_read_update` in-app alerts.
 
 ---
 
-## 5. Development & QA Evidence Across 8 Phases
+## 5. Development & QA Evidence Across 14 Phases (v1 + v2)
 
 | Phase | Milestone Delivered |
 | --- | --- |
@@ -58,3 +59,9 @@ Business rules are enforced in **both** TypeScript (Zod + Next.js Server Actions
 | **6** | Announcements composer, Admin schedules/office hours/closed dates/settings, staff role directory, monthly reports & formula-safe CSV export |
 | **7** | Security & server-validation audit, 4-role Chrome DevTools UAT (`1280x800` & `375x812`, Light & Dark), WCAG AA keyboard/table/form accessibility fixes |
 | **8** | Production Postgres & Next.js security hardening, `/api/health`, Vercel + Supabase deployment runbook, Parishioner & Staff/Admin counter manuals, live deploy |
+| **9** | Blocking loader removal, fast-path JWT middleware & cached auth user, Forgot MPIN email OTP recovery, `+63` mobile lock, branded parish footer with social link |
+| **10** | Custom interactive `<DatePickerField />`, `<PurposeSelectField />`, 150-char notes, 1–10 multi-slot Mass Intentions, Big 3 + 5 new certificate workflows |
+| **11** | Composite/partial pagination indexes, 5-per-page pagination & filters across `/ticket`, `/staff/requests`, `/staff/users`, `/staff/scanner` (Manila month filter), and `/staff/audit-logs` |
+| **12** | Optional announcement cover image upload (`announcement-images` bucket, magic-byte validation, preview/replace/remove cleanup) across composer & public feeds |
+| **13** | Parish-Office-Only Walk-In Kiosk (`/walk-in`, zero upload, printable `W-001` slip), staff device locking + counter controls, and zero-PII TV monitor (`/queue-display`) |
+| **14** | Active Device Sessions tracking & remote device sign-out on `/profile` (`user_sessions`, `revoke_user_auth_session`, middleware enforcement), full v2 E2E UAT & documentation |

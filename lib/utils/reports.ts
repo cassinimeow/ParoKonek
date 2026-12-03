@@ -1,10 +1,41 @@
-import { formatManilaTimestamp, readPayloadString } from "@/lib/utils/requests-display";
+import {
+  formatManilaTimestamp,
+  formatServiceTypeLabel,
+  isCertificateServiceType,
+  readCertificateSubjectName,
+  readMassIntentionEntries,
+} from "@/lib/utils/requests-display";
 import type { Json, RequestStatus, ServiceType, TicketStatus } from "@/types/database";
+
+export const ALL_REPORT_SERVICE_TYPES: readonly ServiceType[] = [
+  "baptismal_cert",
+  "mass_intention",
+  "first_communion_cert",
+  "confirmation_cert",
+  "good_moral_cert",
+  "permission_cert",
+  "no_record_cert",
+] as const;
+
+export type ReportServiceFilter = "all" | "certificates" | ServiceType;
+
+export function normalizeReportServiceFilter(raw: string): ReportServiceFilter {
+  if (raw === "certificates") return "certificates";
+  if ((ALL_REPORT_SERVICE_TYPES as readonly string[]).includes(raw)) {
+    return raw as ServiceType;
+  }
+  return "all";
+}
 
 export interface ReportRequestRecord {
   id: string;
   reference_no: string;
-  user_id: string;
+  user_id: string | null;
+  submission_channel?: string | null;
+  walk_in_full_name?: string | null;
+  walk_in_email?: string | null;
+  counter_amount_received?: number | null;
+  counter_completed_at?: string | null;
   service_type: ServiceType;
   status: RequestStatus;
   mass_date: string | null;
@@ -34,7 +65,7 @@ export interface MonthlyTrendPoint {
   monthKey: string;
   label: string;
   totalRequests: number;
-  baptismalCount: number;
+  certificateCount: number;
   massIntentionCount: number;
   completedCount: number;
   amountCollected: number;
@@ -44,8 +75,9 @@ export interface MonthlyReportSummary {
   periodKey: string;
   periodLabel: string;
   totalRequests: number;
-  baptismalCount: number;
+  certificateCount: number;
   massIntentionCount: number;
+  totalIntentionEntries: number;
   completedCount: number;
   approvedCount: number;
   inProgressCount: number;
@@ -54,6 +86,7 @@ export interface MonthlyReportSummary {
   totalAmountCollected: number;
   settledWithAmountCount: number;
   statusCounts: Record<RequestStatus, number>;
+  serviceTypeCounts: Record<ServiceType, number>;
   intentionCounts: Record<string, number>;
   trend: MonthlyTrendPoint[];
 }
@@ -159,36 +192,48 @@ export function buildMonthlyReportSummary(
     special_intention: 0,
   };
 
-  let baptismalCount = 0;
+  const serviceTypeCounts: Record<ServiceType, number> = {
+    baptismal_cert: 0,
+    mass_intention: 0,
+    first_communion_cert: 0,
+    confirmation_cert: 0,
+    good_moral_cert: 0,
+    permission_cert: 0,
+    no_record_cert: 0,
+  };
+
+  let certificateCount = 0;
   let massIntentionCount = 0;
+  let totalIntentionEntries = 0;
   let totalAmountCollected = 0;
   let settledWithAmountCount = 0;
 
   for (const row of periodRows) {
     statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+    serviceTypeCounts[row.service_type] =
+      (serviceTypeCounts[row.service_type] ?? 0) + 1;
 
-    if (row.service_type === "baptismal_cert") {
-      baptismalCount += 1;
+    if (isCertificateServiceType(row.service_type)) {
+      certificateCount += 1;
     } else {
       massIntentionCount += 1;
-      const intentionType = readPayloadString(
-        row.form_payload,
-        "intention_type",
-        ""
-      ).toLowerCase();
-      if (intentionType) {
-        intentionCounts[intentionType] =
-          (intentionCounts[intentionType] ?? 0) + 1;
+      const entries = readMassIntentionEntries(row.form_payload, {
+        massDate: row.mass_date,
+      });
+      for (const entry of entries) {
+        const key = entry.intentionType.toLowerCase();
+        if (key) {
+          intentionCounts[key] = (intentionCounts[key] ?? 0) + 1;
+          totalIntentionEntries += 1;
+        }
       }
     }
 
     const ticket = ticketByRequestId.get(row.id);
-    if (
-      ticket &&
-      ticket.amount_received !== null &&
-      Number.isFinite(Number(ticket.amount_received))
-    ) {
-      const amount = Number(ticket.amount_received);
+    const collectedRaw =
+      ticket?.amount_received ?? row.counter_amount_received ?? null;
+    if (collectedRaw !== null && Number.isFinite(Number(collectedRaw))) {
+      const amount = Number(collectedRaw);
       totalAmountCollected += amount;
       if (amount > 0) {
         settledWithAmountCount += 1;
@@ -226,7 +271,7 @@ export function buildMonthlyReportSummary(
       monthKey: key,
       label: formatMonthKeyLabel(key, true),
       totalRequests: 0,
-      baptismalCount: 0,
+      certificateCount: 0,
       massIntentionCount: 0,
       completedCount: 0,
       amountCollected: 0,
@@ -239,8 +284,8 @@ export function buildMonthlyReportSummary(
     if (!bucket) continue;
 
     bucket.totalRequests += 1;
-    if (row.service_type === "baptismal_cert") {
-      bucket.baptismalCount += 1;
+    if (isCertificateServiceType(row.service_type)) {
+      bucket.certificateCount += 1;
     } else {
       bucket.massIntentionCount += 1;
     }
@@ -249,8 +294,10 @@ export function buildMonthlyReportSummary(
     }
 
     const ticket = ticketByRequestId.get(row.id);
-    if (ticket && ticket.amount_received !== null) {
-      const amt = Number(ticket.amount_received);
+    const collectedRaw =
+      ticket?.amount_received ?? row.counter_amount_received ?? null;
+    if (collectedRaw !== null) {
+      const amt = Number(collectedRaw);
       if (Number.isFinite(amt)) {
         bucket.amountCollected += amt;
       }
@@ -261,8 +308,9 @@ export function buildMonthlyReportSummary(
     periodKey: selectedMonth,
     periodLabel: formatMonthKeyLabel(selectedMonth),
     totalRequests,
-    baptismalCount,
+    certificateCount,
     massIntentionCount,
+    totalIntentionEntries,
     completedCount,
     approvedCount,
     inProgressCount,
@@ -271,6 +319,7 @@ export function buildMonthlyReportSummary(
     totalAmountCollected,
     settledWithAmountCount,
     statusCounts,
+    serviceTypeCounts,
     intentionCounts,
     trend: Array.from(trendMap.values()),
   };
@@ -314,35 +363,46 @@ export function generateRequestsCsv(
   const lines = [headers.map(sanitizeCsvCell).join(",")];
 
   for (const row of rows) {
-    const requester = profileMap.get(row.user_id);
+    const requester = row.user_id ? profileMap.get(row.user_id) : undefined;
+    const isWalkIn = row.submission_channel === "walk_in";
+    const requesterName = isWalkIn
+      ? row.walk_in_full_name || "Walk-In Guest"
+      : (requester?.full_name ?? "Parishioner");
+    const requesterEmail = isWalkIn
+      ? (row.walk_in_email ?? "")
+      : (requester?.email ?? "");
     const ticket = ticketByRequestId.get(row.id);
+    const claimedTimestamp =
+      ticket?.scanned_at ?? row.counter_completed_at ?? null;
+    const collectedRaw =
+      ticket?.amount_received ?? row.counter_amount_received ?? null;
 
-    const subject =
-      row.service_type === "baptismal_cert"
-        ? readPayloadString(row.form_payload, "baptized_full_name", "—")
-        : `${readPayloadString(row.form_payload, "intention_type", "")}: ${readPayloadString(
-            row.form_payload,
-            "intention_names",
-            "—"
-          )}`;
+    const subject = isCertificateServiceType(row.service_type)
+      ? readCertificateSubjectName(row.form_payload)
+      : readMassIntentionEntries(row.form_payload, { massDate: row.mass_date })
+          .map(
+            (e) =>
+              `${e.intentionType}: ${e.intentionNames}${
+                e.massDate ? ` (${e.massDate})` : ""
+              }`
+          )
+          .join(" | ") || "—";
 
     const line = [
       row.reference_no,
-      row.service_type === "baptismal_cert"
-        ? "Baptismal Certificate"
-        : "Mass Intention",
+      formatServiceTypeLabel(row.service_type),
       row.status,
-      requester?.full_name ?? "Parishioner",
-      requester?.email ?? "",
+      requesterName,
+      requesterEmail,
       subject,
       formatManilaTimestamp(row.created_at),
       row.mass_date ?? "",
       row.claim_date ?? "",
-      ticket?.ticket_code ?? "",
-      ticket?.status ?? "",
-      ticket?.scanned_at ? formatManilaTimestamp(ticket.scanned_at) : "",
-      ticket?.amount_received !== null && ticket?.amount_received !== undefined
-        ? Number(ticket.amount_received).toFixed(2)
+      ticket?.ticket_code ?? (isWalkIn ? "Walk-In Counter" : ""),
+      ticket?.status ?? (isWalkIn && row.status === "completed" ? "counter_verified" : ""),
+      claimedTimestamp ? formatManilaTimestamp(claimedTimestamp) : "",
+      collectedRaw !== null && collectedRaw !== undefined
+        ? Number(collectedRaw).toFixed(2)
         : "",
     ]
       .map(sanitizeCsvCell)

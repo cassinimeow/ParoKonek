@@ -13,6 +13,7 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   experimental: {
+    optimizePackageImports: ["lucide-react"],
     serverActions: {
       bodySizeLimit: "6mb",
     },

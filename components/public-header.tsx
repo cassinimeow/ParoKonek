@@ -20,6 +20,7 @@ import {
   isStaffOrAdminRole,
 } from "@/components/portal/portal-nav-items";
 import { RealtimeRefreshSync } from "@/components/realtime/realtime-refresh-sync";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { signOutAction } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import type { UserRole } from "@/types/database";
@@ -49,6 +50,7 @@ export function PublicHeader({
   const authParam = searchParams.get("auth");
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
+  const sessionRevokedParam = searchParams.get("session_revoked");
 
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<AuthTab>("login");
@@ -79,13 +81,15 @@ export function PublicHeader({
 
   const closeAuthSheet = () => {
     setSheetOpen(false);
-    if (authParam || errorParam) {
+    if (authParam || errorParam || sessionRevokedParam) {
       router.replace(pathname, { scroll: false });
     }
   };
 
   const initialBanner =
-    errorParam === "verification_failed"
+    sessionRevokedParam === "1"
+      ? "This device was signed out remotely from your account settings. Please sign in again if you still need access."
+      : errorParam === "verification_failed"
       ? "Email verification link expired or was already used. Please log in or request a new verification link."
       : nextParam
       ? "Please sign in to access your parishioner portal."
@@ -180,12 +184,12 @@ export function PublicHeader({
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-base font-bold tracking-tight text-primary sm:text-lg">
+                  <span className="shrink-0 text-base font-bold tracking-tight text-primary sm:text-lg">
                     {PARISH_INFO.systemName}
                   </span>
                   <span
                     className={`hidden shrink-0 rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground ${
-                      isInPortal ? "xl:inline-block" : "sm:inline-block"
+                      isInPortal ? "2xl:inline-block" : "sm:inline-block"
                     }`}
                   >
                     Official Portal
@@ -250,8 +254,11 @@ export function PublicHeader({
             )}
           </div>
 
-          {/* Right: Theme toggle & Auth actions */}
+          {/* Right: Notifications, Theme toggle & Auth actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {user && (
+              <NotificationBell userId={user.id} userRole={user.role} />
+            )}
             <ThemeToggle />
 
             {user ? (

@@ -15,25 +15,37 @@ import {
   startReviewRequestAction,
   submitStaffDecisionAction,
 } from "@/lib/actions/staff";
+import { MAX_STAFF_REMARKS_CHARS } from "@/lib/validations/staff";
+import { DatePickerField } from "@/components/date-picker-field";
 import {
   formatReadableDate,
   validateClaimDateForRequest,
   type ClosedDateRule,
   type OfficeHourRule,
 } from "@/lib/utils/scheduling";
+import {
+  formatServiceTypeLabel,
+  isCertificateServiceType,
+} from "@/lib/utils/requests-display";
 import type { RequestStatus, ServiceType } from "@/types/database";
 
 type DecisionTab = "approve" | "return" | "decline";
 
-const RETURN_PRESET_REMARKS = [
+const CERTIFICATE_RETURN_PRESETS = [
   "Uploaded ID photo is blurry or unreadable. Please re-upload a clear photo.",
-  "Supporting document does not match the requester or baptized person's details.",
+  "Supporting document does not match the requester or subject's details.",
+] as const;
+
+const MASS_INTENTION_RETURN_PRESETS = [
+  "Please clarify or correct the spelling of the name(s) listed in your Mass Intention.",
+  "Selected Mass date or schedule needs adjustment. Please choose an available Mass schedule and resubmit.",
 ] as const;
 
 interface ReviewDecisionFormProps {
   requestId: string;
   currentStatus: RequestStatus;
   serviceType: ServiceType;
+  isWalkIn?: boolean;
   todayIso: string;
   earliestClaimDateIso: string;
   defaultClaimDateIso: string;
@@ -41,12 +53,14 @@ interface ReviewDecisionFormProps {
   processingWorkingDays: number;
   officeHours: OfficeHourRule[];
   closedDates: ClosedDateRule[];
+  approvalBlockedReason?: string | null;
 }
 
 export function ReviewDecisionForm({
   requestId,
   currentStatus,
   serviceType,
+  isWalkIn = false,
   todayIso,
   earliestClaimDateIso,
   defaultClaimDateIso,
@@ -54,9 +68,18 @@ export function ReviewDecisionForm({
   processingWorkingDays,
   officeHours,
   closedDates,
+  approvalBlockedReason = null,
 }: ReviewDecisionFormProps): React.ReactElement {
   const router = useRouter();
-  const [decision, setDecision] = React.useState<DecisionTab>("approve");
+  const isApproveBlocked = Boolean(approvalBlockedReason);
+  const isCertificate = isCertificateServiceType(serviceType);
+  const returnPresets = isCertificate
+    ? CERTIFICATE_RETURN_PRESETS
+    : MASS_INTENTION_RETURN_PRESETS;
+
+  const [decision, setDecision] = React.useState<DecisionTab>(
+    isApproveBlocked && !isWalkIn ? "return" : isApproveBlocked ? "decline" : "approve"
+  );
   const [claimDate, setClaimDate] = React.useState(defaultClaimDateIso);
   const [staffRemarks, setStaffRemarks] = React.useState("");
   const [startingReview, setStartingReview] = React.useState(false);
@@ -65,6 +88,27 @@ export function ReviewDecisionForm({
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  React.useEffect(() => {
+    if (isApproveBlocked) {
+      setDecision((prev) => (prev === "approve" ? "return" : prev));
+    }
+  }, [isApproveBlocked]);
+
+  const disabledClosedDates = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const item of closedDates) {
+      map[item.closed_date] = item.reason || "Parish office closed";
+    }
+    return map;
+  }, [closedDates]);
+
+  const openDaysOfWeek = React.useMemo(() => {
+    if (officeHours.length === 0) return undefined;
+    return officeHours
+      .filter((hour) => hour.is_open)
+      .map((hour) => hour.day_of_week);
+  }, [officeHours]);
 
   const dateValidation = React.useMemo(() => {
     if (decision !== "approve") {
@@ -107,6 +151,16 @@ export function ReviewDecisionForm({
     event.preventDefault();
     setFeedback(null);
 
+    if (decision === "approve" && isApproveBlocked) {
+      setFeedback({
+        type: "error",
+        message:
+          approvalBlockedReason ??
+          "Rejected documents prevent approval until reversed or re-uploaded.",
+      });
+      return;
+    }
+
     if (decision === "approve" && !dateValidation.valid) {
       setFeedback({
         type: "error",
@@ -140,7 +194,9 @@ export function ReviewDecisionForm({
           Staff Review &amp; Scheduling
         </h2>
         <p className="text-xs text-muted-foreground">
-          Inspect the form and uploaded documents, then approve with a valid parish claim date, return for re-upload, or decline with remarks.
+          {isCertificate
+            ? "Inspect the form and uploaded documents, then approve with a valid parish claim date, return for document re-upload, or decline with remarks."
+            : "Inspect the Mass intention details and schedule, then approve with a valid parish claim date, return for Mass intention updates, or decline with remarks."}
         </p>
       </div>
 
@@ -170,18 +226,26 @@ export function ReviewDecisionForm({
       <div
         role="tablist"
         aria-label="Review decision action"
-        className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-muted/50 p-1"
+        className={`grid gap-1.5 rounded-xl border border-border bg-muted/50 p-1 ${
+          isWalkIn ? "grid-cols-2" : "grid-cols-3"
+        }`}
       >
         <button
           type="button"
           role="tab"
+          disabled={isApproveBlocked}
+          aria-disabled={isApproveBlocked}
+          title={approvalBlockedReason ?? undefined}
           aria-selected={decision === "approve"}
           onClick={() => {
+            if (isApproveBlocked) return;
             setDecision("approve");
             setFeedback(null);
           }}
           className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
-            decision === "approve"
+            isApproveBlocked
+              ? "cursor-not-allowed bg-muted/60 text-muted-foreground/60 opacity-60"
+              : decision === "approve"
               ? "bg-success text-success-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground"
           }`}
@@ -190,23 +254,25 @@ export function ReviewDecisionForm({
           <span>Approve</span>
         </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={decision === "return"}
-          onClick={() => {
-            setDecision("return");
-            setFeedback(null);
-          }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
-            decision === "return"
-              ? "bg-warning text-warning-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Return</span>
-        </button>
+        {!isWalkIn && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={decision === "return"}
+            onClick={() => {
+              setDecision("return");
+              setFeedback(null);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
+              decision === "return"
+                ? "bg-warning text-warning-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Return</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -227,6 +293,19 @@ export function ReviewDecisionForm({
         </button>
       </div>
 
+      {isApproveBlocked && approvalBlockedReason && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-foreground"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+            aria-hidden="true"
+          />
+          <span>{approvalBlockedReason}</span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         {decision === "approve" && (
           <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
@@ -237,8 +316,8 @@ export function ReviewDecisionForm({
               />
               <div>
                 <p className="font-semibold text-foreground">
-                  {serviceType === "baptismal_cert"
-                    ? `Baptismal Certificate Scheduling (${processingWorkingDays} working days processing)`
+                  {isCertificateServiceType(serviceType)
+                    ? `${formatServiceTypeLabel(serviceType)} Scheduling (${processingWorkingDays} working days processing)`
                     : "Mass Intention Scheduling"}
                 </p>
                 <p>
@@ -255,17 +334,25 @@ export function ReviewDecisionForm({
               >
                 Scheduled Claim Date <span className="text-destructive">*</span>
               </label>
-              <input
+              <DatePickerField
                 id="claim-date-input"
-                type="date"
-                required
-                min={earliestClaimDateIso}
+                name="claimDate"
                 value={claimDate}
-                onChange={(e) => setClaimDate(e.target.value)}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onChange={setClaimDate}
+                placeholder="Select scheduled claim date"
+                minDateIso={earliestClaimDateIso}
+                disabledDates={disabledClosedDates}
+                allowedDaysOfWeek={openDaysOfWeek}
+                ariaInvalid={!dateValidation.valid}
+                ariaDescribedBy={
+                  !dateValidation.valid ? "claim-date-validation-error" : undefined
+                }
               />
               {!dateValidation.valid && (
-                <p className="text-xs font-medium text-destructive">
+                <p
+                  id="claim-date-validation-error"
+                  className="text-xs font-medium text-destructive"
+                >
                   {dateValidation.reason}
                 </p>
               )}
@@ -307,7 +394,7 @@ export function ReviewDecisionForm({
               Quick Remark Templates
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {RETURN_PRESET_REMARKS.map((preset) => (
+              {returnPresets.map((preset) => (
                 <button
                   key={preset}
                   type="button"
@@ -322,28 +409,53 @@ export function ReviewDecisionForm({
         )}
 
         <div className="space-y-1.5">
-          <label
-            htmlFor="staff-remarks-input"
-            className="text-xs font-semibold text-foreground"
-          >
-            Staff Remarks{" "}
-            {decision === "approve" ? (
-              <span className="font-normal text-muted-foreground">(Optional)</span>
-            ) : (
-              <span className="text-destructive">* (Required)</span>
-            )}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="staff-remarks-input"
+              className="text-xs font-semibold text-foreground"
+            >
+              Staff Remarks{" "}
+              {decision === "approve" ? (
+                <span className="font-normal text-muted-foreground">(Optional)</span>
+              ) : (
+                <span className="text-destructive">* (Required)</span>
+              )}
+            </label>
+            <span
+              id="staff-remarks-counter"
+              aria-live={
+                staffRemarks.length >= MAX_STAFF_REMARKS_CHARS - 20
+                  ? "polite"
+                  : "off"
+              }
+              className={`text-[11px] font-medium tabular-nums ${
+                staffRemarks.length >= MAX_STAFF_REMARKS_CHARS
+                  ? "text-destructive"
+                  : staffRemarks.length >= MAX_STAFF_REMARKS_CHARS - 20
+                  ? "text-warning"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {staffRemarks.length}/{MAX_STAFF_REMARKS_CHARS}
+            </span>
+          </div>
           <textarea
             id="staff-remarks-input"
             rows={3}
             required={decision !== "approve"}
+            maxLength={MAX_STAFF_REMARKS_CHARS}
+            aria-describedby="staff-remarks-counter"
             value={staffRemarks}
-            onChange={(e) => setStaffRemarks(e.target.value)}
+            onChange={(e) =>
+              setStaffRemarks(e.target.value.slice(0, MAX_STAFF_REMARKS_CHARS))
+            }
             placeholder={
               decision === "approve"
                 ? "e.g., Valid ID verified. Please bring your original ID on the claim date."
                 : decision === "return"
-                ? "Explain clearly what document or detail the parishioner needs to re-upload..."
+                ? isCertificate
+                  ? "Explain clearly what document or detail the parishioner needs to re-upload..."
+                  : "Explain clearly what intention details, names, or Mass schedule the parishioner needs to update..."
                 : "State the reason why this request cannot be processed..."
             }
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -376,7 +488,11 @@ export function ReviewDecisionForm({
 
         <button
           type="submit"
-          disabled={submitting || (decision === "approve" && !dateValidation.valid)}
+          disabled={
+            submitting ||
+            (decision === "approve" &&
+              (isApproveBlocked || !dateValidation.valid))
+          }
           className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 ${
             decision === "approve"
               ? "bg-primary text-primary-foreground"

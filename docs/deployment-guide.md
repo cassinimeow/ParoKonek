@@ -33,6 +33,8 @@ Configure these variables in **Vercel Project Settings -> Environment Variables*
 | `RESEND_API_KEY` | Server-only | Optional / Prod Yes | Resend API key for parishioner status notification emails (`sk_...`). Degrades gracefully in dev when unset. |
 | `RESEND_FROM_EMAIL` | Server-only | Optional | Sender display + verified Resend domain address (e.g., `ParoKonek · Nuestra Señora de Salvacion Parish <noreply@parokonek.me>`; defaults to `<onboarding@resend.dev>` in local dev). |
 | `CRON_SECRET` | Server-only | Production Yes | High-entropy bearer secret Vercel automatically sends as `Authorization: Bearer <CRON_SECRET>` to protect `GET /api/cron/expire-tickets`. |
+| `KIOSK_TOKEN_SECRET` | Server-only | Recommended | Long random HMAC-SHA256 secret used to sign `parokonek_kiosk_device` HttpOnly cookies for office Walk-In / TV devices (falls back to derived `SUPABASE_SERVICE_ROLE_KEY` if unset). |
+| `KIOSK_ALLOWED_HOSTS` | Server-only | Optional | Comma-separated hostnames permitted to serve `/walk-in` and `/queue-display` in production (e.g., `kiosk.parokonek.me`), returning `404` on the public apex domain. |
 
 ---
 
@@ -44,13 +46,14 @@ Configure these variables in **Vercel Project Settings -> Environment Variables*
    npx supabase link --project-ref <your-project-ref>
    npm run db:push
    ```
-   Confirm all 6 migrations are present on remote:
-   - `20261112000001_initial_schema.sql`
-   - `20261112000002_rls_and_storage.sql`
-   - `20261112000003_seed_parish_data.sql`
-   - `20261113000004_mpin_login_attempts.sql`
-   - `20261114000005_security_and_rls_hardening.sql`
-   - `20261114134754_enable_realtime_publications.sql`
+   Confirm all v1 & v2 migrations are present on remote:
+   - `20261112000001_initial_schema.sql` through `20261114134754_enable_realtime_publications.sql` (v1 baseline)
+   - `20261202000001_add_v2_service_types.sql` & `20261202000002_v2_services_and_multi_intentions.sql` (v2 services + `mass_intention_items`)
+   - `20261203000001_pagination_indexes.sql` (max-5 pagination indexes)
+   - `20261203000002_announcement_images.sql` (`announcement-images` bucket + cover image columns)
+   - `20261203000003_walkin_queue.sql` (walk-in queue counter + `queue_display_entries` Realtime TV mirror)
+   - `20261203000004_user_sessions.sql` (`user_sessions` + `revoke_user_auth_session` RPC)
+   - `20261203000005_in_app_notifications.sql` (`notifications` table, triggers & Realtime publication)
 
 2. **Authentication URL Configuration (`Supabase Dashboard -> Authentication -> URL Configuration`):**
    - **Site URL:** `https://<your-production-domain>`
@@ -113,7 +116,8 @@ Run these quick checks after every production deploy:
 - [ ] `GET https://<domain>/api/health` returns `HTTP 200` with `{ "ok": true, "status": "healthy", "supabaseConfigured": true }`.
 - [ ] Public routes load in Light and Dark mode without console errors: `/`, `/announcements`, `/schedules`.
 - [ ] Sign Up / Login drawer renders hCaptcha cleanly and signs in / verifies OTP to `/home` or `/staff`.
-- [ ] Parishioner portal (`/home`, `/services/baptismal`, `/services/mass-intention`, `/ticket`, `/profile`) loads, and `/staff` redirects non-staff users to `/home`.
+- [ ] Parishioner portal (`/home`, `/services`, `/ticket`, `/profile`) loads across all 7 service workflows, `/staff` redirects non-staff users to `/home`, and `/profile` lists Active Devices with working remote sign-out.
+- [ ] Public visitors on `parokonek.me` cannot see Walk-In links, while staff-locked tablets (`/walk-in`) and TV monitors (`/queue-display`) enforce `parokonek_kiosk_device` and `KIOSK_ALLOWED_HOSTS`.
 - [ ] Signed-in Staff/Admin can view a submitted request document via short-lived signed URL (`/staff/requests/[id]`) and open `/staff/scanner` camera/manual ticket lookup over HTTPS.
 - [ ] Manual cron smoke check (with secret header):
   ```bash

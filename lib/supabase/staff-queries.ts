@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
+import { chunkArray } from "@/lib/utils/pagination";
 import type { PublicHeaderUser } from "@/components/public-header";
 import type { ClosedDateRule, OfficeHourRule } from "@/lib/utils/scheduling";
 import type { ServiceType, UserRole } from "@/types/database";
@@ -49,19 +50,32 @@ export async function requireStaffPageUser(
 
 export async function fetchProfileMap(
   supabase: ServerSupabase,
-  userIds: string[]
+  userIds: Array<string | null | undefined>
 ): Promise<Map<string, ProfileSummary>> {
-  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  const uniqueIds = Array.from(
+    new Set(userIds.filter((id): id is string => Boolean(id)))
+  );
   if (uniqueIds.length === 0) {
     return new Map();
   }
 
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, contact_number, role")
-    .in("id", uniqueIds);
+  const chunks = chunkArray(uniqueIds, 80);
+  const responses = await Promise.all(
+    chunks.map((chunk) =>
+      supabase
+        .from("profiles")
+        .select("id, full_name, email, contact_number, role")
+        .in("id", chunk)
+    )
+  );
 
-  return new Map((data ?? []).map((p) => [p.id, p]));
+  const map = new Map<string, ProfileSummary>();
+  for (const res of responses) {
+    for (const profile of res.data ?? []) {
+      map.set(profile.id, profile);
+    }
+  }
+  return map;
 }
 
 export async function fetchMassScheduleMap(

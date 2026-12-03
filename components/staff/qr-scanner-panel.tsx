@@ -27,6 +27,9 @@ import {
   formatManilaTimestamp,
   formatRequestStatus,
   formatServiceTypeLabel,
+  isCertificateServiceType,
+  readCertificateSubjectName,
+  readMassIntentionEntries,
   readPayloadString,
   TICKET_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
@@ -648,17 +651,16 @@ export function QrScannerPanel(): React.ReactElement {
               <p className="font-semibold uppercase tracking-wider text-muted-foreground text-[11px]">
                 Request Details
               </p>
-              {result.request.serviceType === "baptismal_cert" ? (
+              {isCertificateServiceType(result.request.serviceType) ? (
                 <div className="grid gap-2 sm:grid-cols-2">
                   <p>
                     <span className="text-muted-foreground">
-                      Baptized Person:{" "}
+                      {result.request.serviceType === "baptismal_cert"
+                        ? "Baptized Person: "
+                        : "Subject: "}
                     </span>
                     <strong className="text-foreground">
-                      {readPayloadString(
-                        result.request.formPayload,
-                        "baptized_full_name"
-                      )}
+                      {readCertificateSubjectName(result.request.formPayload)}
                     </strong>
                   </p>
                   <p>
@@ -668,34 +670,72 @@ export function QrScannerPanel(): React.ReactElement {
                     </span>
                   </p>
                 </div>
-              ) : (
-                <div className="space-y-1">
-                  <p>
-                    <span className="text-muted-foreground">Intention: </span>
-                    <strong className="text-foreground">
-                      {formatIntentionTypeLabel(
-                        readPayloadString(
+              ) : (() => {
+                const entries = readMassIntentionEntries(
+                  result.request.formPayload,
+                  { massDate: result.request.massDate }
+                );
+                if (entries.length > 1) {
+                  return (
+                    <div className="space-y-2">
+                      <p className="font-semibold text-primary">
+                        {entries.length} Grouped Mass Intentions
+                      </p>
+                      <ul className="space-y-1.5">
+                        {entries.map((entry, idx) => (
+                          <li
+                            key={`scan-mi-${idx}`}
+                            className="rounded-lg border border-border bg-card p-2"
+                          >
+                            <p className="font-semibold text-foreground">
+                              #{idx + 1} ·{" "}
+                              {formatIntentionTypeLabel(entry.intentionType)}
+                              {entry.massDate &&
+                                ` · ${formatReadableDate(entry.massDate)}`}
+                              {entry.massScheduleLabel &&
+                                ` (${entry.massScheduleLabel})`}
+                            </p>
+                            <p className="text-muted-foreground">
+                              Names:{" "}
+                              <span className="text-foreground">
+                                {entry.intentionNames}
+                              </span>
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="space-y-1">
+                    <p>
+                      <span className="text-muted-foreground">Intention: </span>
+                      <strong className="text-foreground">
+                        {formatIntentionTypeLabel(
+                          readPayloadString(
+                            result.request.formPayload,
+                            "intention_type"
+                          )
+                        )}
+                      </strong>
+                      {result.request.massDate &&
+                        ` · ${formatReadableDate(result.request.massDate)}`}
+                      {result.request.massScheduleLabel &&
+                        ` (${result.request.massScheduleLabel})`}
+                    </p>
+                    <p className="text-muted-foreground">
+                      Names:{" "}
+                      <span className="text-foreground">
+                        {readPayloadString(
                           result.request.formPayload,
-                          "intention_type"
-                        )
-                      )}
-                    </strong>
-                    {result.request.massDate &&
-                      ` · ${formatReadableDate(result.request.massDate)}`}
-                    {result.request.massScheduleLabel &&
-                      ` (${result.request.massScheduleLabel})`}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Names:{" "}
-                    <span className="text-foreground">
-                      {readPayloadString(
-                        result.request.formPayload,
-                        "intention_names"
-                      )}
-                    </span>
-                  </p>
-                </div>
-              )}
+                          "intention_names"
+                        )}
+                      </span>
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Completion Form (only when valid & unclaimed) */}

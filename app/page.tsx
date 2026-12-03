@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
-  ShieldCheck,
   FileCheck2,
   QrCode,
   Megaphone,
@@ -11,13 +10,17 @@ import {
   Upload,
 } from "lucide-react";
 import { PublicHeader } from "@/components/public-header";
+import { SiteFooter } from "@/components/site-footer";
 import { OpenAuthButton } from "@/components/auth/open-auth-button";
+import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
 import {
+  OTHER_PARISH_SERVICES,
   PARISH_INFO,
   SERVICES_OVERVIEW,
 } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,8 @@ interface PublishedAnnouncement {
   id: string;
   title: string;
   body: string;
+  imageUrl: string | null;
+  imageAlt: string | null;
   published_at: string | null;
   created_at: string;
 }
@@ -43,14 +48,22 @@ async function fetchLatestAnnouncements(): Promise<{
 
   const { data, error } = await supabase
     .from("announcements")
-    .select("id, title, body, published_at, created_at")
+    .select("id, title, body, image_path, image_alt, published_at, created_at")
     .eq("is_published", true)
     .is("archived_at", null)
     .order("published_at", { ascending: false })
     .limit(4);
 
   return {
-    announcements: data ?? [],
+    announcements: (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      imageUrl: getAnnouncementImagePublicUrl(row.image_path),
+      imageAlt: row.image_alt,
+      published_at: row.published_at,
+      created_at: row.created_at,
+    })),
     errorMessage: error?.message ?? null,
   };
 }
@@ -102,11 +115,12 @@ export default async function LandingPage(): Promise<React.ReactElement> {
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                 Welcome to <strong>{PARISH_INFO.systemName}</strong>, the
                 official online service portal of{" "}
-                <strong>{PARISH_INFO.name}</strong>. Request a{" "}
-                <strong>Baptismal Certificate</strong> or submit a{" "}
-                <strong>Mass Intention</strong> online, upload your requirements
-                before visiting, and claim at the parish office using a
-                single-use QR ticket.
+                <strong>{PARISH_INFO.name}</strong>. Request{" "}
+                <strong>Parish Certificates</strong> (Baptismal, 1st Communion,
+                Confirmation, Good Moral, Permission, or No Record) or submit{" "}
+                <strong>Mass Intentions</strong> online, upload your
+                requirements before visiting, and claim at the parish office
+                using a single-use QR ticket.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -223,7 +237,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
             </span>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {SERVICES_OVERVIEW.map((service) => (
               <article
                 key={service.serviceType}
@@ -232,7 +246,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                      {service.serviceType === "baptismal_cert" ? (
+                      {service.category === "certificate" ? (
                         <FileCheck2
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
@@ -240,9 +254,9 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                       ) : (
                         <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      {service.serviceType === "baptismal_cert"
+                      {service.category === "certificate"
                         ? "Certificate Request"
-                        : "Mass Intention"}
+                        : "Service Request"}
                     </span>
                     <span className="text-xs font-medium text-muted-foreground">
                       {service.turnaround}
@@ -277,7 +291,11 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                 <div className="mt-6 border-t border-border pt-4">
                   {user ? (
                     <Link
-                      href={portalHref}
+                      href={
+                        user.role === "staff" || user.role === "admin"
+                          ? portalHref
+                          : service.href
+                      }
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <span>Proceed to Request Form</span>
@@ -288,13 +306,54 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                       tab="login"
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                      <span>Sign in to request {service.title}</span>
+                      <span>Sign in to request {service.shortLabel}</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </OpenAuthButton>
                   )}
                 </div>
               </article>
             ))}
+          </div>
+
+          <div className="rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                  Other Parish Certificates Also Available Online
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {OTHER_PARISH_SERVICES.map((item) => (
+                    <span
+                      key={item.serviceType}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground"
+                    >
+                      <FileCheck2
+                        className="h-3 w-3 text-primary"
+                        aria-hidden="true"
+                      />
+                      {item.title}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {user && user.role === "parishioner" ? (
+                <Link
+                  href="/services"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span>Browse All 7 Services</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : !user ? (
+                <OpenAuthButton
+                  tab="login"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span>Sign in to View All</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </OpenAuthButton>
+              ) : null}
+            </div>
           </div>
         </section>
 
@@ -340,27 +399,36 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                   key={item.id}
                   className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs space-y-3"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-                        Parish Notice
-                      </span>
-                      <time
-                        dateTime={item.published_at ?? item.created_at}
-                        className="text-xs text-muted-foreground"
-                      >
-                        {formatAnnouncementDate(
-                          item.published_at,
-                          item.created_at
-                        )}
-                      </time>
+                  <div className="space-y-3">
+                    {item.imageUrl && (
+                      <AnnouncementCoverImage
+                        src={item.imageUrl}
+                        alt={item.imageAlt ?? item.title}
+                        compact
+                      />
+                    )}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                          Parish Notice
+                        </span>
+                        <time
+                          dateTime={item.published_at ?? item.created_at}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {formatAnnouncementDate(
+                            item.published_at,
+                            item.created_at
+                          )}
+                        </time>
+                      </div>
+                      <h3 className="text-base font-bold text-card-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.body}
+                      </p>
                     </div>
-                    <h3 className="text-base font-bold text-card-foreground">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
                   </div>
                 </article>
               ))}
@@ -399,19 +467,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-card py-6 text-xs text-muted-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-          <p>
-            <strong>{PARISH_INFO.systemName}</strong> — {PARISH_INFO.name}
-          </p>
-          <p className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
-            <span>
-              Aligned with RA 10173 (Data Privacy Act of 2012) · PUP Manila
-            </span>
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

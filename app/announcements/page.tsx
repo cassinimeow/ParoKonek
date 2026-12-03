@@ -5,6 +5,7 @@ import { ArrowLeft, Megaphone, AlertCircle } from "lucide-react";
 import { PublicHeader } from "@/components/public-header";
 import { resolvePublicPagePortalState } from "@/components/portal/portal-nav-items";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { SiteFooter } from "@/components/site-footer";
 import {
   AnnouncementsFeed,
   type AnnouncementItem,
@@ -12,6 +13,7 @@ import {
 import { PARISH_INFO } from "@/lib/constants/parish";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 
 export const dynamic = "force-dynamic";
 
@@ -34,13 +36,21 @@ async function fetchPublishedAnnouncements(): Promise<{
 
   const { data, error } = await supabase
     .from("announcements")
-    .select("id, title, body, published_at, created_at")
+    .select("id, title, body, image_path, image_alt, published_at, created_at")
     .eq("is_published", true)
     .is("archived_at", null)
     .order("published_at", { ascending: false });
 
   return {
-    items: data ?? [],
+    items: (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      image_url: getAnnouncementImagePublicUrl(row.image_path),
+      image_alt: row.image_alt,
+      published_at: row.published_at,
+      created_at: row.created_at,
+    })),
     errorMessage: error?.message ?? null,
   };
 }
@@ -111,14 +121,7 @@ export default async function AnnouncementsPage({
   );
 
   const footer = (
-    <footer className="border-t border-border bg-card py-6 text-xs text-muted-foreground">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-        <p>
-          <strong>{PARISH_INFO.systemName}</strong> — {PARISH_INFO.name}
-        </p>
-        <p>Public Parish Channel · No account required to read</p>
-      </div>
-    </footer>
+    <SiteFooter channelNote="Public Parish Channel · No account required to read" />
   );
 
   if (inPortal && user) {

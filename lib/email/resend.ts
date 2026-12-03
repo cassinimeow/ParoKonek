@@ -116,6 +116,7 @@ export async function notifyRequestReturned(params: {
   referenceNo: string;
   serviceLabel: string;
   remarks: string;
+  requiresDocumentUpload?: boolean;
 }): Promise<EmailSendResult> {
   return sendTransactionalEmail({
     to: params.to,
@@ -125,6 +126,7 @@ export async function notifyRequestReturned(params: {
       serviceLabel: params.serviceLabel,
       remarks: params.remarks,
       portalUrl: getSiteBaseUrl(),
+      requiresDocumentUpload: params.requiresDocumentUpload,
     }),
   });
 }

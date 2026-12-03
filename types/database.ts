@@ -8,7 +8,16 @@ export type Json =
 
 export type UserRole = "parishioner" | "staff" | "admin";
 
-export type ServiceType = "baptismal_cert" | "mass_intention";
+export type ServiceType =
+  | "baptismal_cert"
+  | "mass_intention"
+  | "first_communion_cert"
+  | "confirmation_cert"
+  | "good_moral_cert"
+  | "permission_cert"
+  | "no_record_cert";
+
+export type ServiceCategory = "certificate" | "service";
 
 export type RequestStatus =
   | "pending"
@@ -23,6 +32,28 @@ export type RequestStatus =
 export type DocumentReviewStatus = "pending" | "accepted" | "rejected";
 
 export type TicketStatus = "active" | "used" | "expired";
+
+export type SubmissionChannel = "online" | "walk_in";
+
+export type QueueStatus = "waiting" | "now_serving" | "completed" | "skipped";
+
+export type DeviceType = "desktop" | "mobile" | "tablet" | "unknown";
+
+export type SessionRevokeReason =
+  | "user_sign_out"
+  | "remote_sign_out"
+  | "sign_out_others"
+  | "mpin_reset"
+  | "kiosk_clear";
+
+export type NotificationType =
+  | "request_submitted"
+  | "request_returned"
+  | "request_approved"
+  | "request_completed"
+  | "request_declined"
+  | "staff_new_request"
+  | "staff_request_resubmitted";
 
 export interface Database {
   public: {
@@ -159,6 +190,8 @@ export interface Database {
           ticket_validity_working_days: number;
           default_capacity: number;
           is_accepting_requests: boolean;
+          service_category: ServiceCategory;
+          sort_order: number;
           updated_at: string;
         };
         Insert: {
@@ -169,6 +202,8 @@ export interface Database {
           ticket_validity_working_days?: number;
           default_capacity?: number;
           is_accepting_requests?: boolean;
+          service_category?: ServiceCategory;
+          sort_order?: number;
           updated_at?: string;
         };
         Update: {
@@ -179,6 +214,8 @@ export interface Database {
           ticket_validity_working_days?: number;
           default_capacity?: number;
           is_accepting_requests?: boolean;
+          service_category?: ServiceCategory;
+          sort_order?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -187,9 +224,21 @@ export interface Database {
         Row: {
           id: string;
           reference_no: string;
-          user_id: string;
+          user_id: string | null;
           service_type: ServiceType;
           status: RequestStatus;
+          submission_channel: SubmissionChannel;
+          walk_in_full_name: string | null;
+          walk_in_contact_number: string | null;
+          walk_in_email: string | null;
+          queue_date: string | null;
+          queue_seq: number | null;
+          queue_number: string | null;
+          queue_status: QueueStatus | null;
+          called_at: string | null;
+          counter_amount_received: number | null;
+          counter_completed_by: string | null;
+          counter_completed_at: string | null;
           form_payload: Json;
           mass_schedule_id: string | null;
           mass_date: string | null;
@@ -204,9 +253,21 @@ export interface Database {
         Insert: {
           id?: string;
           reference_no?: string;
-          user_id: string;
+          user_id?: string | null;
           service_type: ServiceType;
           status?: RequestStatus;
+          submission_channel?: SubmissionChannel;
+          walk_in_full_name?: string | null;
+          walk_in_contact_number?: string | null;
+          walk_in_email?: string | null;
+          queue_date?: string | null;
+          queue_seq?: number | null;
+          queue_number?: string | null;
+          queue_status?: QueueStatus | null;
+          called_at?: string | null;
+          counter_amount_received?: number | null;
+          counter_completed_by?: string | null;
+          counter_completed_at?: string | null;
           form_payload?: Json;
           mass_schedule_id?: string | null;
           mass_date?: string | null;
@@ -221,9 +282,21 @@ export interface Database {
         Update: {
           id?: string;
           reference_no?: string;
-          user_id?: string;
+          user_id?: string | null;
           service_type?: ServiceType;
           status?: RequestStatus;
+          submission_channel?: SubmissionChannel;
+          walk_in_full_name?: string | null;
+          walk_in_contact_number?: string | null;
+          walk_in_email?: string | null;
+          queue_date?: string | null;
+          queue_seq?: number | null;
+          queue_number?: string | null;
+          queue_status?: QueueStatus | null;
+          called_at?: string | null;
+          counter_amount_received?: number | null;
+          counter_completed_by?: string | null;
+          counter_completed_at?: string | null;
           form_payload?: Json;
           mass_schedule_id?: string | null;
           mass_date?: string | null;
@@ -276,6 +349,45 @@ export interface Database {
         };
         Relationships: [];
       };
+      mass_intention_items: {
+        Row: {
+          id: string;
+          request_id: string;
+          sort_index: number;
+          intention_type: string;
+          intention_names: string;
+          mass_date: string;
+          mass_schedule_id: string;
+          additional_notes: string;
+          archived_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          sort_index?: number;
+          intention_type: string;
+          intention_names: string;
+          mass_date: string;
+          mass_schedule_id: string;
+          additional_notes?: string;
+          archived_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          sort_index?: number;
+          intention_type?: string;
+          intention_names?: string;
+          mass_date?: string;
+          mass_schedule_id?: string;
+          additional_notes?: string;
+          archived_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       tickets: {
         Row: {
           id: string;
@@ -317,6 +429,8 @@ export interface Database {
           id: string;
           title: string;
           body: string;
+          image_path: string | null;
+          image_alt: string | null;
           posted_by: string | null;
           is_published: boolean;
           published_at: string | null;
@@ -328,6 +442,8 @@ export interface Database {
           id?: string;
           title: string;
           body: string;
+          image_path?: string | null;
+          image_alt?: string | null;
           posted_by?: string | null;
           is_published?: boolean;
           published_at?: string | null;
@@ -339,6 +455,8 @@ export interface Database {
           id?: string;
           title?: string;
           body?: string;
+          image_path?: string | null;
+          image_alt?: string | null;
           posted_by?: string | null;
           is_published?: boolean;
           published_at?: string | null;
@@ -405,6 +523,123 @@ export interface Database {
         };
         Relationships: [];
       };
+      queue_display_entries: {
+        Row: {
+          request_id: string;
+          queue_date: string;
+          queue_seq: number;
+          queue_number: string;
+          service_type: ServiceType;
+          request_status: RequestStatus;
+          queue_status: QueueStatus;
+          called_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          request_id: string;
+          queue_date: string;
+          queue_seq: number;
+          queue_number: string;
+          service_type: ServiceType;
+          request_status: RequestStatus;
+          queue_status: QueueStatus;
+          called_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          request_id?: string;
+          queue_date?: string;
+          queue_seq?: number;
+          queue_number?: string;
+          service_type?: ServiceType;
+          request_status?: RequestStatus;
+          queue_status?: QueueStatus;
+          called_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_sessions: {
+        Row: {
+          session_id: string;
+          user_id: string;
+          device_label: string;
+          device_type: DeviceType;
+          browser_name: string;
+          os_name: string;
+          ip_masked: string | null;
+          created_at: string;
+          last_seen_at: string;
+          revoked_at: string | null;
+          revoked_reason: SessionRevokeReason | null;
+        };
+        Insert: {
+          session_id: string;
+          user_id: string;
+          device_label: string;
+          device_type?: DeviceType;
+          browser_name?: string;
+          os_name?: string;
+          ip_masked?: string | null;
+          created_at?: string;
+          last_seen_at?: string;
+          revoked_at?: string | null;
+          revoked_reason?: SessionRevokeReason | null;
+        };
+        Update: {
+          session_id?: string;
+          user_id?: string;
+          device_label?: string;
+          device_type?: DeviceType;
+          browser_name?: string;
+          os_name?: string;
+          ip_masked?: string | null;
+          created_at?: string;
+          last_seen_at?: string;
+          revoked_at?: string | null;
+          revoked_reason?: SessionRevokeReason | null;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: NotificationType;
+          title: string;
+          message: string;
+          href: string;
+          request_id: string | null;
+          is_read: boolean;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: NotificationType;
+          title: string;
+          message: string;
+          href: string;
+          request_id?: string | null;
+          is_read?: boolean;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          type?: NotificationType;
+          title?: string;
+          message?: string;
+          href?: string;
+          request_id?: string | null;
+          is_read?: boolean;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -415,6 +650,10 @@ export interface Database {
       record_login_attempt: {
         Args: { p_email: string; p_success: boolean };
         Returns: Json;
+      };
+      revoke_user_auth_session: {
+        Args: { p_user_id: string; p_session_id: string };
+        Returns: boolean;
       };
     };
     Enums: {

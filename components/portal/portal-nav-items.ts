@@ -93,6 +93,12 @@ export const STAFF_NAV_ITEMS = [
     icon: Megaphone,
     exact: false,
   },
+  {
+    href: "/profile",
+    label: "Profile",
+    icon: User,
+    exact: false,
+  },
 ] as const;
 
 export const ADMIN_ONLY_NAV_ITEMS = [

@@ -21,6 +21,8 @@ import {
 import {
   formatManilaTimestamp,
   formatServiceTypeLabel,
+  getDocumentApprovalBlockReason,
+  isCertificateServiceType,
 } from "@/lib/utils/requests-display";
 import { generateRandomTicketCode } from "@/lib/utils/tickets";
 import {
@@ -83,6 +85,7 @@ function revalidateStaffAndParishionerPaths(requestId: string): void {
   revalidatePath(`/staff/requests/${requestId}`);
   revalidatePath("/staff/scanner");
   revalidatePath("/staff/audit-logs");
+  revalidatePath("/queue-display");
   revalidatePath("/home");
   revalidatePath("/services");
   revalidatePath("/ticket");
@@ -233,11 +236,22 @@ export async function reviewDocumentAction(
     };
   }
 
+  revalidatePath("/staff/requests");
   revalidatePath(`/staff/requests/${parsed.data.requestId}`);
+
+  const statusLabel =
+    parsed.data.reviewStatus === "accepted"
+      ? "Accepted"
+      : parsed.data.reviewStatus === "rejected"
+      ? "Rejected"
+      : "Pending";
 
   return {
     success: true,
-    message: `Document marked as ${parsed.data.reviewStatus}.`,
+    message:
+      parsed.data.reviewStatus === "pending"
+        ? "Document review reset to Pending."
+        : `Document marked as ${statusLabel}.`,
   };
 }
 
@@ -260,7 +274,9 @@ export async function submitStaffDecisionAction(
 
   const { data: existing, error: fetchError } = await auth.supabase
     .from("service_requests")
-    .select("id, reference_no, user_id, service_type, status, archived_at")
+    .select(
+      "id, reference_no, user_id, submission_channel, walk_in_full_name, walk_in_email, queue_number, service_type, status, archived_at"
+    )
     .eq("id", parsed.data.requestId)
     .single();
 
@@ -275,6 +291,17 @@ export async function submitStaffDecisionAction(
     };
   }
 
+  if (
+    existing.submission_channel === "walk_in" &&
+    parsed.data.decision === "return"
+  ) {
+    return {
+      success: false,
+      message:
+        "Walk-in kiosk requests do not have an online account for re-upload. Verify details or complete directly at the parish counter, or decline with remarks.",
+    };
+  }
+
   const nowIso = new Date().toISOString();
 
   let approvalScheduleMeta: {
@@ -282,12 +309,16 @@ export async function submitStaffDecisionAction(
     validUntilIso: string;
   } | null = null;
 
-  // Enforce SQL scheduling rules on the server before updating status
+  // Enforce document rejection & SQL scheduling rules on the server before updating status
   if (parsed.data.decision === "approve") {
     const claimDateIso = parsed.data.claimDate!;
     const todayIso = getManilaTodayIso();
 
-    const [hoursRes, closedRes, settingRes] = await Promise.all([
+    const [docsRes, hoursRes, closedRes, settingRes] = await Promise.all([
+      auth.supabase
+        .from("request_documents")
+        .select("review_status, uploaded_at")
+        .eq("request_id", existing.id),
       auth.supabase
         .from("office_hours")
         .select(
@@ -304,11 +335,19 @@ export async function submitStaffDecisionAction(
         .single(),
     ]);
 
+    const docBlockReason = getDocumentApprovalBlockReason(docsRes.data ?? []);
+    if (docBlockReason) {
+      return {
+        success: false,
+        message: docBlockReason,
+      };
+    }
+
     const officeHours: OfficeHourRule[] = hoursRes.data ?? [];
     const closedDates: ClosedDateRule[] = closedRes.data ?? [];
     const processingWorkingDays =
       settingRes.data?.processing_working_days ??
-      (existing.service_type === "baptismal_cert" ? 3 : 0);
+      (isCertificateServiceType(existing.service_type as ServiceType) ? 3 : 0);
     const validityWorkingDays =
       settingRes.data?.ticket_validity_working_days ?? 7;
 
@@ -379,6 +418,10 @@ export async function submitStaffDecisionAction(
       status: targetStatus,
       claim_date:
         parsed.data.decision === "approve" ? parsed.data.claimDate : null,
+      ...(existing.submission_channel === "walk_in" &&
+      parsed.data.decision === "decline"
+        ? { queue_status: "skipped" as const }
+        : {}),
       staff_remarks: parsed.data.staffRemarks?.trim() || null,
       reviewed_by: auth.userId,
       reviewed_at: nowIso,
@@ -414,11 +457,20 @@ export async function submitStaffDecisionAction(
   }
 
   // Send transactional status email via Resend (gracefully skipped if RESEND_API_KEY is unset)
-  const { data: requesterProfile } = await auth.supabase
-    .from("profiles")
-    .select("full_name, email")
-    .eq("id", existing.user_id)
-    .maybeSingle();
+  const requesterProfile = existing.user_id
+    ? (
+        await auth.supabase
+          .from("profiles")
+          .select("full_name, email")
+          .eq("id", existing.user_id)
+          .maybeSingle()
+      ).data
+    : existing.walk_in_email
+    ? {
+        full_name: existing.walk_in_full_name ?? "Walk-In Guest",
+        email: existing.walk_in_email,
+      }
+    : null;
 
   if (requesterProfile?.email) {
     const serviceLabel = formatServiceTypeLabel(
@@ -442,14 +494,20 @@ export async function submitStaffDecisionAction(
         ),
       });
     } else if (parsed.data.decision === "return") {
+      const requiresDocumentUpload = isCertificateServiceType(
+        existing.service_type as ServiceType
+      );
       await notifyRequestReturned({
         to: requesterProfile.email,
         fullName: requesterProfile.full_name,
         referenceNo: existing.reference_no,
         serviceLabel,
+        requiresDocumentUpload,
         remarks:
           parsed.data.staffRemarks?.trim() ||
-          "Please review and re-upload your requirement document.",
+          (requiresDocumentUpload
+            ? "Please review and re-upload your requirement document."
+            : "Please review and update your Mass Intention details."),
       });
     } else if (parsed.data.decision === "decline") {
       await notifyRequestDeclined({
@@ -474,9 +532,14 @@ export async function submitStaffDecisionAction(
   }
 
   if (parsed.data.decision === "return") {
+    const isCert = isCertificateServiceType(
+      existing.service_type as ServiceType
+    );
     return {
       success: true,
-      message: `Request ${existing.reference_no} returned to the parishioner for document re-upload.`,
+      message: isCert
+        ? `Request ${existing.reference_no} returned to the parishioner for document re-upload.`
+        : `Request ${existing.reference_no} returned to the parishioner for Mass intention updates.`,
     };
   }
 

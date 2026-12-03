@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { PhMobileInput } from "@/components/ph-mobile-input";
 import {
   profileUpdateSchema,
   type ProfileUpdateInput,
 } from "@/lib/validations/requests";
+import { normalizePhMobileToE164 } from "@/lib/utils/phone";
 import { updateProfileAction } from "@/lib/actions/requests";
 
 interface ProfileFormProps {
@@ -32,7 +34,7 @@ export function ProfileForm({
     resolver: zodResolver(profileUpdateSchema),
     defaultValues: {
       fullName: initialFullName,
-      contactNumber: initialContactNumber,
+      contactNumber: normalizePhMobileToE164(initialContactNumber),
     },
   });
 
@@ -103,17 +105,34 @@ export function ProfileForm({
 
       <div className="space-y-1.5">
         <label htmlFor="profile-contact" className="block text-xs font-semibold">
-          Mobile Number <span className="font-normal text-muted-foreground">(Optional)</span>
+          Mobile Number <span className="font-normal text-muted-foreground">(Optional, PH +63)</span>
         </label>
-        <input
-          id="profile-contact"
-          type="tel"
-          placeholder="09171234567"
-          {...form.register("contactNumber")}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        <Controller
+          control={form.control}
+          name="contactNumber"
+          render={({ field }) => (
+            <PhMobileInput
+              id="profile-contact"
+              name="contactNumber"
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder="9171234567"
+              enterKeyHint="done"
+              ariaInvalid={Boolean(form.formState.errors.contactNumber)}
+              ariaDescribedBy={
+                form.formState.errors.contactNumber
+                  ? "profile-contact-error profile-contact-help"
+                  : "profile-contact-help"
+              }
+            />
+          )}
         />
+        <p id="profile-contact-help" className="text-[11px] text-muted-foreground">
+          Enter 10 digits starting with 9 (numbers only, automatically prefixed with +63).
+        </p>
         {form.formState.errors.contactNumber && (
-          <p className="text-xs text-destructive">
+          <p id="profile-contact-error" className="text-xs text-destructive">
             {form.formState.errors.contactNumber.message}
           </p>
         )}

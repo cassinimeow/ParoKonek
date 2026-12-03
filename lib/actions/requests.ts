@@ -3,26 +3,40 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordLoginAttempt } from "@/lib/supabase/login-attempts";
+import { validateAndPrepareMassIntentionItems } from "@/lib/supabase/mass-intention-validation";
 import { createClient } from "@/lib/supabase/server";
 import {
-  baptismalRequestSchema,
-  massIntentionSchema,
+  getCurrentVerifiedSessionId,
+  markOtherSessionsRevoked,
+  recordOrTouchUserSession,
+} from "@/lib/supabase/user-sessions";
+import {
+  massIntentionBatchSchema,
+  parseCertificateDetailsPayload,
   profileUpdateSchema,
   changeMpinSchema,
   validateDocumentFile,
+  type MassIntentionBatchInput,
   type MassIntentionInput,
+  type MassIntentionItemInput,
   type ProfileUpdateInput,
   type ChangeMpinInput,
 } from "@/lib/validations/requests";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
-import {
-  addCalendarDaysIso,
-  formatReadableDate,
-  getIsoDayOfWeek,
-  getManilaTodayIso,
-} from "@/lib/utils/scheduling";
 import { notifyRequestSubmitted } from "@/lib/email/resend";
+import type { ServiceType } from "@/types/database";
+
+export type CertificateServiceType = Exclude<ServiceType, "mass_intention">;
+
+const CERTIFICATE_SERVICE_TYPE_SET = new Set<string>([
+  "baptismal_cert",
+  "first_communion_cert",
+  "confirmation_cert",
+  "good_moral_cert",
+  "permission_cert",
+  "no_record_cert",
+]);
 
 export interface ActionResult {
   success: boolean;
@@ -34,9 +48,14 @@ function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
 }
 
-export async function submitBaptismalRequestAction(
+export async function submitCertificateRequestAction(
+  serviceType: CertificateServiceType,
   formData: FormData
 ): Promise<ActionResult> {
+  if (!CERTIFICATE_SERVICE_TYPE_SET.has(serviceType)) {
+    return { success: false, message: "Unsupported certificate service type." };
+  }
+
   const supabase = await createClient();
   if (!supabase) {
     return { success: false, message: "Database connection is not configured." };
@@ -50,19 +69,9 @@ export async function submitBaptismalRequestAction(
     return { success: false, message: "Please sign in to submit a request." };
   }
 
-  const parsed = baptismalRequestSchema.safeParse({
-    baptizedFullName: formData.get("baptizedFullName"),
-    approximateBaptismDate: formData.get("approximateBaptismDate"),
-    fatherName: formData.get("fatherName"),
-    motherName: formData.get("motherName"),
-    purpose: formData.get("purpose"),
-  });
-
-  if (!parsed.success) {
-    return {
-      success: false,
-      message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-    };
+  const payloadResult = parseCertificateDetailsPayload(serviceType, formData);
+  if (!payloadResult.success) {
+    return { success: false, message: payloadResult.message };
   }
 
   const file = formData.get("document");
@@ -78,18 +87,19 @@ export async function submitBaptismalRequestAction(
     return { success: false, message: fileError };
   }
 
+  const serviceLabel = formatServiceTypeLabel(serviceType);
+
   // Enforce live parish intake toggle from service_settings
   const { data: serviceSetting } = await supabase
     .from("service_settings")
     .select("is_accepting_requests")
-    .eq("service_type", "baptismal_cert")
+    .eq("service_type", serviceType)
     .maybeSingle();
 
   if (serviceSetting && !serviceSetting.is_accepting_requests) {
     return {
       success: false,
-      message:
-        "Online requests for Baptismal Certificates are currently paused by the parish office.",
+      message: `Online requests for ${serviceLabel} are currently paused by the parish office.`,
     };
   }
 
@@ -98,15 +108,9 @@ export async function submitBaptismalRequestAction(
     .from("service_requests")
     .insert({
       user_id: user.id,
-      service_type: "baptismal_cert",
+      service_type: serviceType,
       status: "pending",
-      form_payload: {
-        baptized_full_name: parsed.data.baptizedFullName,
-        approximate_baptism_date: parsed.data.approximateBaptismDate,
-        father_name: parsed.data.fatherName,
-        mother_name: parsed.data.motherName,
-        purpose: parsed.data.purpose,
-      },
+      form_payload: payloadResult.payload,
     })
     .select("id, reference_no")
     .single();
@@ -119,16 +123,14 @@ export async function submitBaptismalRequestAction(
     if (isDuplicateActive) {
       return {
         success: false,
-        message:
-          "You already have an active Baptismal Certificate request. Please wait for it to complete or cancel it while Pending.",
+        message: `You already have an active ${serviceLabel} request. Please wait for it to complete or cancel it while Pending.`,
       };
     }
 
     return {
       success: false,
       message:
-        insertError?.message ??
-        "Could not create your Baptismal Certificate request.",
+        insertError?.message ?? `Could not create your ${serviceLabel} request.`,
     };
   }
 
@@ -185,23 +187,31 @@ export async function submitBaptismalRequestAction(
       to: user.email,
       fullName: profile?.full_name ?? "Parishioner",
       referenceNo: insertedRequest.reference_no,
-      serviceLabel: formatServiceTypeLabel("baptismal_cert"),
+      serviceLabel,
     });
   }
 
   revalidatePath("/home");
   revalidatePath("/services");
   revalidatePath("/ticket");
+  revalidatePath("/staff");
+  revalidatePath("/staff/requests");
 
   return {
     success: true,
     requestId: insertedRequest.id,
-    message: `Baptismal Certificate request ${insertedRequest.reference_no} submitted! Parish staff will review your documents shortly.`,
+    message: `${serviceLabel} request ${insertedRequest.reference_no} submitted! Parish staff will review your documents shortly.`,
   };
 }
 
+export async function submitBaptismalRequestAction(
+  formData: FormData
+): Promise<ActionResult> {
+  return submitCertificateRequestAction("baptismal_cert", formData);
+}
+
 export async function submitMassIntentionAction(
-  rawInput: MassIntentionInput
+  rawInput: MassIntentionBatchInput | MassIntentionInput
 ): Promise<ActionResult> {
   const supabase = await createClient();
   if (!supabase) {
@@ -216,7 +226,12 @@ export async function submitMassIntentionAction(
     return { success: false, message: "Please sign in to submit a request." };
   }
 
-  const parsed = massIntentionSchema.safeParse(rawInput);
+  const normalizedInput =
+    rawInput && typeof rawInput === "object" && "items" in rawInput
+      ? rawInput
+      : { items: [rawInput] };
+
+  const parsed = massIntentionBatchSchema.safeParse(normalizedInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -224,53 +239,18 @@ export async function submitMassIntentionAction(
     };
   }
 
-  // Enforce live parish intake toggle and lead-day / slot rules from service_settings
-  const { data: serviceSetting } = await supabase
-    .from("service_settings")
-    .select("is_accepting_requests, min_lead_days")
-    .eq("service_type", "mass_intention")
-    .maybeSingle();
-
-  if (serviceSetting && !serviceSetting.is_accepting_requests) {
-    return {
-      success: false,
-      message:
-        "Online submissions for Mass Intentions are currently paused by the parish office.",
-    };
+  const items = parsed.data.items;
+  const validated = await validateAndPrepareMassIntentionItems(
+    supabase,
+    items,
+    true
+  );
+  if (!validated.ok) {
+    return { success: false, message: validated.message };
   }
 
-  const leadDays = serviceSetting?.min_lead_days ?? 2;
-  const earliestDateIso = addCalendarDaysIso(getManilaTodayIso(), leadDays);
-  if (parsed.data.massDate < earliestDateIso) {
-    return {
-      success: false,
-      message: `Mass Intention requests must be submitted at least ${leadDays} ${
-        leadDays === 1 ? "day" : "days"
-      } in advance (earliest available: ${formatReadableDate(earliestDateIso)}).`,
-    };
-  }
-
-  const { data: scheduleSlot } = await supabase
-    .from("mass_schedules")
-    .select("id, day_of_week, is_active")
-    .eq("id", parsed.data.massScheduleId)
-    .maybeSingle();
-
-  if (!scheduleSlot || !scheduleSlot.is_active) {
-    return {
-      success: false,
-      message:
-        "The selected Mass schedule is no longer active. Please pick another slot.",
-    };
-  }
-
-  const requestedDow = getIsoDayOfWeek(parsed.data.massDate);
-  if (requestedDow === null || scheduleSlot.day_of_week !== requestedDow) {
-    return {
-      success: false,
-      message: "The selected Mass schedule does not match the chosen Mass date.",
-    };
-  }
+  const firstItem = items[0];
+  const enrichedItems = validated.enrichedItems;
 
   const { data: insertedRequest, error: insertError } = await supabase
     .from("service_requests")
@@ -278,12 +258,14 @@ export async function submitMassIntentionAction(
       user_id: user.id,
       service_type: "mass_intention",
       status: "pending",
-      mass_schedule_id: parsed.data.massScheduleId,
-      mass_date: parsed.data.massDate,
+      mass_schedule_id: firstItem.massScheduleId,
+      mass_date: firstItem.massDate,
       form_payload: {
-        intention_type: parsed.data.intentionType,
-        intention_names: parsed.data.intentionNames,
-        additional_notes: parsed.data.additionalNotes ?? "",
+        intention_type: firstItem.intentionType,
+        intention_names: firstItem.intentionNames,
+        additional_notes: firstItem.additionalNotes ?? "",
+        item_count: enrichedItems.length,
+        items: enrichedItems,
       },
     })
     .select("id, reference_no")
@@ -309,6 +291,36 @@ export async function submitMassIntentionAction(
     };
   }
 
+  // Insert normalized per-intention schedule entries so DB triggers enforce
+  // capacity for every individual (mass_schedule_id, mass_date) slot.
+  const { error: itemsInsertError } = await supabase
+    .from("mass_intention_items")
+    .insert(
+      items.map((item, idx) => ({
+        request_id: insertedRequest.id,
+        sort_index: idx,
+        intention_type: item.intentionType,
+        intention_names: item.intentionNames,
+        mass_date: item.massDate,
+        mass_schedule_id: item.massScheduleId,
+        additional_notes: item.additionalNotes ?? "",
+      }))
+    );
+
+  if (itemsInsertError) {
+    await supabase
+      .from("service_requests")
+      .update({ status: "cancelled" })
+      .eq("id", insertedRequest.id);
+
+    return {
+      success: false,
+      message:
+        itemsInsertError.message ??
+        "Could not schedule all Mass intention entries. Please verify slot availability.",
+    };
+  }
+
   if (user.email) {
     const { data: profile } = await supabase
       .from("profiles")
@@ -327,11 +339,16 @@ export async function submitMassIntentionAction(
   revalidatePath("/home");
   revalidatePath("/services");
   revalidatePath("/ticket");
+  revalidatePath("/staff");
+  revalidatePath("/staff/requests");
 
   return {
     success: true,
     requestId: insertedRequest.id,
-    message: `Mass Intention ${insertedRequest.reference_no} submitted!`,
+    message:
+      items.length > 1
+        ? `Mass Intention batch (${items.length} intentions) ${insertedRequest.reference_no} submitted!`
+        : `Mass Intention ${insertedRequest.reference_no} submitted!`,
   };
 }
 
@@ -417,7 +434,7 @@ export async function resubmitReturnedDocumentAction(
 
   const { data: existingRequest } = await supabase
     .from("service_requests")
-    .select("id, status")
+    .select("id, status, service_type")
     .eq("id", requestId)
     .eq("user_id", user.id)
     .is("archived_at", null)
@@ -427,6 +444,14 @@ export async function resubmitReturnedDocumentAction(
     return {
       success: false,
       message: "We couldn't find that service request under your account.",
+    };
+  }
+
+  if (existingRequest.service_type === "mass_intention") {
+    return {
+      success: false,
+      message:
+        "Mass Intention requests do not require document uploads. Please edit and resubmit your intention details instead.",
     };
   }
 
@@ -489,11 +514,207 @@ export async function resubmitReturnedDocumentAction(
 
   revalidatePath("/home");
   revalidatePath("/ticket");
+  revalidatePath("/staff");
+  revalidatePath("/staff/requests");
+  revalidatePath(`/staff/requests/${requestId}`);
 
   return {
     success: true,
     message:
       "Document re-uploaded! Your request is back Under Review with parish staff.",
+  };
+}
+
+export async function resubmitReturnedMassIntentionAction(rawInput: {
+  requestId: string;
+  items: MassIntentionItemInput[];
+}): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, message: "Database connection is not configured." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, message: "Please sign in first." };
+  }
+
+  const parsedId = z
+    .string()
+    .uuid("Invalid request reference.")
+    .safeParse(rawInput?.requestId);
+  if (!parsedId.success) {
+    return { success: false, message: "Invalid request reference." };
+  }
+  const requestId = parsedId.data;
+
+  const parsedBatch = massIntentionBatchSchema.safeParse({
+    items: rawInput?.items,
+  });
+  if (!parsedBatch.success) {
+    return {
+      success: false,
+      message:
+        parsedBatch.error.issues[0]?.message ?? "Please check your form details.",
+    };
+  }
+
+  const { data: existingRequest } = await supabase
+    .from("service_requests")
+    .select("id, reference_no, service_type, status, archived_at")
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (!existingRequest) {
+    return {
+      success: false,
+      message: "We couldn't find that service request under your account.",
+    };
+  }
+
+  if (existingRequest.service_type !== "mass_intention") {
+    return {
+      success: false,
+      message: "Only Mass Intention requests can be edited here.",
+    };
+  }
+
+  if (existingRequest.status !== "returned") {
+    return {
+      success: false,
+      message:
+        "Mass Intention details can only be updated while the request is Returned for Action.",
+    };
+  }
+
+  const items = parsedBatch.data.items;
+  const validated = await validateAndPrepareMassIntentionItems(
+    supabase,
+    items,
+    false
+  );
+  if (!validated.ok) {
+    return { success: false, message: validated.message };
+  }
+
+  const { data: existingActiveItems } = await supabase
+    .from("mass_intention_items")
+    .select("id")
+    .eq("request_id", requestId)
+    .is("archived_at", null);
+
+  const oldItemIds = (existingActiveItems ?? []).map((row) => row.id);
+  const nowIso = new Date().toISOString();
+
+  // Archive existing active child rows before inserting revised ones so
+  // per-slot capacity triggers reflect the updated schedule cleanly.
+  if (oldItemIds.length > 0) {
+    const { error: archiveErr } = await supabase
+      .from("mass_intention_items")
+      .update({ archived_at: nowIso })
+      .in("id", oldItemIds);
+
+    if (archiveErr) {
+      return {
+        success: false,
+        message: `Could not prepare updated Mass intention entries: ${archiveErr.message}`,
+      };
+    }
+  }
+
+  const { data: insertedItems, error: insertItemsErr } = await supabase
+    .from("mass_intention_items")
+    .insert(
+      items.map((item, idx) => ({
+        request_id: requestId,
+        sort_index: idx,
+        intention_type: item.intentionType,
+        intention_names: item.intentionNames,
+        mass_date: item.massDate,
+        mass_schedule_id: item.massScheduleId,
+        additional_notes: item.additionalNotes ?? "",
+      }))
+    )
+    .select("id");
+
+  if (insertItemsErr) {
+    if (oldItemIds.length > 0) {
+      await supabase
+        .from("mass_intention_items")
+        .update({ archived_at: null })
+        .in("id", oldItemIds);
+    }
+
+    return {
+      success: false,
+      message:
+        insertItemsErr.message ??
+        "Could not schedule all revised Mass intention entries. Please verify slot availability.",
+    };
+  }
+
+  const firstItem = items[0];
+  const enrichedItems = validated.enrichedItems;
+
+  const { error: updateErr } = await supabase
+    .from("service_requests")
+    .update({
+      mass_schedule_id: firstItem.massScheduleId,
+      mass_date: firstItem.massDate,
+      form_payload: {
+        intention_type: firstItem.intentionType,
+        intention_names: firstItem.intentionNames,
+        additional_notes: firstItem.additionalNotes ?? "",
+        item_count: enrichedItems.length,
+        items: enrichedItems,
+      },
+      status: "under_review",
+    })
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .is("archived_at", null)
+    .eq("status", "returned");
+
+  if (updateErr) {
+    const newItemIds = (insertedItems ?? []).map((row) => row.id);
+    if (newItemIds.length > 0) {
+      await supabase
+        .from("mass_intention_items")
+        .update({ archived_at: new Date().toISOString() })
+        .in("id", newItemIds);
+    }
+    if (oldItemIds.length > 0) {
+      await supabase
+        .from("mass_intention_items")
+        .update({ archived_at: null })
+        .in("id", oldItemIds);
+    }
+
+    return {
+      success: false,
+      message: `Could not resubmit Mass Intention request: ${updateErr.message}`,
+    };
+  }
+
+  revalidatePath("/home");
+  revalidatePath("/services");
+  revalidatePath("/ticket");
+  revalidatePath("/staff");
+  revalidatePath("/staff/requests");
+  revalidatePath(`/staff/requests/${requestId}`);
+
+  return {
+    success: true,
+    requestId,
+    message:
+      items.length > 1
+        ? `Mass Intention batch (${items.length} intentions) updated and resubmitted! Your request is back Under Review.`
+        : "Mass Intention details updated and resubmitted! Your request is back Under Review.",
   };
 }
 
@@ -637,6 +858,27 @@ export async function confirmMpinChangeAction(
 
   // Clear any previous lockout count for this email
   await recordLoginAttempt(user.email, true);
+
+  const currentSessionId = await getCurrentVerifiedSessionId(supabase);
+  await recordOrTouchUserSession({
+    supabase,
+    userId: user.id,
+    sessionId: currentSessionId,
+    forceTouch: true,
+  });
+  if (typeof supabase.auth.signOut === "function") {
+    try {
+      await supabase.auth.signOut({ scope: "others" });
+    } catch {
+      // Non-fatal: MPIN update succeeded
+    }
+  }
+  await markOtherSessionsRevoked({
+    supabase,
+    userId: user.id,
+    keepSessionId: currentSessionId,
+    reason: "mpin_reset",
+  });
 
   revalidatePath("/profile");
 

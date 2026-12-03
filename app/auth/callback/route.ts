@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { recordOrTouchUserSession } from "@/lib/supabase/user-sessions";
+import { extractSessionIdFromAccessToken } from "@/lib/utils/device-sessions";
 import { resolveSafeInternalPath } from "@/lib/utils/safe-redirect";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -15,6 +17,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (supabase) {
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error && data.user) {
+        await recordOrTouchUserSession({
+          supabase,
+          userId: data.user.id,
+          sessionId: extractSessionIdFromAccessToken(
+            data.session?.access_token
+          ),
+          forceTouch: true,
+        });
+
         const { data: profile } = await supabase
           .from("profiles")
           .select("role")

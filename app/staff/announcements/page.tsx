@@ -7,6 +7,7 @@ import {
   type AnnouncementItem,
 } from "@/components/staff/announcements-manager";
 import { createClient } from "@/lib/supabase/server";
+import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 import {
   fetchProfileMap,
   requireStaffPageUser,
@@ -47,6 +48,9 @@ export default async function StaffAnnouncementsPage(): Promise<React.ReactEleme
     id: row.id,
     title: row.title,
     body: row.body,
+    imagePath: row.image_path,
+    imageUrl: getAnnouncementImagePublicUrl(row.image_path),
+    imageAlt: row.image_alt,
     authorName:
       (row.posted_by ? profileMap.get(row.posted_by)?.full_name : null) ||
       "Parish Staff",

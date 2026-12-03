@@ -21,25 +21,38 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
   }
 
   const supabase = await createClient();
-  const [schedulesRes, settingsMap, activeRequest] = await Promise.all([
-    supabase
-      ? supabase
-          .from("mass_schedules")
-          .select(
-            "id, day_of_week, mass_time, label, language, intention_capacity"
-          )
-          .eq("is_active", true)
-          .order("day_of_week")
-          .order("mass_time")
-      : Promise.resolve({ data: [] }),
-    fetchServiceSettingsMap(),
-    fetchActiveUserRequestForService(user.id, "mass_intention"),
-  ]);
+  const todayIso = getManilaTodayIso();
+  const [schedulesRes, closedRes, settingsMap, activeRequest] =
+    await Promise.all([
+      supabase
+        ? supabase
+            .from("mass_schedules")
+            .select(
+              "id, day_of_week, mass_time, label, language, intention_capacity"
+            )
+            .eq("is_active", true)
+            .order("day_of_week")
+            .order("mass_time")
+        : Promise.resolve({ data: [] }),
+      supabase
+        ? supabase
+            .from("closed_dates")
+            .select("closed_date, reason")
+            .gte("closed_date", todayIso)
+            .order("closed_date")
+        : Promise.resolve({ data: [] }),
+      fetchServiceSettingsMap(),
+      fetchActiveUserRequestForService(user.id, "mass_intention"),
+    ]);
 
   const setting = settingsMap.get("mass_intention");
   const isAccepting = setting ? setting.is_accepting_requests : true;
   const leadDays = setting?.min_lead_days ?? 2;
-  const minDateIso = addCalendarDaysIso(getManilaTodayIso(), leadDays);
+  const minDateIso = addCalendarDaysIso(todayIso, leadDays);
+  const closedDatesMap: Record<string, string> = {};
+  for (const row of closedRes.data ?? []) {
+    closedDatesMap[row.closed_date] = row.reason;
+  }
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 max-w-3xl mx-auto space-y-6">
@@ -55,8 +68,9 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
           {setting?.display_name ?? "Mass Intention"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Submit intentions at least {leadDays} day
-          {leadDays === 1 ? "" : "s"} before your preferred mass date.
+          Submit one or multiple Mass intentions (up to 10 per submission) at
+          least {leadDays} day{leadDays === 1 ? "" : "s"} before each preferred
+          Mass date. Each intention can have its own date and Mass schedule.
           Voluntary stipends/donations are settled at the parish office.
         </p>
       </div>
@@ -80,6 +94,7 @@ export default async function MassIntentionServicePage(): Promise<React.ReactEle
           schedules={schedulesRes.data ?? []}
           minDateIso={minDateIso}
           leadDays={leadDays}
+          closedDatesMap={closedDatesMap}
         />
       )}
     </PortalShell>

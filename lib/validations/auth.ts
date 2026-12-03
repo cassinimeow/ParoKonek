@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  isValidOptionalPhMobile,
+  PH_MOBILE_ERROR_MESSAGE,
+} from "@/lib/utils/phone";
 
 export const mpinRegex = /^\d{4}$/;
 
@@ -28,12 +32,7 @@ export const signUpSchema = z
       .string()
       .trim()
       .optional()
-      .refine(
-        (val) =>
-          !val ||
-          /^(09\d{9}|\+639\d{9}|09\d{2}-\d{3}-\d{4})$/.test(val),
-        "Enter a valid Philippine mobile number (e.g., 09171234567 or 0917-123-4567)."
-      ),
+      .refine(isValidOptionalPhMobile, PH_MOBILE_ERROR_MESSAGE),
     email: z
       .string()
       .trim()
@@ -71,3 +70,40 @@ export const verifyOtpSchema = z.object({
 });
 
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+export const forgotMpinRequestSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Please enter your registered email address.")
+    .email("Please enter a valid email address."),
+  captchaToken: z.string().optional(),
+});
+
+export type ForgotMpinRequestInput = z.infer<typeof forgotMpinRequestSchema>;
+
+export const forgotMpinResetSchema = z
+  .object({
+    email: z.string().trim().email("Please enter a valid email address."),
+    otpCode: z
+      .string()
+      .trim()
+      .regex(
+        /^\d{6,8}$/,
+        "Please enter the 6 to 8-digit verification code sent to your email."
+      ),
+    newMpin: z
+      .string()
+      .trim()
+      .regex(mpinRegex, "Your new MPIN must be exactly 4 digits (0–9)."),
+    confirmNewMpin: z
+      .string()
+      .trim()
+      .min(1, "Please confirm your new 4-digit MPIN."),
+  })
+  .refine((data) => data.newMpin === data.confirmNewMpin, {
+    path: ["confirmNewMpin"],
+    message: "New 4-digit MPINs do not match.",
+  });
+
+export type ForgotMpinResetInput = z.infer<typeof forgotMpinResetSchema>;

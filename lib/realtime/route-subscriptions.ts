@@ -4,9 +4,12 @@ export type RealtimeTableName =
   | "announcements"
   | "audit_logs"
   | "closed_dates"
+  | "mass_intention_items"
   | "mass_schedules"
+  | "notifications"
   | "office_hours"
   | "profiles"
+  | "queue_display_entries"
   | "request_documents"
   | "service_requests"
   | "service_settings"
@@ -66,6 +69,13 @@ export function getRouteRealtimeConfig({
     };
   }
 
+  if (normalizedPath === "/queue-display") {
+    return {
+      channelName: "parokonek-public-queue-display",
+      subscriptions: [{ table: "queue_display_entries" }],
+    };
+  }
+
   if (!userId) {
     return null;
   }
@@ -89,6 +99,7 @@ export function getRouteRealtimeConfig({
       channelName: `parokonek-ticket-${userId}`,
       subscriptions: [
         { table: "service_requests", filter: `user_id=eq.${userId}` },
+        { table: "mass_intention_items" },
         { table: "tickets" },
         { table: "request_documents" },
       ],
@@ -105,17 +116,6 @@ export function getRouteRealtimeConfig({
     };
   }
 
-  if (normalizedPath === "/services/baptismal") {
-    return {
-      channelName: `parokonek-baptismal-${userId}`,
-      subscriptions: [
-        { table: "service_requests", filter: `user_id=eq.${userId}` },
-        { table: "service_settings" },
-        { table: "closed_dates" },
-      ],
-    };
-  }
-
   if (normalizedPath === "/services/mass-intention") {
     return {
       channelName: `parokonek-mass-intention-${userId}`,
@@ -123,6 +123,18 @@ export function getRouteRealtimeConfig({
         { table: "service_requests", filter: `user_id=eq.${userId}` },
         { table: "service_settings" },
         { table: "mass_schedules" },
+        { table: "closed_dates" },
+      ],
+    };
+  }
+
+  if (normalizedPath.startsWith("/services/")) {
+    const slug = normalizedPath.slice("/services/".length);
+    return {
+      channelName: `parokonek-service-${slug}-${userId}`,
+      subscriptions: [
+        { table: "service_requests", filter: `user_id=eq.${userId}` },
+        { table: "service_settings" },
         { table: "closed_dates" },
       ],
     };
@@ -146,6 +158,7 @@ export function getRouteRealtimeConfig({
         channelName: `parokonek-staff-request-${requestId}`,
         subscriptions: [
           { table: "service_requests", filter: `id=eq.${requestId}` },
+          { table: "mass_intention_items", filter: `request_id=eq.${requestId}` },
           { table: "tickets", filter: `request_id=eq.${requestId}` },
           { table: "request_documents", filter: `request_id=eq.${requestId}` },
           { table: "audit_logs", filter: `entity_id=eq.${requestId}` },
@@ -162,6 +175,7 @@ export function getRouteRealtimeConfig({
       channelName: "parokonek-staff-dashboard",
       subscriptions: [
         { table: "service_requests" },
+        { table: "mass_intention_items" },
         { table: "tickets" },
         { table: "profiles" },
       ],
@@ -170,6 +184,7 @@ export function getRouteRealtimeConfig({
       channelName: "parokonek-staff-requests",
       subscriptions: [
         { table: "service_requests" },
+        { table: "mass_intention_items" },
         { table: "tickets" },
         { table: "mass_schedules" },
         { table: "profiles" },

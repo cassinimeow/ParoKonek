@@ -1,27 +1,47 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Clock, Ticket, FilePlus2, QrCode } from "lucide-react";
+import { CheckCircle2, Ticket, FilePlus2, QrCode } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { QrTicketCard } from "@/components/ticket/qr-ticket-card";
+import {
+  RequestHistoryList,
+  type RequestHistoryItem,
+} from "@/components/ticket/request-history-list";
 import {
   CancelPendingButton,
   ResubmitDocumentForm,
 } from "@/components/ticket/request-actions";
-import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
-import { createClient } from "@/lib/supabase/server";
 import {
-  formatManilaTimestamp,
+  ResubmitMassIntentionForm,
+  type InitialMassIntentionEntry,
+} from "@/components/ticket/resubmit-mass-intention-form";
+import type { MassScheduleOption } from "@/components/services/mass-intention-form";
+import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
+import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
+import { createClient } from "@/lib/supabase/server";
+import { chunkArray } from "@/lib/utils/pagination";
+import {
+  formatIntentionTypeLabel,
   formatServiceTypeLabel,
+  isCertificateServiceType,
   isTicketPastValidUntil,
+  readCertificateSubjectName,
+  readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
-  TICKET_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
+import {
+  addCalendarDaysIso,
+  formatReadableDate,
+  getManilaTodayIso,
+} from "@/lib/utils/scheduling";
 import { generateQrDataUrl } from "@/lib/utils/tickets";
 import type { Database } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
+type MassIntentionItemRow =
+  Database["public"]["Tables"]["mass_intention_items"]["Row"];
 
 const ACTIVE_STATUSES = ["pending", "under_review", "returned", "approved"];
 
@@ -48,7 +68,7 @@ export default async function TicketPage({
     ? await supabase
         .from("service_requests")
         .select(
-          "id, reference_no, service_type, status, staff_remarks, claim_date, mass_date, created_at"
+          "id, reference_no, service_type, status, staff_remarks, claim_date, mass_date, mass_schedule_id, form_payload, created_at"
         )
         .eq("user_id", user.id)
         .is("archived_at", null)
@@ -63,19 +83,72 @@ export default async function TicketPage({
     (r) => !ACTIVE_STATUSES.includes(r.status)
   );
 
+  const returnedMassIntentionIds = activeRequests
+    .filter((r) => r.status === "returned" && r.service_type === "mass_intention")
+    .map((r) => r.id);
+
+  let schedulesForResubmit: MassScheduleOption[] = [];
+  const closedDatesMap: Record<string, string> = {};
+  let massLeadDays = 2;
+  const todayIso = getManilaTodayIso();
+  const activeItemsByRequestId = new Map<string, MassIntentionItemRow[]>();
+
+  if (supabase && returnedMassIntentionIds.length > 0) {
+    const [schedulesRes, closedRes, settingsMap, intentionItemsRes] =
+      await Promise.all([
+        supabase
+          .from("mass_schedules")
+          .select(
+            "id, day_of_week, mass_time, label, language, intention_capacity"
+          )
+          .eq("is_active", true)
+          .order("day_of_week")
+          .order("mass_time"),
+        supabase
+          .from("closed_dates")
+          .select("closed_date, reason")
+          .gte("closed_date", todayIso)
+          .order("closed_date"),
+        fetchServiceSettingsMap(),
+        supabase
+          .from("mass_intention_items")
+          .select("*")
+          .in("request_id", returnedMassIntentionIds)
+          .is("archived_at", null)
+          .order("sort_index", { ascending: true }),
+      ]);
+
+    schedulesForResubmit = schedulesRes.data ?? [];
+    for (const row of closedRes.data ?? []) {
+      closedDatesMap[row.closed_date] = row.reason;
+    }
+    massLeadDays = settingsMap.get("mass_intention")?.min_lead_days ?? 2;
+    for (const item of (intentionItemsRes.data ?? []) as MassIntentionItemRow[]) {
+      const list = activeItemsByRequestId.get(item.request_id) ?? [];
+      list.push(item);
+      activeItemsByRequestId.set(item.request_id, list);
+    }
+  }
+
+  const minMassDateIso = addCalendarDaysIso(todayIso, massLeadDays);
+
   const ticketByRequestId = new Map<string, TicketRow>();
   const qrDataUrlByTicketId = new Map<string, string>();
 
   if (supabase && allRequests.length > 0) {
-    const { data: ticketRows } = await supabase
-      .from("tickets")
-      .select("*")
-      .in(
-        "request_id",
-        allRequests.map((r) => r.id)
-      );
+    const requestChunks = chunkArray(
+      allRequests.map((r) => r.id),
+      80
+    );
+    const ticketResponses = await Promise.all(
+      requestChunks.map((chunk) =>
+        supabase.from("tickets").select("*").in("request_id", chunk)
+      )
+    );
 
-    const typedTickets = (ticketRows ?? []) as TicketRow[];
+    const typedTickets = ticketResponses.flatMap(
+      (res) => (res.data ?? []) as TicketRow[]
+    );
     for (const ticket of typedTickets) {
       ticketByRequestId.set(ticket.request_id, ticket);
     }
@@ -90,6 +163,35 @@ export default async function TicketPage({
       qrDataUrlByTicketId.set(ticketId, dataUrl);
     }
   }
+
+  const historyItems: RequestHistoryItem[] = historyRequests.map((req) => {
+    const ticket = ticketByRequestId.get(req.id);
+    const entries =
+      req.service_type === "mass_intention"
+        ? readMassIntentionEntries(req.form_payload, {
+            massDate: req.mass_date,
+            massScheduleId: req.mass_schedule_id,
+          })
+        : [];
+    const summaryText = isCertificateServiceType(req.service_type)
+      ? readCertificateSubjectName(req.form_payload)
+      : entries.map((entry) => entry.intentionNames).filter(Boolean).join(", ");
+
+    return {
+      id: req.id,
+      referenceNo: req.reference_no,
+      serviceType: req.service_type,
+      status: req.status,
+      createdAt: req.created_at,
+      claimDate: req.claim_date,
+      staffRemarks: req.staff_remarks,
+      ticketCode: ticket?.ticket_code ?? null,
+      ticketStatus: ticket?.status ?? null,
+      scannedAt: ticket?.scanned_at ?? null,
+      summaryText,
+      intentionCount: entries.length,
+    };
+  });
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
@@ -194,6 +296,46 @@ export default async function TicketPage({
                     )}
                   </div>
 
+                  {req.service_type === "mass_intention" && (() => {
+                    const entries = readMassIntentionEntries(req.form_payload, {
+                      massDate: req.mass_date,
+                    });
+                    if (entries.length === 0) return null;
+                    return (
+                      <div className="print:hidden space-y-2 rounded-lg border border-border bg-muted/35 p-3.5 text-xs">
+                        <p className="font-semibold text-foreground">
+                          {entries.length > 1
+                            ? `Scheduled Mass Intentions (${entries.length})`
+                            : "Scheduled Mass Intention"}
+                        </p>
+                        <ul className="space-y-1.5">
+                          {entries.map((entry, idx) => (
+                            <li
+                              key={`${req.id}-mi-${idx}`}
+                              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0"
+                            >
+                              <span className="font-medium text-foreground">
+                                {entries.length > 1 ? `#${idx + 1} · ` : ""}
+                                {formatIntentionTypeLabel(entry.intentionType)}:{" "}
+                                <span className="font-normal text-muted-foreground">
+                                  {entry.intentionNames}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-[11px] font-medium text-primary">
+                                {entry.massDate
+                                  ? formatReadableDate(entry.massDate)
+                                  : "TBD"}
+                                {entry.massScheduleLabel
+                                  ? ` · ${entry.massScheduleLabel}`
+                                  : ""}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
+
                   {req.staff_remarks && (
                     <div className="print:hidden rounded-lg border border-border bg-muted/50 p-3.5 text-xs">
                       <span className="font-semibold text-foreground">
@@ -242,7 +384,43 @@ export default async function TicketPage({
 
                   {req.status === "returned" && (
                     <div className="print:hidden">
-                      <ResubmitDocumentForm requestId={req.id} />
+                      {req.service_type === "mass_intention" ? (
+                        <ResubmitMassIntentionForm
+                          requestId={req.id}
+                          initialEntries={(() => {
+                            const dbRows = activeItemsByRequestId.get(req.id);
+                            if (dbRows && dbRows.length > 0) {
+                              return dbRows.map(
+                                (item): InitialMassIntentionEntry => ({
+                                  intentionType: item.intention_type,
+                                  intentionNames: item.intention_names,
+                                  massDate: item.mass_date,
+                                  massScheduleId: item.mass_schedule_id,
+                                  additionalNotes: item.additional_notes,
+                                })
+                              );
+                            }
+                            return readMassIntentionEntries(req.form_payload, {
+                              massDate: req.mass_date,
+                              massScheduleId: req.mass_schedule_id,
+                            }).map(
+                              (entry): InitialMassIntentionEntry => ({
+                                intentionType: entry.intentionType,
+                                intentionNames: entry.intentionNames,
+                                massDate: entry.massDate,
+                                massScheduleId: entry.massScheduleId,
+                                additionalNotes: entry.additionalNotes,
+                              })
+                            );
+                          })()}
+                          schedules={schedulesForResubmit}
+                          minDateIso={minMassDateIso}
+                          leadDays={massLeadDays}
+                          closedDatesMap={closedDatesMap}
+                        />
+                      ) : (
+                        <ResubmitDocumentForm requestId={req.id} />
+                      )}
                     </div>
                   )}
 
@@ -263,7 +441,7 @@ export default async function TicketPage({
             />
             <h2 className="text-base font-semibold">No active requests</h2>
             <p className="text-sm text-muted-foreground">
-              Submit a Baptismal Certificate request or Mass Intention from the
+              Submit a Parish Certificate request or Mass Intention from the
               Services page.
             </p>
           </div>
@@ -273,57 +451,7 @@ export default async function TicketPage({
       {/* Request History */}
       <section className="print:hidden space-y-3">
         <h2 className="text-lg font-bold tracking-tight">Request History</h2>
-        {historyRequests.length > 0 ? (
-          <div className="space-y-3">
-            {historyRequests.map((req) => {
-              const ticket = ticketByRequestId.get(req.id);
-              return (
-                <div
-                  key={req.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-primary">
-                        {req.reference_no}
-                      </span>
-                      {ticket && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${TICKET_STATUS_BADGE[ticket.status]}`}
-                        >
-                          {ticket.ticket_code}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-semibold">
-                      {formatServiceTypeLabel(req.service_type)}
-                    </p>
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      <span>
-                        {ticket?.scanned_at
-                          ? `Claimed ${formatManilaTimestamp(ticket.scanned_at)}`
-                          : `Submitted ${formatManilaTimestamp(req.created_at)}`}
-                      </span>
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      REQUEST_STATUS_BADGE[req.status] ??
-                      "bg-muted text-foreground"
-                    }`}
-                  >
-                    {formatStatus(req.status)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
-            No past or archived requests yet.
-          </div>
-        )}
+        <RequestHistoryList items={historyItems} />
       </section>
     </PortalShell>
   );

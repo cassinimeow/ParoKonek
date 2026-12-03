@@ -8,11 +8,11 @@ import {
   Clock,
   Mail,
   Phone,
-  ShieldCheck,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { resolvePublicPagePortalState } from "@/components/portal/portal-nav-items";
 import { PublicHeader } from "@/components/public-header";
+import { SiteFooter } from "@/components/site-footer";
 import {
   DEFAULT_MASS_SCHEDULE_GROUPS,
   PARISH_INFO,
@@ -326,7 +326,7 @@ export default async function SchedulesPage({
                             {format24hTimeTo12h(day.close_time)}
                           </span>
                           {day.break_start && day.break_end && (
-                            <span className="block whitespace-nowrap text-[11px] text-muted-foreground/85">
+                            <span className="block whitespace-nowrap text-xs text-muted-foreground">
                               Break: {format24hTimeTo12h(day.break_start)}–
                               {format24hTimeTo12h(day.break_end)}
                             </span>
@@ -385,17 +385,7 @@ export default async function SchedulesPage({
   );
 
   const footer = (
-    <footer className="border-t border-border bg-card py-6 text-xs text-muted-foreground">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-        <p>
-          <strong>{PARISH_INFO.systemName}</strong> — {PARISH_INFO.name}
-        </p>
-        <p className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
-          <span>Public Parish Schedule · No account required</span>
-        </p>
-      </div>
-    </footer>
+    <SiteFooter channelNote="Public Parish Schedule · No account required" />
   );
 
   if (inPortal && user) {

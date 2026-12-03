@@ -7,12 +7,23 @@ import {
   recordLoginAttempt,
 } from "@/lib/supabase/login-attempts";
 import { createClient } from "@/lib/supabase/server";
+import {
+  getCurrentVerifiedSessionId,
+  markOtherSessionsRevoked,
+  markSessionRevoked,
+  recordOrTouchUserSession,
+} from "@/lib/supabase/user-sessions";
+import { extractSessionIdFromAccessToken } from "@/lib/utils/device-sessions";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
 import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
+  forgotMpinRequestSchema,
+  forgotMpinResetSchema,
   loginSchema,
   signUpSchema,
   verifyOtpSchema,
+  type ForgotMpinRequestInput,
+  type ForgotMpinResetInput,
   type LoginInput,
   type SignUpInput,
   type VerifyOtpInput,
@@ -117,6 +128,13 @@ export async function loginAction(
 
   // Reset failed attempt counter on successful login
   await recordLoginAttempt(normalizedEmail, true);
+
+  await recordOrTouchUserSession({
+    supabase,
+    userId: data.user.id,
+    sessionId: extractSessionIdFromAccessToken(data.session?.access_token),
+    forceTouch: true,
+  });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -261,6 +279,13 @@ export async function verifySignUpOtpAction(
     };
   }
 
+  await recordOrTouchUserSession({
+    supabase,
+    userId: data.user.id,
+    sessionId: extractSessionIdFromAccessToken(data.session?.access_token),
+    forceTouch: true,
+  });
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")
@@ -321,10 +346,197 @@ export async function resendVerificationEmailAction(
   };
 }
 
+export async function requestForgotMpinOtpAction(
+  rawInput: ForgotMpinRequestInput
+): Promise<AuthActionResult> {
+  const parsed = forgotMpinRequestSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message:
+        parsed.error.issues[0]?.message ??
+        "Please enter a valid email address.",
+    };
+  }
+
+  const hcaptchaSiteKey = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY?.trim();
+  if (hcaptchaSiteKey && !parsed.data.captchaToken) {
+    return {
+      success: false,
+      message:
+        "Please complete the hCaptcha security check before requesting a verification code.",
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return {
+      success: false,
+      message: "Database connection is not configured.",
+    };
+  }
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: {
+      shouldCreateUser: false,
+      ...(parsed.data.captchaToken
+        ? { captchaToken: parsed.data.captchaToken }
+        : {}),
+    },
+  });
+
+  if (error) {
+    const lower = error.message.toLowerCase();
+    // Avoid disclosing whether an email is registered when Supabase rejects
+    // unknown accounts under `shouldCreateUser: false`.
+    const isUnknownAccountError =
+      lower.includes("signups not allowed") ||
+      lower.includes("user not found") ||
+      lower.includes("not found");
+
+    if (!isUnknownAccountError) {
+      return {
+        success: false,
+        message:
+          error.message ||
+          "Unable to send a verification code right now. Please try again shortly.",
+      };
+    }
+  }
+
+  return {
+    success: true,
+    email: normalizedEmail,
+    message: `If an account exists for ${normalizedEmail}, we sent a verification code. Check your inbox and spam folder, then enter the code below to set a new 4-digit MPIN.`,
+  };
+}
+
+export async function resetForgottenMpinAction(
+  rawInput: ForgotMpinResetInput
+): Promise<AuthActionResult> {
+  const parsed = forgotMpinResetSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message:
+        parsed.error.issues[0]?.message ??
+        "Please check your verification code and new 4-digit MPIN.",
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return {
+      success: false,
+      message: "Database connection is not configured.",
+    };
+  }
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  const { data: verifyData, error: otpError } = await supabase.auth.verifyOtp({
+    email: normalizedEmail,
+    token: parsed.data.otpCode.trim(),
+    type: "email",
+  });
+
+  if (otpError || !verifyData.user) {
+    return {
+      success: false,
+      message:
+        otpError?.message ||
+        "Invalid or expired verification code. Please request a new code.",
+    };
+  }
+
+  const derivedPassword = deriveSupabasePasswordFromMpin(
+    normalizedEmail,
+    parsed.data.newMpin
+  );
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: derivedPassword,
+  });
+
+  if (updateError) {
+    return {
+      success: false,
+      message:
+        updateError.message ||
+        "Could not save your new 4-digit MPIN. Please try again.",
+    };
+  }
+
+  // Clear any prior failed MPIN attempt lockouts once verified by email OTP
+  await recordLoginAttempt(normalizedEmail, true);
+
+  const currentSessionId = extractSessionIdFromAccessToken(
+    verifyData.session?.access_token
+  );
+  await recordOrTouchUserSession({
+    supabase,
+    userId: verifyData.user.id,
+    sessionId: currentSessionId,
+    forceTouch: true,
+  });
+  if (typeof supabase.auth.signOut === "function") {
+    try {
+      await supabase.auth.signOut({ scope: "others" });
+    } catch {
+      // Non-fatal: MPIN update succeeded
+    }
+  }
+  await markOtherSessionsRevoked({
+    supabase,
+    userId: verifyData.user.id,
+    keepSessionId: currentSessionId,
+    reason: "mpin_reset",
+  });
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", verifyData.user.id)
+    .single();
+
+  const destination =
+    profile?.role === "staff" || profile?.role === "admin" ? "/staff" : "/home";
+
+  revalidatePath("/", "layout");
+
+  return {
+    success: true,
+    message: "Your 4-digit MPIN has been reset! Signing you in...",
+    redirectTo: destination,
+  };
+}
+
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
   if (supabase) {
-    await supabase.auth.signOut();
+    const [
+      {
+        data: { user },
+      },
+      sessionId,
+    ] = await Promise.all([
+      supabase.auth.getUser(),
+      getCurrentVerifiedSessionId(supabase),
+    ]);
+
+    if (user && sessionId) {
+      await markSessionRevoked({
+        supabase,
+        userId: user.id,
+        sessionId,
+        reason: "user_sign_out",
+      });
+    }
+
+    await supabase.auth.signOut({ scope: "local" });
   }
   revalidatePath("/", "layout");
   redirect("/");

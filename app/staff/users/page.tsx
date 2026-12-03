@@ -42,7 +42,7 @@ export default async function StaffUsersPage(): Promise<React.ReactElement> {
     .from("profiles")
     .select("id, full_name, email, contact_number, role, created_at")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(500);
 
   const roleOrder: Record<DirectoryUserRow["role"], number> = {
     admin: 0,

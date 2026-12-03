@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import HCaptcha from "@hcaptcha/react-hcaptcha";
 import {
@@ -11,7 +11,6 @@ import {
   Mail,
   KeyRound,
   User,
-  Phone,
   Eye,
   EyeOff,
   ShieldCheck,
@@ -19,10 +18,16 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
+  ArrowLeft,
 } from "lucide-react";
+import { PhMobileInput } from "@/components/ph-mobile-input";
 import {
+  forgotMpinRequestSchema,
+  forgotMpinResetSchema,
   loginSchema,
   signUpSchema,
+  type ForgotMpinRequestInput,
+  type ForgotMpinResetInput,
   type LoginInput,
   type SignUpInput,
 } from "@/lib/validations/auth";
@@ -31,6 +36,8 @@ import {
   signUpAction,
   verifySignUpOtpAction,
   resendVerificationEmailAction,
+  requestForgotMpinOtpAction,
+  resetForgottenMpinAction,
 } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import { resolveSafeInternalPath } from "@/lib/utils/safe-redirect";
@@ -59,6 +66,9 @@ export function AuthSheet({
 
   const [showLoginMpin, setShowLoginMpin] = React.useState(false);
   const [showSignUpMpin, setShowSignUpMpin] = React.useState(false);
+  const [showForgotMpin, setShowForgotMpin] = React.useState(false);
+  const [forgotStep, setForgotStep] = React.useState<"idle" | "request" | "reset">("idle");
+  const [forgotNotice, setForgotNotice] = React.useState<string | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(
     initialBanner ?? null
   );
@@ -74,6 +84,8 @@ export function AuthSheet({
 
   const loginCaptchaRef = React.useRef<HCaptcha | null>(null);
   const signUpCaptchaRef = React.useRef<HCaptcha | null>(null);
+  const forgotCaptchaRef = React.useRef<HCaptcha | null>(null);
+  const forgotHeadingRef = React.useRef<HTMLHeadingElement | null>(null);
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
 
@@ -99,6 +111,30 @@ export function AuthSheet({
     },
   });
 
+  const forgotRequestForm = useForm<ForgotMpinRequestInput>({
+    resolver: zodResolver(forgotMpinRequestSchema),
+    defaultValues: {
+      email: "",
+      captchaToken: undefined,
+    },
+  });
+
+  const forgotResetForm = useForm<ForgotMpinResetInput>({
+    resolver: zodResolver(forgotMpinResetSchema),
+    defaultValues: {
+      email: "",
+      otpCode: "",
+      newMpin: "",
+      confirmNewMpin: "",
+    },
+  });
+
+  React.useEffect(() => {
+    if (forgotStep !== "idle") {
+      forgotHeadingRef.current?.focus();
+    }
+  }, [forgotStep]);
+
   React.useEffect(() => {
     if (initialBanner) {
       setServerError(initialBanner);
@@ -107,6 +143,8 @@ export function AuthSheet({
 
   React.useEffect(() => {
     if (!open) {
+      setForgotStep("idle");
+      setForgotNotice(null);
       if (previousFocusRef.current?.isConnected) {
         previousFocusRef.current.focus();
       }
@@ -137,7 +175,81 @@ export function AuthSheet({
     setServerError(null);
     setResendMessage(null);
     setVerificationEmail(null);
+    setForgotStep("idle");
+    setForgotNotice(null);
+    loginForm.clearErrors();
+    signUpForm.clearErrors();
+    forgotRequestForm.clearErrors();
+    forgotResetForm.clearErrors();
     onTabChange(tab);
+  };
+
+  const openForgotMpinFlow = () => {
+    const typedEmail = loginForm.getValues("email").trim();
+    setServerError(null);
+    setResendMessage(null);
+    setForgotNotice(null);
+    forgotRequestForm.reset({ email: typedEmail, captchaToken: undefined });
+    forgotResetForm.reset({
+      email: typedEmail,
+      otpCode: "",
+      newMpin: "",
+      confirmNewMpin: "",
+    });
+    setForgotStep("request");
+  };
+
+  const handleForgotRequestSubmit = async (values: ForgotMpinRequestInput) => {
+    setServerError(null);
+    setForgotNotice(null);
+
+    const result = await requestForgotMpinOtpAction(values);
+    if (!result.success) {
+      forgotCaptchaRef.current?.resetCaptcha();
+      forgotRequestForm.setValue("captchaToken", undefined);
+      setServerError(result.message);
+      return;
+    }
+
+    const emailToReset = result.email ?? values.email.trim().toLowerCase();
+    forgotResetForm.reset({
+      email: emailToReset,
+      otpCode: "",
+      newMpin: "",
+      confirmNewMpin: "",
+    });
+    setForgotNotice(result.message);
+    setForgotStep("reset");
+  };
+
+  const handleForgotResetSubmit = async (values: ForgotMpinResetInput) => {
+    setServerError(null);
+
+    const result = await resetForgottenMpinAction(values);
+    if (!result.success) {
+      setServerError(result.message);
+      return;
+    }
+
+    setForgotStep("idle");
+    setForgotNotice(null);
+    onClose();
+    const target = resolveSafeInternalPath(
+      nextPath,
+      result.redirectTo ?? "/home"
+    );
+    router.push(target);
+    router.refresh();
+  };
+
+  const sanitizeOtpDigitsOnly = (
+    event: React.FormEvent<HTMLInputElement>
+  ): void => {
+    const input = event.currentTarget;
+    const cleaned = input.value.replace(/\D/g, "").slice(0, 8);
+    if (input.value !== cleaned) {
+      input.value = cleaned;
+    }
   };
 
   const sanitizeDigitsOnly = (
@@ -452,9 +564,339 @@ export function AuthSheet({
                 </div>
               )}
 
-              {/* LOG IN FORM */}
-              {activeTab === "login" ? (
+              {/* FORGOT MPIN RECOVERY FLOW */}
+              {forgotStep !== "idle" ? (
+                forgotStep === "request" ? (
+                  <form
+                    key="forgot-request"
+                    onSubmit={forgotRequestForm.handleSubmit(
+                      handleForgotRequestSubmit
+                    )}
+                    noValidate
+                    className="space-y-4"
+                  >
+                    <div className="space-y-1">
+                      <h3
+                        ref={forgotHeadingRef}
+                        tabIndex={-1}
+                        className="text-lg font-bold focus:outline-none"
+                      >
+                        Reset Your 4-Digit MPIN
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Enter your registered email address and we&apos;ll send a
+                        one-time verification code so you can set a new 4-digit
+                        MPIN.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="forgot-email"
+                        className="block text-xs font-semibold text-foreground"
+                      >
+                        Registered Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="forgot-email"
+                          type="email"
+                          autoComplete="username"
+                          spellCheck={false}
+                          enterKeyHint="done"
+                          required
+                          placeholder="juan.delacruz@example.com"
+                          aria-invalid={
+                            Boolean(forgotRequestForm.formState.errors.email) ||
+                            undefined
+                          }
+                          {...forgotRequestForm.register("email")}
+                          className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
+                        />
+                      </div>
+                      {forgotRequestForm.formState.errors.email && (
+                        <p className="text-xs text-destructive">
+                          {forgotRequestForm.formState.errors.email.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 pt-1">
+                      {siteKey ? (
+                        <div className="flex justify-center overflow-hidden rounded-lg border border-border bg-muted/40 py-2">
+                          <HCaptcha
+                            ref={forgotCaptchaRef}
+                            sitekey={siteKey}
+                            onVerify={(token) =>
+                              forgotRequestForm.setValue("captchaToken", token)
+                            }
+                            onExpire={() =>
+                              forgotRequestForm.setValue(
+                                "captchaToken",
+                                undefined
+                              )
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                          <ShieldCheck
+                            className="h-4 w-4 shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Protected by email OTP verification &amp; hCaptcha.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={forgotRequestForm.formState.isSubmitting}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                    >
+                      {forgotRequestForm.formState.isSubmitting && (
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {forgotRequestForm.formState.isSubmitting
+                          ? "Sending Code..."
+                          : "Send Verification Code"}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => switchTab("login")}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Back to Log In</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form
+                    key="forgot-reset"
+                    onSubmit={forgotResetForm.handleSubmit(
+                      handleForgotResetSubmit
+                    )}
+                    noValidate
+                    className="space-y-4"
+                  >
+                    <div className="space-y-1">
+                      <h3
+                        ref={forgotHeadingRef}
+                        tabIndex={-1}
+                        className="text-lg font-bold focus:outline-none"
+                      >
+                        Enter Code &amp; New MPIN
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Verify the code emailed to{" "}
+                        <strong className="text-foreground">
+                          {forgotResetForm.watch("email")}
+                        </strong>{" "}
+                        and choose a new 4-digit MPIN.
+                      </p>
+                    </div>
+
+                    {forgotNotice && (
+                      <div
+                        role="status"
+                        className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/10 p-3 text-xs text-foreground"
+                      >
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
+                        <span>{forgotNotice}</span>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="forgot-otp"
+                        className="block text-xs font-semibold text-foreground"
+                      >
+                        Email Verification Code (6–8 digits)
+                      </label>
+                      <input
+                        id="forgot-otp"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={8}
+                        pattern="[0-9]{6,8}"
+                        autoComplete="one-time-code"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        required
+                        placeholder="Enter OTP code"
+                        onInput={sanitizeOtpDigitsOnly}
+                        aria-invalid={
+                          Boolean(forgotResetForm.formState.errors.otpCode) ||
+                          undefined
+                        }
+                        {...forgotResetForm.register("otpCode")}
+                        className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-center font-mono text-lg tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      />
+                      {forgotResetForm.formState.errors.otpCode && (
+                        <p className="text-xs text-destructive">
+                          {forgotResetForm.formState.errors.otpCode.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="forgot-new-mpin"
+                          className="block text-xs font-semibold text-foreground"
+                        >
+                          New 4-Digit MPIN
+                        </label>
+                        <div className="relative">
+                          <KeyRound
+                            className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="forgot-new-mpin"
+                            type={showForgotMpin ? "text" : "password"}
+                            inputMode="numeric"
+                            maxLength={4}
+                            pattern="[0-9]{4}"
+                            autoComplete="new-password"
+                            enterKeyHint="next"
+                            required
+                            placeholder="••••"
+                            onInput={sanitizeDigitsOnly}
+                            aria-invalid={
+                              Boolean(
+                                forgotResetForm.formState.errors.newMpin
+                              ) || undefined
+                            }
+                            {...forgotResetForm.register("newMpin")}
+                            className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-9 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowForgotMpin((prev) => !prev)}
+                            aria-pressed={showForgotMpin}
+                            aria-label={
+                              showForgotMpin
+                                ? "Hide new 4-digit MPIN"
+                                : "Show new 4-digit MPIN"
+                            }
+                            className="absolute right-2 top-2.5 rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                          >
+                            {showForgotMpin ? (
+                              <EyeOff className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <Eye className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                        {forgotResetForm.formState.errors.newMpin && (
+                          <p className="text-xs text-destructive">
+                            {forgotResetForm.formState.errors.newMpin.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="forgot-confirm-mpin"
+                          className="block text-xs font-semibold text-foreground"
+                        >
+                          Confirm New MPIN
+                        </label>
+                        <div className="relative">
+                          <KeyRound
+                            className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="forgot-confirm-mpin"
+                            type={showForgotMpin ? "text" : "password"}
+                            inputMode="numeric"
+                            maxLength={4}
+                            pattern="[0-9]{4}"
+                            autoComplete="new-password"
+                            enterKeyHint="done"
+                            required
+                            placeholder="••••"
+                            onInput={sanitizeDigitsOnly}
+                            aria-invalid={
+                              Boolean(
+                                forgotResetForm.formState.errors.confirmNewMpin
+                              ) || undefined
+                            }
+                            {...forgotResetForm.register("confirmNewMpin")}
+                            className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          />
+                        </div>
+                        {forgotResetForm.formState.errors.confirmNewMpin && (
+                          <p className="text-xs text-destructive">
+                            {
+                              forgotResetForm.formState.errors.confirmNewMpin
+                                .message
+                            }
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={forgotResetForm.formState.isSubmitting}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                    >
+                      {forgotResetForm.formState.isSubmitting && (
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {forgotResetForm.formState.isSubmitting
+                          ? "Resetting MPIN..."
+                          : "Reset MPIN & Sign In"}
+                      </span>
+                    </button>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setServerError(null);
+                          setForgotStep("request");
+                        }}
+                        className="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        Request New Code
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => switchTab("login")}
+                        className="rounded-lg px-2 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        Back to Log In
+                      </button>
+                    </div>
+                  </form>
+                )
+              ) : /* LOG IN FORM */
+              activeTab === "login" ? (
                 <form
+                  key="login"
                   onSubmit={loginForm.handleSubmit(handleLoginSubmit)}
                   noValidate
                   className="space-y-4"
@@ -485,10 +927,16 @@ export function AuthSheet({
                       <input
                         id="login-email"
                         type="email"
-                        autoComplete="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        required
                         placeholder="juan.delacruz@example.com"
+                        aria-invalid={
+                          Boolean(loginForm.formState.errors.email) || undefined
+                        }
                         {...loginForm.register("email")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                       />
                     </div>
                     {loginForm.formState.errors.email && (
@@ -500,12 +948,21 @@ export function AuthSheet({
 
                   {/* 4-Digit MPIN */}
                   <div className="space-y-1.5">
-                    <label
-                      htmlFor="login-mpin"
-                      className="block text-xs font-semibold text-foreground"
-                    >
-                      4-Digit MPIN
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="login-mpin"
+                        className="block text-xs font-semibold text-foreground"
+                      >
+                        4-Digit MPIN
+                      </label>
+                      <button
+                        type="button"
+                        onClick={openForgotMpinFlow}
+                        className="rounded-sm text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        Forgot MPIN?
+                      </button>
+                    </div>
                     <div className="relative">
                       <KeyRound
                         className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
@@ -518,14 +975,20 @@ export function AuthSheet({
                         maxLength={4}
                         pattern="[0-9]{4}"
                         autoComplete="current-password"
+                        enterKeyHint="done"
+                        required
                         placeholder="••••"
                         onInput={sanitizeDigitsOnly}
+                        aria-invalid={
+                          Boolean(loginForm.formState.errors.mpin) || undefined
+                        }
                         {...loginForm.register("mpin")}
                         className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-10 font-mono text-base tracking-[0.4em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       />
                       <button
                         type="button"
                         onClick={() => setShowLoginMpin((prev) => !prev)}
+                        aria-pressed={showLoginMpin}
                         aria-label={
                           showLoginMpin ? "Hide 4-digit MPIN" : "Show 4-digit MPIN"
                         }
@@ -599,6 +1062,7 @@ export function AuthSheet({
               ) : (
                 /* SIGN UP FORM */
                 <form
+                  key="signup"
                   onSubmit={signUpForm.handleSubmit(handleSignUpSubmit)}
                   noValidate
                   className="space-y-4"
@@ -650,25 +1114,37 @@ export function AuthSheet({
                     >
                       Mobile Number{" "}
                       <span className="font-normal text-muted-foreground">
-                        (Optional)
+                        (Optional, PH +63)
                       </span>
                     </label>
-                    <div className="relative">
-                      <Phone
-                        className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="signup-contact"
-                        type="tel"
-                        autoComplete="tel"
-                        placeholder="09171234567"
-                        {...signUpForm.register("contactNumber")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      />
-                    </div>
+                    <Controller
+                      control={signUpForm.control}
+                      name="contactNumber"
+                      render={({ field }) => (
+                        <PhMobileInput
+                          id="signup-contact"
+                          name="contactNumber"
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          showIcon
+                          placeholder="9171234567"
+                          ariaInvalid={Boolean(
+                            signUpForm.formState.errors.contactNumber
+                          )}
+                          ariaDescribedBy={
+                            signUpForm.formState.errors.contactNumber
+                              ? "signup-contact-error"
+                              : undefined
+                          }
+                        />
+                      )}
+                    />
                     {signUpForm.formState.errors.contactNumber && (
-                      <p className="text-xs text-destructive">
+                      <p
+                        id="signup-contact-error"
+                        className="text-xs text-destructive"
+                      >
                         {signUpForm.formState.errors.contactNumber.message}
                       </p>
                     )}
@@ -690,10 +1166,17 @@ export function AuthSheet({
                       <input
                         id="signup-email"
                         type="email"
-                        autoComplete="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        required
                         placeholder="juan.delacruz@example.com"
+                        aria-invalid={
+                          Boolean(signUpForm.formState.errors.email) ||
+                          undefined
+                        }
                         {...signUpForm.register("email")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                       />
                     </div>
                     {signUpForm.formState.errors.email && (
@@ -732,6 +1215,7 @@ export function AuthSheet({
                         <button
                           type="button"
                           onClick={() => setShowSignUpMpin((prev) => !prev)}
+                          aria-pressed={showSignUpMpin}
                           aria-label={
                             showSignUpMpin
                               ? "Hide 4-digit MPIN"
