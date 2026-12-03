@@ -58,7 +58,7 @@ export async function GET(request: Request): Promise<Response> {
   let query = supabase
     .from("service_requests")
     .select(
-      "id, reference_no, user_id, service_type, status, mass_date, claim_date, reviewed_at, form_payload, created_at"
+      "id, reference_no, user_id, submission_channel, walk_in_full_name, walk_in_email, counter_amount_received, counter_completed_at, service_type, status, mass_date, claim_date, reviewed_at, form_payload, created_at"
     )
     .is("archived_at", null)
     .order("created_at", { ascending: false });
@@ -89,7 +89,11 @@ export async function GET(request: Request): Promise<Response> {
   const filteredRequests = filterRequestsByMonth(allRequests, monthKey);
 
   const requesterIds = Array.from(
-    new Set(filteredRequests.map((r) => r.user_id))
+    new Set(
+      filteredRequests
+        .map((r) => r.user_id)
+        .filter((id): id is string => Boolean(id))
+    )
   );
 
   const profileMap = new Map<string, ReportProfileRecord>();

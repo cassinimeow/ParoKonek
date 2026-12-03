@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { Accessibility, Monitor, X } from "lucide-react";
 import {
   ADMIN_ONLY_NAV_ITEMS,
   PARISHIONER_NAV_ITEMS,
@@ -241,6 +241,31 @@ export function PortalSidebar({
                     </Link>
                   );
                 })}
+                <Link
+                  href="/queue-display"
+                  onClick={onClose}
+                  aria-current={
+                    pathname.startsWith("/queue-display") ? "page" : undefined
+                  }
+                  className="inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <Monitor className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>TV Queue Display</span>
+                </Link>
+                <Link
+                  href="/walk-in"
+                  onClick={onClose}
+                  aria-current={
+                    pathname.startsWith("/walk-in") ? "page" : undefined
+                  }
+                  className="inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <Accessibility
+                    className="h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>Walk-In Kiosk</span>
+                </Link>
               </nav>
             </section>
           )}

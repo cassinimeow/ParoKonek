@@ -45,6 +45,7 @@ interface ReviewDecisionFormProps {
   requestId: string;
   currentStatus: RequestStatus;
   serviceType: ServiceType;
+  isWalkIn?: boolean;
   todayIso: string;
   earliestClaimDateIso: string;
   defaultClaimDateIso: string;
@@ -59,6 +60,7 @@ export function ReviewDecisionForm({
   requestId,
   currentStatus,
   serviceType,
+  isWalkIn = false,
   todayIso,
   earliestClaimDateIso,
   defaultClaimDateIso,
@@ -76,7 +78,7 @@ export function ReviewDecisionForm({
     : MASS_INTENTION_RETURN_PRESETS;
 
   const [decision, setDecision] = React.useState<DecisionTab>(
-    isApproveBlocked ? "return" : "approve"
+    isApproveBlocked && !isWalkIn ? "return" : isApproveBlocked ? "decline" : "approve"
   );
   const [claimDate, setClaimDate] = React.useState(defaultClaimDateIso);
   const [staffRemarks, setStaffRemarks] = React.useState("");
@@ -224,7 +226,9 @@ export function ReviewDecisionForm({
       <div
         role="tablist"
         aria-label="Review decision action"
-        className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-muted/50 p-1"
+        className={`grid gap-1.5 rounded-xl border border-border bg-muted/50 p-1 ${
+          isWalkIn ? "grid-cols-2" : "grid-cols-3"
+        }`}
       >
         <button
           type="button"
@@ -250,23 +254,25 @@ export function ReviewDecisionForm({
           <span>Approve</span>
         </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={decision === "return"}
-          onClick={() => {
-            setDecision("return");
-            setFeedback(null);
-          }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
-            decision === "return"
-              ? "bg-warning text-warning-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Return</span>
-        </button>
+        {!isWalkIn && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={decision === "return"}
+            onClick={() => {
+              setDecision("return");
+              setFeedback(null);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
+              decision === "return"
+                ? "bg-warning text-warning-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Return</span>
+          </button>
+        )}
 
         <button
           type="button"

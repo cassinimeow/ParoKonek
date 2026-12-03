@@ -217,7 +217,9 @@ export async function POST(
   const profileById = new Map(
     (profilesRes.data ?? []).map((p) => [p.id, p])
   );
-  const parishioner = profileById.get(reqRow.user_id);
+  const parishioner = reqRow.user_id
+    ? profileById.get(reqRow.user_id)
+    : undefined;
   const scannerProfile = ticket.scanned_by
     ? profileById.get(ticket.scanned_by)
     : undefined;

@@ -194,3 +194,28 @@
     color: var(--muted-foreground);
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #walk-in-queue-slip,
+  #walk-in-queue-slip * {
+    visibility: visible;
+  }
+
+  #walk-in-queue-slip {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    max-width: 28rem;
+    margin: 0 auto;
+    border: 2px solid currentColor;
+    border-radius: 0.5rem;
+    background: white;
+    color: black;
+    box-shadow: none;
+  }
+}

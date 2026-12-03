@@ -21,19 +21,29 @@ import {
   format24hTimeTo12h,
   formatIntentionTypeLabel,
   formatManilaTimestamp,
+  formatQueueStatus,
   formatRequestStatus,
   formatServiceTypeLabel,
   isCertificateServiceType,
+  QUEUE_STATUS_BADGE,
   REQUEST_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
 import { formatReadableDate } from "@/lib/utils/scheduling";
-import type { RequestStatus, ServiceType } from "@/types/database";
+import type {
+  QueueStatus,
+  RequestStatus,
+  ServiceType,
+  SubmissionChannel,
+} from "@/types/database";
 
 export interface StaffQueueItem {
   id: string;
   referenceNo: string;
   serviceType: ServiceType;
   status: RequestStatus;
+  submissionChannel?: SubmissionChannel;
+  queueNumber?: string | null;
+  queueStatus?: QueueStatus | null;
   massDate: string | null;
   claimDate: string | null;
   staffRemarks: string | null;
@@ -161,6 +171,7 @@ export function StaffRequestQueue({
 
       return (
         item.referenceNo.toLowerCase().includes(searchLower) ||
+        (item.queueNumber ?? "").toLowerCase().includes(searchLower) ||
         item.requesterName.toLowerCase().includes(searchLower) ||
         (item.requesterEmail ?? "").toLowerCase().includes(searchLower) ||
         payloadTarget.toLowerCase().includes(searchLower)
@@ -342,6 +353,18 @@ export function StaffRequestQueue({
                   <span className="font-mono text-sm font-bold text-primary">
                     {req.referenceNo}
                   </span>
+                  {req.submissionChannel === "walk_in" && req.queueNumber && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-bold text-secondary-foreground">
+                      Walk-In · {req.queueNumber}
+                    </span>
+                  )}
+                  {req.submissionChannel === "walk_in" && req.queueStatus && (
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${QUEUE_STATUS_BADGE[req.queueStatus]}`}
+                    >
+                      {formatQueueStatus(req.queueStatus)}
+                    </span>
+                  )}
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${REQUEST_STATUS_BADGE[req.status]}`}
                   >

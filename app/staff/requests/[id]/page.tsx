@@ -24,6 +24,7 @@ import {
 } from "@/components/staff/document-review-card";
 import { IssueTicketButton } from "@/components/staff/issue-ticket-button";
 import { ReviewDecisionForm } from "@/components/staff/review-decision-form";
+import { WalkInCounterControls } from "@/components/staff/walk-in-counter-controls";
 import {
   fetchMassScheduleMap,
   fetchProfileMap,
@@ -35,13 +36,16 @@ import {
   format24hTimeTo12h,
   formatIntentionTypeLabel,
   formatManilaTimestamp,
+  formatQueueStatus,
   formatRequestStatus,
   formatServiceTypeLabel,
   getCertificateDetailPairs,
   getDocumentApprovalBlockReason,
   isCertificateServiceType,
+  QUEUE_STATUS_BADGE,
   readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
+  resolveRequesterInfo,
   TICKET_STATUS_BADGE,
   type PayloadMassIntentionEntry,
 } from "@/lib/utils/requests-display";
@@ -282,7 +286,8 @@ export default async function StaffRequestDetailPage({
     signedUrl: detailPayload.signedUrlByPath.get(doc.storage_path) ?? null,
   }));
 
-  const requester = profileMap.get(request.user_id);
+  const requesterInfo = resolveRequesterInfo(request, profileMap);
+  const isWalkIn = requesterInfo.isWalkIn;
   const reviewer = request.reviewed_by
     ? profileMap.get(request.reviewed_by)
     : undefined;
@@ -369,6 +374,18 @@ export default async function StaffRequestDetailPage({
               <span className="rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
                 {formatServiceTypeLabel(request.service_type)}
               </span>
+              {isWalkIn && request.queue_number && (
+                <span className="inline-flex items-center rounded-md bg-secondary px-2.5 py-0.5 font-mono text-xs font-bold text-secondary-foreground">
+                  Walk-In · Queue {request.queue_number} · Counter ID Check
+                </span>
+              )}
+              {isWalkIn && request.queue_status && (
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${QUEUE_STATUS_BADGE[request.queue_status]}`}
+                >
+                  {formatQueueStatus(request.queue_status)}
+                </span>
+              )}
               {isArchived && (
                 <span className="rounded-md bg-destructive/15 px-2.5 py-0.5 text-xs font-semibold text-destructive">
                   Archived Record
@@ -379,18 +396,18 @@ export default async function StaffRequestDetailPage({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                {requester?.full_name ?? "Parishioner"}
+                {requesterInfo.fullName}
               </span>
-              {requester?.email && (
+              {requesterInfo.email && (
                 <span className="inline-flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                  {requester.email}
+                  {requesterInfo.email}
                 </span>
               )}
-              {requester?.contact_number && (
+              {requesterInfo.contactNumber && (
                 <span className="inline-flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                  {requester.contact_number}
+                  {requesterInfo.contactNumber}
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5">
@@ -559,6 +576,8 @@ export default async function StaffRequestDetailPage({
               <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
                 {request.service_type === "mass_intention"
                   ? "Mass Intention requests do not require uploaded documents."
+                  : isWalkIn
+                  ? "Walk-In Kiosk request — no uploaded ID photo. Inspect the visitor's physical government ID at the parish counter."
                   : "No uploaded files attached to this request."}
               </div>
             ) : (
@@ -577,13 +596,31 @@ export default async function StaffRequestDetailPage({
           </section>
         </div>
 
-        {/* Right Column: Review Decision / Outcome + Audit Trail */}
+        {/* Right Column: Walk-In Counter / Review Decision / Outcome + Audit Trail */}
         <div className="space-y-6 lg:col-span-5">
+          {isWalkIn &&
+            request.queue_number &&
+            request.queue_status &&
+            !isArchived &&
+            request.status !== "completed" &&
+            request.status !== "declined" &&
+            request.status !== "expired" &&
+            request.status !== "cancelled" && (
+              <WalkInCounterControls
+                requestId={request.id}
+                referenceNo={request.reference_no}
+                queueNumber={request.queue_number}
+                queueStatus={request.queue_status}
+                serviceType={request.service_type}
+              />
+            )}
+
           {canReview ? (
             <ReviewDecisionForm
               requestId={request.id}
               currentStatus={request.status}
               serviceType={request.service_type}
+              isWalkIn={isWalkIn}
               todayIso={todayIso}
               earliestClaimDateIso={earliestClaimDateIso}
               defaultClaimDateIso={defaultClaimDateIso}

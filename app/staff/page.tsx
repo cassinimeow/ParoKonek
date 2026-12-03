@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import {
+  WalkInQueuePanel,
+  type StaffWalkInQueueItem,
+} from "@/components/staff/walk-in-queue-panel";
+import {
   fetchMassScheduleMap,
   fetchProfileMap,
   requireStaffPageUser,
@@ -35,9 +39,16 @@ import {
   readCertificateSubjectName,
   readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
+  resolveRequesterInfo,
 } from "@/lib/utils/requests-display";
 import { formatReadableDate, getManilaTodayIso } from "@/lib/utils/scheduling";
-import type { Json, RequestStatus, ServiceType } from "@/types/database";
+import type {
+  Json,
+  QueueStatus,
+  RequestStatus,
+  ServiceType,
+  SubmissionChannel,
+} from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +57,15 @@ interface DashboardRequestRow {
   reference_no: string;
   service_type: ServiceType;
   status: RequestStatus;
-  user_id: string;
+  user_id: string | null;
+  submission_channel: SubmissionChannel;
+  walk_in_full_name: string | null;
+  walk_in_contact_number: string | null;
+  walk_in_email: string | null;
+  queue_date: string | null;
+  queue_seq: number | null;
+  queue_number: string | null;
+  queue_status: QueueStatus | null;
   mass_date: string | null;
   mass_schedule_id: string | null;
   claim_date: string | null;
@@ -79,7 +98,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
       const { data: requestsData, error: requestsError } = await supabase
         .from("service_requests")
         .select(
-          "id, reference_no, service_type, status, user_id, mass_date, mass_schedule_id, claim_date, form_payload, created_at, updated_at"
+          "id, reference_no, service_type, status, user_id, submission_channel, walk_in_full_name, walk_in_contact_number, walk_in_email, queue_date, queue_seq, queue_number, queue_status, mass_date, mass_schedule_id, claim_date, form_payload, created_at, updated_at"
         )
         .is("archived_at", null)
         .order("created_at", { ascending: false })
@@ -389,6 +408,34 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
         </div>
       </section>
 
+      <WalkInQueuePanel
+        items={allRequests
+          .filter(
+            (r): r is DashboardRequestRow & {
+              queue_number: string;
+              queue_status: QueueStatus;
+            } =>
+              r.submission_channel === "walk_in" &&
+              r.queue_date === todayIso &&
+              Boolean(r.queue_number) &&
+              Boolean(r.queue_status)
+          )
+          .sort((a, b) => (a.queue_seq ?? 0) - (b.queue_seq ?? 0))
+          .map(
+            (r): StaffWalkInQueueItem => ({
+              id: r.id,
+              referenceNo: r.reference_no,
+              queueNumber: r.queue_number,
+              queueStatus: r.queue_status,
+              serviceType: r.service_type,
+              status: r.status,
+              requesterName: r.walk_in_full_name ?? "Walk-In Guest",
+              contactNumber: r.walk_in_contact_number,
+            })
+          )}
+        todayLabel={formatReadableDate(todayIso)}
+      />
+
       {/* Main Content Split: Incoming Queue Preview + Scheduled Claims */}
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Recent Incoming Requests */}
@@ -434,7 +481,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
           ) : (
             <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
               {recentIncoming.map((req) => {
-                const requester = profileMap.get(req.user_id);
+                const requester = resolveRequesterInfo(req, profileMap);
                 return (
                   <Link
                     key={req.id}
@@ -446,6 +493,11 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                         <span className="font-mono text-xs font-semibold text-primary">
                           {req.reference_no}
                         </span>
+                        {requester.isWalkIn && req.queue_number && (
+                          <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold text-secondary-foreground">
+                            Walk-In · {req.queue_number}
+                          </span>
+                        )}
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${REQUEST_STATUS_BADGE[req.status]}`}
                         >
@@ -456,7 +508,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                         </span>
                       </div>
                       <p className="truncate text-sm font-medium text-foreground">
-                        {requester?.full_name ?? "Parishioner"}{" "}
+                        {requester.fullName}{" "}
                         <span className="font-normal text-muted-foreground">
                           — {renderRequestSubtitle(req)}
                         </span>
@@ -524,7 +576,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
               ) : (
                 <ul className="mt-3 space-y-2.5">
                   {todaysClaims.map((req) => {
-                    const requester = profileMap.get(req.user_id);
+                    const requester = resolveRequesterInfo(req, profileMap);
                     return (
                       <li key={req.id}>
                         <Link
@@ -536,7 +588,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                               {req.reference_no}
                             </p>
                             <p className="truncate font-medium text-foreground">
-                              {requester?.full_name ?? "Parishioner"}
+                              {requester.fullName}
                             </p>
                             <p className="truncate text-muted-foreground">
                               {formatServiceTypeLabel(req.service_type)}
@@ -576,7 +628,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
               ) : (
                 <ul className="mt-3 space-y-2.5">
                   {upcomingClaims.map((req) => {
-                    const requester = profileMap.get(req.user_id);
+                    const requester = resolveRequesterInfo(req, profileMap);
                     return (
                       <li key={req.id}>
                         <Link
@@ -591,7 +643,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                             </p>
                             <p className="truncate text-muted-foreground">
                               {req.reference_no} ·{" "}
-                              {requester?.full_name ?? "Parishioner"}
+                              {requester.fullName}
                             </p>
                           </div>
                           <span className="shrink-0 rounded-md bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">

@@ -30,7 +30,9 @@ interface LinkedRequestInfo {
   id: string;
   reference_no: string;
   service_type: ServiceType;
-  user_id: string;
+  user_id: string | null;
+  submission_channel: string | null;
+  walk_in_full_name: string | null;
 }
 
 export default async function StaffScannerPage(): Promise<React.ReactElement> {
@@ -60,7 +62,9 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
         requestIdChunks.map((chunk) =>
           supabase
             .from("service_requests")
-            .select("id, reference_no, service_type, user_id")
+            .select(
+              "id, reference_no, service_type, user_id, submission_channel, walk_in_full_name"
+            )
             .in("id", chunk)
         )
       );
@@ -81,14 +85,18 @@ export default async function StaffScannerPage(): Promise<React.ReactElement> {
 
   const claimedItems: ClaimedTicketHistoryItem[] = recentScans.map((ticket) => {
     const req = requestMap.get(ticket.request_id);
-    const requester = req ? profileMap.get(req.user_id) : undefined;
+    const requester = req?.user_id ? profileMap.get(req.user_id) : undefined;
+    const claimantName =
+      req?.submission_channel === "walk_in"
+        ? req.walk_in_full_name || "Walk-In Guest"
+        : (requester?.full_name ?? "Parishioner");
     return {
       id: ticket.id,
       ticketCode: ticket.ticket_code,
       requestId: req?.id ?? null,
       referenceNo: req?.reference_no ?? null,
       serviceType: req?.service_type ?? null,
-      claimantName: requester?.full_name ?? "Parishioner",
+      claimantName,
       scannedAt: ticket.scanned_at,
       monthKey: getManilaMonthKey(ticket.scanned_at),
       amountReceived: ticket.amount_received,

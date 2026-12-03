@@ -17,8 +17,15 @@ import {
   readCertificateSubjectName,
   readMassIntentionEntries,
   readPayloadString,
+  resolveRequesterInfo,
 } from "@/lib/utils/requests-display";
-import type { Json, RequestStatus, ServiceType } from "@/types/database";
+import type {
+  Json,
+  QueueStatus,
+  RequestStatus,
+  ServiceType,
+  SubmissionChannel,
+} from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +59,13 @@ interface QueueRequestRow {
   reference_no: string;
   service_type: ServiceType;
   status: RequestStatus;
-  user_id: string;
+  user_id: string | null;
+  submission_channel: SubmissionChannel;
+  walk_in_full_name: string | null;
+  walk_in_contact_number: string | null;
+  walk_in_email: string | null;
+  queue_number: string | null;
+  queue_status: QueueStatus | null;
   mass_date: string | null;
   mass_schedule_id: string | null;
   claim_date: string | null;
@@ -115,7 +128,7 @@ export default async function StaffRequestsPage({
       const { data: rowsData, error: rowsError } = await supabase
         .from("service_requests")
         .select(
-          "id, reference_no, service_type, status, user_id, mass_date, mass_schedule_id, claim_date, staff_remarks, form_payload, created_at"
+          "id, reference_no, service_type, status, user_id, submission_channel, walk_in_full_name, walk_in_contact_number, walk_in_email, queue_number, queue_status, mass_date, mass_schedule_id, claim_date, staff_remarks, form_payload, created_at"
         )
         .is("archived_at", null)
         .order("created_at", { ascending: false })
@@ -168,7 +181,7 @@ export default async function StaffRequestsPage({
   }
 
   const items: StaffQueueItem[] = queuePayload.rows.map((req) => {
-    const requester = queuePayload.profileMap.get(req.user_id);
+    const requester = resolveRequesterInfo(req, queuePayload.profileMap);
     const schedule = req.mass_schedule_id
       ? queuePayload.scheduleMap.get(req.mass_schedule_id)
       : undefined;
@@ -189,13 +202,16 @@ export default async function StaffRequestsPage({
       referenceNo: req.reference_no,
       serviceType: req.service_type,
       status: req.status,
+      submissionChannel: req.submission_channel,
+      queueNumber: req.queue_number,
+      queueStatus: req.queue_status,
       massDate: req.mass_date,
       claimDate: req.claim_date,
       staffRemarks: req.staff_remarks,
       createdAt: req.created_at,
-      requesterName: requester?.full_name ?? "Parishioner",
-      requesterEmail: requester?.email ?? null,
-      requesterContact: requester?.contact_number ?? null,
+      requesterName: requester.fullName,
+      requesterEmail: requester.email,
+      requesterContact: requester.contactNumber,
       subjectName: readCertificateSubjectName(req.form_payload),
       purpose: readPayloadString(req.form_payload, "purpose"),
       intentionType:
