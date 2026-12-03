@@ -8,19 +8,18 @@ Operational manual for **Parish Staff** and **Parish Administrators** at **Nuest
 
 Staff accounts have access to `/staff`, `/staff/requests`, `/staff/scanner`, and `/staff/announcements`.
 
-### 1. Daily Staff Dashboard (`/staff`)
+### 1. Daily Staff Dashboard & Walk-In Counter Queue (`/staff`)
 - View counts for **Pending**, **Under Review**, **Returned**, and **Approved Today / Scheduled Claims**.
-- Click any queue item to open its full review screen (`/staff/requests/[id]`).
+- Use the **Parish Office Counter Queue** panel to **Call Next Waiting** (`W-001`), mark rows **Call** (`Now Serving`) or **Skip**, and open **Verify & Complete**.
+- To set up a shared office tablet or counter monitor, use **Activate Kiosk on This Device** (`/walk-in`) or **Lock as Office TV** (`/queue-display`) — staff sessions sign out automatically and the lock expires at midnight Manila time. Public visitors on `parokonek.me` cannot see or open Walk-In mode without staff activation.
 
-### 2. Reviewing Requests (`/staff/requests` & `/staff/requests/[id]`)
-Use status tabs, service-type filter, and search (`Reference No.`, requester name, email) to locate applications.
+### 2. Reviewing Online & Walk-In Requests (`/staff/requests` & `/staff/requests/[id]`)
+Lists paginate at **5 requests per page** alongside status tabs, Big 3 / Other / specific service filters, and search (`Reference No.`, requester name, email, or `W-001`).
 
-1. Open the request. If it is `Pending`, move it to **Under Review** (`Start Review`) or proceed directly with the review form.
-2. Inspect the submitted **Baptismal Certificate** details or **Mass Intention** slot, plus the uploaded ID preview (served via short-lived private signed URLs).
-3. Choose one outcome:
-   - **Approve & Issue QR Ticket:** Pick an open parish **Claim Date** (at least **3 working days** ahead for Baptismal Certificates; holidays and closed dates are blocked automatically). Approving creates a unique `PKT-XXXX-XXXX-XXXX` QR pass and sends an email notification to the parishioner.
-   - **Return for Re-upload:** Select when an ID image is blurry, cropped, or mismatched. Enter clear **Remarks** (mandatory) explaining what needs to be re-uploaded.
-   - **Decline Request:** Enter explicit **Remarks** (mandatory) explaining why the request cannot be fulfilled.
+1. Open the request. If it is `Pending`, move it to **Under Review** (`Start Review`) or proceed directly.
+2. Inspect certificate details across all 6 certificate types or grouped **1–10 Mass Intention items**, plus uploaded ID previews (`Online` requests only) using reversible **Accept** / **Reject** document review buttons (`Approve` is locked whenever any uploaded ID document is marked Rejected).
+3. For **Walk-In** requests (`Walk-In · Queue W-001 · Counter ID Check`), verify the guest's **physical ID** at the counter using **Walk-In Counter Controls**, record optional PHP stipend/fee + remarks, and click **Complete & Release at Counter (No QR Needed)**.
+4. For **Online** requests, choose **Approve & Issue QR Ticket** (schedule claim date), **Return for Re-upload** (hidden for Walk-In), or **Decline Request**.
 
 > **Fallback Ticket Generation:** If an approved request ever lacks a ticket record, click **Issue QR Ticket** on `/staff/requests/[id]` to generate one cleanly.
 
@@ -38,9 +37,9 @@ Use status tabs, service-type filter, and search (`Reference No.`, requester nam
 4. Click **Complete & Mark Ticket Used**. The pass locks permanently (`active -> used`), request status becomes `Completed`, and a confirmation receipt email is sent automatically.
 
 ### 4. Publishing Parish Announcements (`/staff/announcements`)
-- Create announcements with title and message body.
-- Save as **Draft** or toggle **Publish** immediately so updates appear live on `/` and `/announcements`.
-- Older notices should be **Archived** rather than deleted so audit history remains intact.
+- Create announcements with title, message body, and optional **Cover Image** (`JPG`, `PNG`, or `WebP`, max **5 MB**, `0/200` accessible alt text).
+- Save as **Draft** or toggle **Publish** immediately so updates appear live on `/`, `/home`, and `/announcements`.
+- Replace or remove cover images cleanly in Edit mode, and **Archive** older notices rather than deleting them so audit history remains intact.
 
 ---
 
@@ -76,10 +75,11 @@ Use keyboard-accessible tabs to manage:
 - Click **Print Summary** for paper filing or **Export CSV** for formula-injection-safe UTF-8 spreadsheets.
 
 ### 3. Staff & User Role Directory (`/staff/users`)
-- Search accounts and filter by `All`, `Parishioners`, `Staff`, or `Admins`.
+- Browse **5 accounts per page**, search accounts, and filter by `All`, `Parishioners`, `Staff`, or `Admins`.
 - Update account roles (`parishioner`, `staff`, `admin`) — built-in guards block self-demotion and demoting the last active Administrator.
 - Provision new Staff or Admin accounts directly (requires `SUPABASE_SERVICE_ROLE_KEY`).
 
 ### 4. Immutable Audit Logs (`/staff/audit-logs`)
-- Filter activity by entity, action, or keyword across request creations, status transitions, schedule updates, announcements, and role changes.
+- Paginated at **5 entries per page**; filter activity by entity, action, or keyword across request creations, status transitions, schedule updates, announcements, kiosk/TV device activations, remote session revocations, and role changes.
+- Also in `/staff/scanner`, filter **Recently Claimed Tickets** by **Month (`Asia/Manila`)**, service type, and search at 5 entries per page.
 - Records are retained permanently in compliance with **RA 10173** and institutional accountability standards.

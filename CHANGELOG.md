@@ -2,6 +2,19 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 14 — Active Device Sessions, Remote Sign-Out & v2 UAT] - 2026-12-03 (`phase-14-device-sessions-uat`)
+
+### Added
+- **Device Sessions Schema & Auth Revocation RPC (`supabase/migrations/20261203000004_user_sessions.sql`, `types/database.ts`):** Added `public.user_sessions` keyed by Supabase `session_id` UUID with parsed device metadata (`device_label`, `device_type`, `browser_name`, `os_name`, `ip_masked`), active & revoked covering partial indexes, strict RLS (`(select auth.uid()) = user_id`), and service-role-only `public.revoke_user_auth_session(p_user_id, p_session_id)`.
+- **Session Parsing, Tracking & Revocation Pipeline (`lib/validations/sessions.ts`, `lib/utils/device-sessions.ts`, `lib/supabase/user-sessions.ts`, `lib/actions/sessions.ts`):** Added privacy-safe User-Agent parsing, trailing-segment IP masking (`RA 10173`), 5-minute throttled `last_seen_at` updates with non-resurrection checks on revoked rows, `revokeDeviceSessionAction`, and `revokeAllOtherSessionsAction` with immutable `audit_logs`.
+- **`/profile` Active Devices UI & Remote Sign-Out Notice (`components/profile/active-sessions-card.tsx`, `app/profile/page.tsx`, `app/globals.css`, `components/public-header.tsx`):** Added `<ActiveSessionsCard />` showing signed-in devices with a **Current Device** badge, masked IP, Manila timestamps, native `<dialog>` confirmation modal (`showModal()`, `closedby="any"` + pointer-outside fallback, `dialog:modal` scroll containment), **Log Out This Device**, **Log Out All Other Devices**, and automatic `"signed out remotely"` alert banner in `AuthSheet`.
+
+### Changed
+- **Scoped Local/Others Sign-Out & Middleware Revocation Enforcement (`lib/actions/auth.ts`, `app/auth/callback/route.ts`, `lib/actions/requests.ts`, `lib/actions/walk-in.ts`, `lib/supabase/middleware.ts`):** Recorded active sessions on login/OTP/callback/profile visits, scoped routine `signOutAction` & kiosk `signOut` calls to `scope: "local"` so signing out one device never terminates unrelated devices, automatically called `signOut({ scope: "others" })` + `markOtherSessionsRevoked(..., "mpin_reset")` on MPIN resets/changes, and enforced immediate `session_id` revocation redirects (`/?auth=login&session_revoked=1`) in `updateSession` middleware.
+- **Full v2 Documentation Closure (`README.md`, `docs/manuals/*`, `docs/deployment-guide.md`, `docs/capstone-defense-notes.md`, `docs/accomplishments/phase-14-device-sessions-uat.md`):** Updated user manuals, Vercel/Supabase deployment checklist, and capstone defense reference covering all v2 features across Phases 9–14.
+- **Live Browser UAT Polish Fixes (`components/site-footer.tsx`, `app/schedules/page.tsx`, `components/auth/auth-sheet.tsx`, `lib/constants/parish.ts`, `app/walk-in/page.tsx`, `components/kiosk/walk-in-kiosk-wizard.tsx`, `components/portal/portal-nav-items.ts`):** Aligned `<SiteFooter />` Facebook `aria-label` with visible `"Facebook Page"` text (WCAG 2.5.3), fixed `/schedules` Light Mode office-break text contrast (`>= 4.5:1`), keyed `<form>` nodes + cleared form errors in `AuthSheet` on `"Back to Log In"`, added counter-accurate `kioskSummary` copy for `/walk-in`, and added `/profile` to Staff/Admin portal navigation.
+
+
 ## [Phase 13 — Parish-Office Walk-In Kiosk & TV Queue Display] - 2026-12-03 (`phase-13-walkin-kiosk-queue`)
 
 ### Added

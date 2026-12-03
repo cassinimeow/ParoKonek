@@ -7,7 +7,7 @@ Prepared for **Nuestra Señora de Salvacion Parish** · Capstone Project (Polyte
 
 ## Overview
 
-ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a **Mass Intention** online, upload supporting requirements ahead of their office visit, and claim their request on a scheduled date using a **single-use QR code ticket**. Parish staff use a web dashboard to review requests, manage schedules, scan QR tickets, and publish public announcements.
+ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, and No Record Certificates** or submit single/multi-slot **Mass Intentions** online, upload supporting requirements ahead of their office visit, manage active signed-in devices (`/profile`), and claim their request on a scheduled date using a **single-use QR code ticket**. Parish staff and administrators use the office portal to review requests (up to 5 per page with filters), call & settle **Parish-Office Walk-In Kiosk (`/walk-in`)** queue numbers shown on the zero-PII **Office TV Monitor (`/queue-display`)**, scan QR tickets, manage schedules, and publish announcements with optional cover images.
 
 ## Tech Stack
 
@@ -40,8 +40,8 @@ ParoKonek allows parishioners to request a **Baptismal Certificate** or submit a
    ```bash
    cp .env.example .env.local
    ```
-   - Required for core database & auth: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (used server-side for MPIN lockout checks, staff provisioning, and ticket expiry cron), and `NEXT_PUBLIC_SITE_URL`.
-   - Production integrations: `NEXT_PUBLIC_HCAPTCHA_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `CRON_SECRET`.
+   - Required for core database & auth: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (used server-side for MPIN lockout checks, staff provisioning, remote session revocation, and ticket expiry cron), and `NEXT_PUBLIC_SITE_URL`.
+   - Production integrations: `NEXT_PUBLIC_HCAPTCHA_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET`, and optional kiosk isolation variables (`KIOSK_ALLOWED_HOSTS`, `KIOSK_TOKEN_SECRET`).
 
 3. **Link & push Supabase database migrations (first-time setup):**
    ```bash
