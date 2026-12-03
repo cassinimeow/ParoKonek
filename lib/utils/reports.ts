@@ -30,7 +30,12 @@ export function normalizeReportServiceFilter(raw: string): ReportServiceFilter {
 export interface ReportRequestRecord {
   id: string;
   reference_no: string;
-  user_id: string;
+  user_id: string | null;
+  submission_channel?: string | null;
+  walk_in_full_name?: string | null;
+  walk_in_email?: string | null;
+  counter_amount_received?: number | null;
+  counter_completed_at?: string | null;
   service_type: ServiceType;
   status: RequestStatus;
   mass_date: string | null;
@@ -225,12 +230,10 @@ export function buildMonthlyReportSummary(
     }
 
     const ticket = ticketByRequestId.get(row.id);
-    if (
-      ticket &&
-      ticket.amount_received !== null &&
-      Number.isFinite(Number(ticket.amount_received))
-    ) {
-      const amount = Number(ticket.amount_received);
+    const collectedRaw =
+      ticket?.amount_received ?? row.counter_amount_received ?? null;
+    if (collectedRaw !== null && Number.isFinite(Number(collectedRaw))) {
+      const amount = Number(collectedRaw);
       totalAmountCollected += amount;
       if (amount > 0) {
         settledWithAmountCount += 1;
@@ -291,8 +294,10 @@ export function buildMonthlyReportSummary(
     }
 
     const ticket = ticketByRequestId.get(row.id);
-    if (ticket && ticket.amount_received !== null) {
-      const amt = Number(ticket.amount_received);
+    const collectedRaw =
+      ticket?.amount_received ?? row.counter_amount_received ?? null;
+    if (collectedRaw !== null) {
+      const amt = Number(collectedRaw);
       if (Number.isFinite(amt)) {
         bucket.amountCollected += amt;
       }
@@ -358,8 +363,19 @@ export function generateRequestsCsv(
   const lines = [headers.map(sanitizeCsvCell).join(",")];
 
   for (const row of rows) {
-    const requester = profileMap.get(row.user_id);
+    const requester = row.user_id ? profileMap.get(row.user_id) : undefined;
+    const isWalkIn = row.submission_channel === "walk_in";
+    const requesterName = isWalkIn
+      ? row.walk_in_full_name || "Walk-In Guest"
+      : (requester?.full_name ?? "Parishioner");
+    const requesterEmail = isWalkIn
+      ? (row.walk_in_email ?? "")
+      : (requester?.email ?? "");
     const ticket = ticketByRequestId.get(row.id);
+    const claimedTimestamp =
+      ticket?.scanned_at ?? row.counter_completed_at ?? null;
+    const collectedRaw =
+      ticket?.amount_received ?? row.counter_amount_received ?? null;
 
     const subject = isCertificateServiceType(row.service_type)
       ? readCertificateSubjectName(row.form_payload)
@@ -376,17 +392,17 @@ export function generateRequestsCsv(
       row.reference_no,
       formatServiceTypeLabel(row.service_type),
       row.status,
-      requester?.full_name ?? "Parishioner",
-      requester?.email ?? "",
+      requesterName,
+      requesterEmail,
       subject,
       formatManilaTimestamp(row.created_at),
       row.mass_date ?? "",
       row.claim_date ?? "",
-      ticket?.ticket_code ?? "",
-      ticket?.status ?? "",
-      ticket?.scanned_at ? formatManilaTimestamp(ticket.scanned_at) : "",
-      ticket?.amount_received !== null && ticket?.amount_received !== undefined
-        ? Number(ticket.amount_received).toFixed(2)
+      ticket?.ticket_code ?? (isWalkIn ? "Walk-In Counter" : ""),
+      ticket?.status ?? (isWalkIn && row.status === "completed" ? "counter_verified" : ""),
+      claimedTimestamp ? formatManilaTimestamp(claimedTimestamp) : "",
+      collectedRaw !== null && collectedRaw !== undefined
+        ? Number(collectedRaw).toFixed(2)
         : "",
     ]
       .map(sanitizeCsvCell)

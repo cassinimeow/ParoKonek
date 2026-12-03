@@ -50,9 +50,11 @@ export async function requireStaffPageUser(
 
 export async function fetchProfileMap(
   supabase: ServerSupabase,
-  userIds: string[]
+  userIds: Array<string | null | undefined>
 ): Promise<Map<string, ProfileSummary>> {
-  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  const uniqueIds = Array.from(
+    new Set(userIds.filter((id): id is string => Boolean(id)))
+  );
   if (uniqueIds.length === 0) {
     return new Map();
   }

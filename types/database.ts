@@ -33,6 +33,10 @@ export type DocumentReviewStatus = "pending" | "accepted" | "rejected";
 
 export type TicketStatus = "active" | "used" | "expired";
 
+export type SubmissionChannel = "online" | "walk_in";
+
+export type QueueStatus = "waiting" | "now_serving" | "completed" | "skipped";
+
 export interface Database {
   public: {
     Tables: {
@@ -202,9 +206,21 @@ export interface Database {
         Row: {
           id: string;
           reference_no: string;
-          user_id: string;
+          user_id: string | null;
           service_type: ServiceType;
           status: RequestStatus;
+          submission_channel: SubmissionChannel;
+          walk_in_full_name: string | null;
+          walk_in_contact_number: string | null;
+          walk_in_email: string | null;
+          queue_date: string | null;
+          queue_seq: number | null;
+          queue_number: string | null;
+          queue_status: QueueStatus | null;
+          called_at: string | null;
+          counter_amount_received: number | null;
+          counter_completed_by: string | null;
+          counter_completed_at: string | null;
           form_payload: Json;
           mass_schedule_id: string | null;
           mass_date: string | null;
@@ -219,9 +235,21 @@ export interface Database {
         Insert: {
           id?: string;
           reference_no?: string;
-          user_id: string;
+          user_id?: string | null;
           service_type: ServiceType;
           status?: RequestStatus;
+          submission_channel?: SubmissionChannel;
+          walk_in_full_name?: string | null;
+          walk_in_contact_number?: string | null;
+          walk_in_email?: string | null;
+          queue_date?: string | null;
+          queue_seq?: number | null;
+          queue_number?: string | null;
+          queue_status?: QueueStatus | null;
+          called_at?: string | null;
+          counter_amount_received?: number | null;
+          counter_completed_by?: string | null;
+          counter_completed_at?: string | null;
           form_payload?: Json;
           mass_schedule_id?: string | null;
           mass_date?: string | null;
@@ -236,9 +264,21 @@ export interface Database {
         Update: {
           id?: string;
           reference_no?: string;
-          user_id?: string;
+          user_id?: string | null;
           service_type?: ServiceType;
           status?: RequestStatus;
+          submission_channel?: SubmissionChannel;
+          walk_in_full_name?: string | null;
+          walk_in_contact_number?: string | null;
+          walk_in_email?: string | null;
+          queue_date?: string | null;
+          queue_seq?: number | null;
+          queue_number?: string | null;
+          queue_status?: QueueStatus | null;
+          called_at?: string | null;
+          counter_amount_received?: number | null;
+          counter_completed_by?: string | null;
+          counter_completed_at?: string | null;
           form_payload?: Json;
           mass_schedule_id?: string | null;
           mass_date?: string | null;
@@ -461,6 +501,42 @@ export interface Database {
           email?: string;
           failed_count?: number;
           locked_until?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      queue_display_entries: {
+        Row: {
+          request_id: string;
+          queue_date: string;
+          queue_seq: number;
+          queue_number: string;
+          service_type: ServiceType;
+          request_status: RequestStatus;
+          queue_status: QueueStatus;
+          called_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          request_id: string;
+          queue_date: string;
+          queue_seq: number;
+          queue_number: string;
+          service_type: ServiceType;
+          request_status: RequestStatus;
+          queue_status: QueueStatus;
+          called_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          request_id?: string;
+          queue_date?: string;
+          queue_seq?: number;
+          queue_number?: string;
+          service_type?: ServiceType;
+          request_status?: RequestStatus;
+          queue_status?: QueueStatus;
+          called_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

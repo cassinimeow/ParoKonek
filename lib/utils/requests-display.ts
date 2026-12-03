@@ -3,9 +3,11 @@ import { INTENTION_TYPES } from "@/lib/validations/requests";
 import type {
   DocumentReviewStatus,
   Json,
+  QueueStatus,
   RequestStatus,
   ServiceCategory,
   ServiceType,
+  SubmissionChannel,
   TicketStatus,
 } from "@/types/database";
 
@@ -25,6 +27,66 @@ export const TICKET_STATUS_BADGE: Record<TicketStatus, string> = {
   used: "bg-info/15 text-info",
   expired: "bg-muted text-muted-foreground",
 };
+
+export const QUEUE_STATUS_BADGE: Record<QueueStatus, string> = {
+  waiting: "bg-secondary text-secondary-foreground",
+  now_serving: "bg-primary text-primary-foreground",
+  completed: "bg-success/15 text-success",
+  skipped: "bg-warning/15 text-warning",
+};
+
+export function formatQueueStatus(status: QueueStatus): string {
+  switch (status) {
+    case "now_serving":
+      return "Now Serving";
+    case "waiting":
+      return "Waiting";
+    case "completed":
+      return "Completed";
+    case "skipped":
+      return "Skipped";
+  }
+}
+
+export function resolveRequesterInfo(
+  req: {
+    user_id: string | null;
+    submission_channel?: SubmissionChannel | null;
+    walk_in_full_name?: string | null;
+    walk_in_email?: string | null;
+    walk_in_contact_number?: string | null;
+  },
+  profileMap: Map<
+    string,
+    {
+      full_name: string;
+      email?: string | null;
+      contact_number?: string | null;
+    }
+  >
+): {
+  fullName: string;
+  email: string | null;
+  contactNumber: string | null;
+  isWalkIn: boolean;
+} {
+  const isWalkIn = req.submission_channel === "walk_in";
+  if (isWalkIn) {
+    return {
+      fullName: req.walk_in_full_name?.trim() || "Walk-In Guest",
+      email: req.walk_in_email?.trim() || null,
+      contactNumber: req.walk_in_contact_number?.trim() || null,
+      isWalkIn: true,
+    };
+  }
+  const profile = req.user_id ? profileMap.get(req.user_id) : undefined;
+  return {
+    fullName: profile?.full_name ?? "Parishioner",
+    email: profile?.email ?? null,
+    contactNumber: profile?.contact_number ?? null,
+    isWalkIn: false,
+  };
+}
 
 export function isTicketPastValidUntil(
   validUntilIso: string,

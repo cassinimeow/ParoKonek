@@ -3,15 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordLoginAttempt } from "@/lib/supabase/login-attempts";
+import { validateAndPrepareMassIntentionItems } from "@/lib/supabase/mass-intention-validation";
 import { createClient } from "@/lib/supabase/server";
 import {
-  baptismalRequestSchema,
-  confirmationRequestSchema,
-  firstCommunionRequestSchema,
-  goodMoralRequestSchema,
   massIntentionBatchSchema,
-  noRecordRequestSchema,
-  permissionRequestSchema,
+  parseCertificateDetailsPayload,
   profileUpdateSchema,
   changeMpinSchema,
   validateDocumentFile,
@@ -22,18 +18,9 @@ import {
   type ChangeMpinInput,
 } from "@/lib/validations/requests";
 import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
-import {
-  format24hTimeTo12h,
-  formatServiceTypeLabel,
-} from "@/lib/utils/requests-display";
-import {
-  addCalendarDaysIso,
-  formatReadableDate,
-  getIsoDayOfWeek,
-  getManilaTodayIso,
-} from "@/lib/utils/scheduling";
+import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
 import { notifyRequestSubmitted } from "@/lib/email/resend";
-import type { Json, ServiceType } from "@/types/database";
+import type { ServiceType } from "@/types/database";
 
 export type CertificateServiceType = Exclude<ServiceType, "mass_intention">;
 
@@ -54,184 +41,6 @@ export interface ActionResult {
 
 function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
-}
-
-function readFormString(formData: FormData, key: string): string {
-  const val = formData.get(key);
-  return typeof val === "string" ? val : "";
-}
-
-function readFormOptionalString(
-  formData: FormData,
-  key: string
-): string | undefined {
-  const val = formData.get(key);
-  return typeof val === "string" ? val : undefined;
-}
-
-function parseCertificatePayload(
-  serviceType: CertificateServiceType,
-  formData: FormData
-): { success: true; payload: { [key: string]: Json } } | { success: false; message: string } {
-  switch (serviceType) {
-    case "baptismal_cert": {
-      const parsed = baptismalRequestSchema.safeParse({
-        baptizedFullName: readFormString(formData, "baptizedFullName"),
-        approximateBaptismDate: readFormString(formData, "approximateBaptismDate"),
-        fatherName: readFormString(formData, "fatherName"),
-        motherName: readFormString(formData, "motherName"),
-        purpose: readFormString(formData, "purpose"),
-      });
-      if (!parsed.success) {
-        return {
-          success: false,
-          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-        };
-      }
-      return {
-        success: true,
-        payload: {
-          baptized_full_name: parsed.data.baptizedFullName,
-          subject_full_name: parsed.data.baptizedFullName,
-          approximate_baptism_date: parsed.data.approximateBaptismDate,
-          father_name: parsed.data.fatherName,
-          mother_name: parsed.data.motherName,
-          purpose: parsed.data.purpose,
-        },
-      };
-    }
-    case "first_communion_cert": {
-      const parsed = firstCommunionRequestSchema.safeParse({
-        subjectFullName: readFormString(formData, "subjectFullName"),
-        sacramentDate: readFormString(formData, "sacramentDate"),
-        schoolOrProgram: readFormOptionalString(formData, "schoolOrProgram"),
-        fatherName: readFormString(formData, "fatherName"),
-        motherName: readFormString(formData, "motherName"),
-        purpose: readFormString(formData, "purpose"),
-      });
-      if (!parsed.success) {
-        return {
-          success: false,
-          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-        };
-      }
-      return {
-        success: true,
-        payload: {
-          subject_full_name: parsed.data.subjectFullName,
-          sacrament_date: parsed.data.sacramentDate,
-          school_or_program: parsed.data.schoolOrProgram ?? "",
-          father_name: parsed.data.fatherName,
-          mother_name: parsed.data.motherName,
-          purpose: parsed.data.purpose,
-        },
-      };
-    }
-    case "confirmation_cert": {
-      const parsed = confirmationRequestSchema.safeParse({
-        subjectFullName: readFormString(formData, "subjectFullName"),
-        sacramentDate: readFormString(formData, "sacramentDate"),
-        sponsorNames: readFormOptionalString(formData, "sponsorNames"),
-        fatherName: readFormString(formData, "fatherName"),
-        motherName: readFormString(formData, "motherName"),
-        purpose: readFormString(formData, "purpose"),
-      });
-      if (!parsed.success) {
-        return {
-          success: false,
-          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-        };
-      }
-      return {
-        success: true,
-        payload: {
-          subject_full_name: parsed.data.subjectFullName,
-          sacrament_date: parsed.data.sacramentDate,
-          sponsor_names: parsed.data.sponsorNames ?? "",
-          father_name: parsed.data.fatherName,
-          mother_name: parsed.data.motherName,
-          purpose: parsed.data.purpose,
-        },
-      };
-    }
-    case "good_moral_cert": {
-      const parsed = goodMoralRequestSchema.safeParse({
-        subjectFullName: readFormString(formData, "subjectFullName"),
-        birthDate: readFormString(formData, "birthDate"),
-        parishAddress: readFormString(formData, "parishAddress"),
-        yearsInParish: readFormOptionalString(formData, "yearsInParish"),
-        purpose: readFormString(formData, "purpose"),
-      });
-      if (!parsed.success) {
-        return {
-          success: false,
-          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-        };
-      }
-      return {
-        success: true,
-        payload: {
-          subject_full_name: parsed.data.subjectFullName,
-          birth_date: parsed.data.birthDate,
-          parish_address: parsed.data.parishAddress,
-          years_in_parish: parsed.data.yearsInParish ?? "",
-          purpose: parsed.data.purpose,
-        },
-      };
-    }
-    case "permission_cert": {
-      const parsed = permissionRequestSchema.safeParse({
-        subjectFullName: readFormString(formData, "subjectFullName"),
-        targetSacrament: readFormString(formData, "targetSacrament"),
-        receivingParish: readFormString(formData, "receivingParish"),
-        targetDate: readFormString(formData, "targetDate"),
-        purpose: readFormString(formData, "purpose"),
-      });
-      if (!parsed.success) {
-        return {
-          success: false,
-          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-        };
-      }
-      return {
-        success: true,
-        payload: {
-          subject_full_name: parsed.data.subjectFullName,
-          target_sacrament: parsed.data.targetSacrament,
-          receiving_parish: parsed.data.receivingParish,
-          target_date: parsed.data.targetDate,
-          purpose: parsed.data.purpose,
-        },
-      };
-    }
-    case "no_record_cert": {
-      const parsed = noRecordRequestSchema.safeParse({
-        subjectFullName: readFormString(formData, "subjectFullName"),
-        recordScope: readFormString(formData, "recordScope"),
-        birthDate: readFormString(formData, "birthDate"),
-        fatherName: readFormString(formData, "fatherName"),
-        motherName: readFormString(formData, "motherName"),
-        purpose: readFormString(formData, "purpose"),
-      });
-      if (!parsed.success) {
-        return {
-          success: false,
-          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
-        };
-      }
-      return {
-        success: true,
-        payload: {
-          subject_full_name: parsed.data.subjectFullName,
-          record_scope: parsed.data.recordScope,
-          birth_date: parsed.data.birthDate,
-          father_name: parsed.data.fatherName,
-          mother_name: parsed.data.motherName,
-          purpose: parsed.data.purpose,
-        },
-      };
-    }
-  }
 }
 
 export async function submitCertificateRequestAction(
@@ -255,7 +64,7 @@ export async function submitCertificateRequestAction(
     return { success: false, message: "Please sign in to submit a request." };
   }
 
-  const payloadResult = parseCertificatePayload(serviceType, formData);
+  const payloadResult = parseCertificateDetailsPayload(serviceType, formData);
   if (!payloadResult.success) {
     return { success: false, message: payloadResult.message };
   }
@@ -394,126 +203,6 @@ export async function submitBaptismalRequestAction(
   formData: FormData
 ): Promise<ActionResult> {
   return submitCertificateRequestAction("baptismal_cert", formData);
-}
-
-async function validateAndPrepareMassIntentionItems(
-  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
-  items: MassIntentionItemInput[],
-  enforceIntakeToggle: boolean
-): Promise<
-  | {
-      ok: true;
-      enrichedItems: Array<{
-        sort_index: number;
-        intention_type: string;
-        intention_names: string;
-        mass_date: string;
-        mass_schedule_id: string;
-        mass_schedule_label: string;
-        additional_notes: string;
-      }>;
-    }
-  | { ok: false; message: string }
-> {
-  const { data: serviceSetting } = await supabase
-    .from("service_settings")
-    .select("is_accepting_requests, min_lead_days")
-    .eq("service_type", "mass_intention")
-    .maybeSingle();
-
-  if (enforceIntakeToggle && serviceSetting && !serviceSetting.is_accepting_requests) {
-    return {
-      ok: false,
-      message:
-        "Online submissions for Mass Intentions are currently paused by the parish office.",
-    };
-  }
-
-  const leadDays = serviceSetting?.min_lead_days ?? 2;
-  const earliestDateIso = addCalendarDaysIso(getManilaTodayIso(), leadDays);
-
-  for (let i = 0; i < items.length; i += 1) {
-    const item = items[i];
-    if (item.massDate < earliestDateIso) {
-      const prefix = items.length > 1 ? `Intention #${i + 1}: ` : "";
-      return {
-        ok: false,
-        message: `${prefix}Mass Intention requests must be submitted at least ${leadDays} ${
-          leadDays === 1 ? "day" : "days"
-        } in advance (earliest available: ${formatReadableDate(earliestDateIso)}).`,
-      };
-    }
-  }
-
-  const uniqueScheduleIds = Array.from(
-    new Set(items.map((item) => item.massScheduleId))
-  );
-  const uniqueDates = Array.from(new Set(items.map((item) => item.massDate)));
-
-  const [schedulesRes, closedDatesRes] = await Promise.all([
-    supabase
-      .from("mass_schedules")
-      .select("id, day_of_week, is_active, mass_time, label")
-      .in("id", uniqueScheduleIds),
-    supabase
-      .from("closed_dates")
-      .select("closed_date, reason")
-      .in("closed_date", uniqueDates),
-  ]);
-
-  const scheduleMap = new Map(
-    (schedulesRes.data ?? []).map((slot) => [slot.id, slot])
-  );
-  const closedMap = new Map(
-    (closedDatesRes.data ?? []).map((row) => [row.closed_date, row.reason])
-  );
-
-  for (let i = 0; i < items.length; i += 1) {
-    const item = items[i];
-    const prefix = items.length > 1 ? `Intention #${i + 1}: ` : "";
-
-    const closedReason = closedMap.get(item.massDate);
-    if (closedReason) {
-      return {
-        ok: false,
-        message: `${prefix}${formatReadableDate(item.massDate)} is unavailable (${closedReason}). Please choose another Mass date.`,
-      };
-    }
-
-    const scheduleSlot = scheduleMap.get(item.massScheduleId);
-    if (!scheduleSlot || !scheduleSlot.is_active) {
-      return {
-        ok: false,
-        message: `${prefix}The selected Mass schedule is no longer active. Please pick another slot.`,
-      };
-    }
-
-    const requestedDow = getIsoDayOfWeek(item.massDate);
-    if (requestedDow === null || scheduleSlot.day_of_week !== requestedDow) {
-      return {
-        ok: false,
-        message: `${prefix}The selected Mass schedule does not match the chosen Mass date.`,
-      };
-    }
-  }
-
-  return {
-    ok: true,
-    enrichedItems: items.map((item, idx) => {
-      const slot = scheduleMap.get(item.massScheduleId);
-      return {
-        sort_index: idx,
-        intention_type: item.intentionType,
-        intention_names: item.intentionNames,
-        mass_date: item.massDate,
-        mass_schedule_id: item.massScheduleId,
-        mass_schedule_label: slot
-          ? `${format24hTimeTo12h(slot.mass_time)} — ${slot.label}`
-          : "",
-        additional_notes: item.additionalNotes ?? "",
-      };
-    }),
-  };
 }
 
 export async function submitMassIntentionAction(

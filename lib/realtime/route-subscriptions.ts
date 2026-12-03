@@ -8,6 +8,7 @@ export type RealtimeTableName =
   | "mass_schedules"
   | "office_hours"
   | "profiles"
+  | "queue_display_entries"
   | "request_documents"
   | "service_requests"
   | "service_settings"
@@ -64,6 +65,13 @@ export function getRouteRealtimeConfig({
         { table: "office_hours" },
         { table: "closed_dates" },
       ],
+    };
+  }
+
+  if (normalizedPath === "/queue-display") {
+    return {
+      channelName: "parokonek-public-queue-display",
+      subscriptions: [{ table: "queue_display_entries" }],
     };
   }
 

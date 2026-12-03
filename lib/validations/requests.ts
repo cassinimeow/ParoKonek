@@ -239,6 +239,209 @@ export const changeMpinSchema = z
 
 export type ChangeMpinInput = z.infer<typeof changeMpinSchema>;
 
+export type CertificateServiceType =
+  | "baptismal_cert"
+  | "first_communion_cert"
+  | "confirmation_cert"
+  | "good_moral_cert"
+  | "permission_cert"
+  | "no_record_cert";
+
+function readInputString(
+  source: FormData | Record<string, string | undefined>,
+  key: string
+): string {
+  if (source instanceof FormData) {
+    const val = source.get(key);
+    return typeof val === "string" ? val : "";
+  }
+  const val = source[key];
+  return typeof val === "string" ? val : "";
+}
+
+function readInputOptionalString(
+  source: FormData | Record<string, string | undefined>,
+  key: string
+): string | undefined {
+  if (source instanceof FormData) {
+    const val = source.get(key);
+    return typeof val === "string" ? val : undefined;
+  }
+  const val = source[key];
+  return typeof val === "string" ? val : undefined;
+}
+
+/**
+ * Validates and builds the canonical `form_payload` object for any of the 6
+ * parish certificate request types from either `FormData` or a plain object.
+ */
+export function parseCertificateDetailsPayload(
+  serviceType: CertificateServiceType,
+  source: FormData | Record<string, string | undefined>
+):
+  | { success: true; payload: Record<string, string> }
+  | { success: false; message: string } {
+  switch (serviceType) {
+    case "baptismal_cert": {
+      const parsed = baptismalRequestSchema.safeParse({
+        baptizedFullName: readInputString(source, "baptizedFullName"),
+        approximateBaptismDate: readInputString(source, "approximateBaptismDate"),
+        fatherName: readInputString(source, "fatherName"),
+        motherName: readInputString(source, "motherName"),
+        purpose: readInputString(source, "purpose"),
+      });
+      if (!parsed.success) {
+        return {
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+        };
+      }
+      return {
+        success: true,
+        payload: {
+          baptized_full_name: parsed.data.baptizedFullName,
+          subject_full_name: parsed.data.baptizedFullName,
+          approximate_baptism_date: parsed.data.approximateBaptismDate,
+          father_name: parsed.data.fatherName,
+          mother_name: parsed.data.motherName,
+          purpose: parsed.data.purpose,
+        },
+      };
+    }
+    case "first_communion_cert": {
+      const parsed = firstCommunionRequestSchema.safeParse({
+        subjectFullName: readInputString(source, "subjectFullName"),
+        sacramentDate: readInputString(source, "sacramentDate"),
+        schoolOrProgram: readInputOptionalString(source, "schoolOrProgram"),
+        fatherName: readInputString(source, "fatherName"),
+        motherName: readInputString(source, "motherName"),
+        purpose: readInputString(source, "purpose"),
+      });
+      if (!parsed.success) {
+        return {
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+        };
+      }
+      return {
+        success: true,
+        payload: {
+          subject_full_name: parsed.data.subjectFullName,
+          sacrament_date: parsed.data.sacramentDate,
+          school_or_program: parsed.data.schoolOrProgram ?? "",
+          father_name: parsed.data.fatherName,
+          mother_name: parsed.data.motherName,
+          purpose: parsed.data.purpose,
+        },
+      };
+    }
+    case "confirmation_cert": {
+      const parsed = confirmationRequestSchema.safeParse({
+        subjectFullName: readInputString(source, "subjectFullName"),
+        sacramentDate: readInputString(source, "sacramentDate"),
+        sponsorNames: readInputOptionalString(source, "sponsorNames"),
+        fatherName: readInputString(source, "fatherName"),
+        motherName: readInputString(source, "motherName"),
+        purpose: readInputString(source, "purpose"),
+      });
+      if (!parsed.success) {
+        return {
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+        };
+      }
+      return {
+        success: true,
+        payload: {
+          subject_full_name: parsed.data.subjectFullName,
+          sacrament_date: parsed.data.sacramentDate,
+          sponsor_names: parsed.data.sponsorNames ?? "",
+          father_name: parsed.data.fatherName,
+          mother_name: parsed.data.motherName,
+          purpose: parsed.data.purpose,
+        },
+      };
+    }
+    case "good_moral_cert": {
+      const parsed = goodMoralRequestSchema.safeParse({
+        subjectFullName: readInputString(source, "subjectFullName"),
+        birthDate: readInputString(source, "birthDate"),
+        parishAddress: readInputString(source, "parishAddress"),
+        yearsInParish: readInputOptionalString(source, "yearsInParish"),
+        purpose: readInputString(source, "purpose"),
+      });
+      if (!parsed.success) {
+        return {
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+        };
+      }
+      return {
+        success: true,
+        payload: {
+          subject_full_name: parsed.data.subjectFullName,
+          birth_date: parsed.data.birthDate,
+          parish_address: parsed.data.parishAddress,
+          years_in_parish: parsed.data.yearsInParish ?? "",
+          purpose: parsed.data.purpose,
+        },
+      };
+    }
+    case "permission_cert": {
+      const parsed = permissionRequestSchema.safeParse({
+        subjectFullName: readInputString(source, "subjectFullName"),
+        targetSacrament: readInputString(source, "targetSacrament"),
+        receivingParish: readInputString(source, "receivingParish"),
+        targetDate: readInputString(source, "targetDate"),
+        purpose: readInputString(source, "purpose"),
+      });
+      if (!parsed.success) {
+        return {
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+        };
+      }
+      return {
+        success: true,
+        payload: {
+          subject_full_name: parsed.data.subjectFullName,
+          target_sacrament: parsed.data.targetSacrament,
+          receiving_parish: parsed.data.receivingParish,
+          target_date: parsed.data.targetDate,
+          purpose: parsed.data.purpose,
+        },
+      };
+    }
+    case "no_record_cert": {
+      const parsed = noRecordRequestSchema.safeParse({
+        subjectFullName: readInputString(source, "subjectFullName"),
+        recordScope: readInputString(source, "recordScope"),
+        birthDate: readInputString(source, "birthDate"),
+        fatherName: readInputString(source, "fatherName"),
+        motherName: readInputString(source, "motherName"),
+        purpose: readInputString(source, "purpose"),
+      });
+      if (!parsed.success) {
+        return {
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Please check your form details.",
+        };
+      }
+      return {
+        success: true,
+        payload: {
+          subject_full_name: parsed.data.subjectFullName,
+          record_scope: parsed.data.recordScope,
+          birth_date: parsed.data.birthDate,
+          father_name: parsed.data.fatherName,
+          mother_name: parsed.data.motherName,
+          purpose: parsed.data.purpose,
+        },
+      };
+    }
+  }
+}
+
 export function validateDocumentFile(file: File): string | null {
   if (!file || file.size === 0) {
     return "Please attach a valid government ID (JPG, PNG, or PDF).";

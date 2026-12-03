@@ -85,6 +85,7 @@ function revalidateStaffAndParishionerPaths(requestId: string): void {
   revalidatePath(`/staff/requests/${requestId}`);
   revalidatePath("/staff/scanner");
   revalidatePath("/staff/audit-logs");
+  revalidatePath("/queue-display");
   revalidatePath("/home");
   revalidatePath("/services");
   revalidatePath("/ticket");
@@ -273,7 +274,9 @@ export async function submitStaffDecisionAction(
 
   const { data: existing, error: fetchError } = await auth.supabase
     .from("service_requests")
-    .select("id, reference_no, user_id, service_type, status, archived_at")
+    .select(
+      "id, reference_no, user_id, submission_channel, walk_in_full_name, walk_in_email, queue_number, service_type, status, archived_at"
+    )
     .eq("id", parsed.data.requestId)
     .single();
 
@@ -285,6 +288,17 @@ export async function submitStaffDecisionAction(
     return {
       success: false,
       message: `Requests with status "${existing.status.replace(/_/g, " ")}" can no longer be modified here.`,
+    };
+  }
+
+  if (
+    existing.submission_channel === "walk_in" &&
+    parsed.data.decision === "return"
+  ) {
+    return {
+      success: false,
+      message:
+        "Walk-in kiosk requests do not have an online account for re-upload. Verify details or complete directly at the parish counter, or decline with remarks.",
     };
   }
 
@@ -404,6 +418,10 @@ export async function submitStaffDecisionAction(
       status: targetStatus,
       claim_date:
         parsed.data.decision === "approve" ? parsed.data.claimDate : null,
+      ...(existing.submission_channel === "walk_in" &&
+      parsed.data.decision === "decline"
+        ? { queue_status: "skipped" as const }
+        : {}),
       staff_remarks: parsed.data.staffRemarks?.trim() || null,
       reviewed_by: auth.userId,
       reviewed_at: nowIso,
@@ -439,11 +457,20 @@ export async function submitStaffDecisionAction(
   }
 
   // Send transactional status email via Resend (gracefully skipped if RESEND_API_KEY is unset)
-  const { data: requesterProfile } = await auth.supabase
-    .from("profiles")
-    .select("full_name, email")
-    .eq("id", existing.user_id)
-    .maybeSingle();
+  const requesterProfile = existing.user_id
+    ? (
+        await auth.supabase
+          .from("profiles")
+          .select("full_name, email")
+          .eq("id", existing.user_id)
+          .maybeSingle()
+      ).data
+    : existing.walk_in_email
+    ? {
+        full_name: existing.walk_in_full_name ?? "Walk-In Guest",
+        email: existing.walk_in_email,
+      }
+    : null;
 
   if (requesterProfile?.email) {
     const serviceLabel = formatServiceTypeLabel(
