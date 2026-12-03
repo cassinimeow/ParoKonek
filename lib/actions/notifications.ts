@@ -7,6 +7,8 @@ import {
   type MarkNotificationReadInput,
 } from "@/lib/validations/notifications";
 
+const MAX_RECENT_NOTIFICATIONS = 50;
+
 export interface FetchNotificationsResult {
   success: boolean;
   items: NotificationItem[];
@@ -18,9 +20,21 @@ export interface MarkNotificationsResult {
   message?: string;
 }
 
+function isMissingArchiveColumnError(error: {
+  code?: string;
+  message?: string;
+} | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === "42703" ||
+    Boolean(error.message?.toLowerCase().includes("archived_at"))
+  );
+}
+
 /**
- * Loads the latest 20 notifications and total unread count for the authenticated user.
- * Fails softly if the notifications table migration is not yet pushed.
+ * Loads up to 50 active (non-archived) notifications and the unread count
+ * for the signed-in user. Falls back cleanly if `archived_at` migration has
+ * not yet been applied.
  */
 export async function fetchRecentNotificationsAction(): Promise<FetchNotificationsResult> {
   const supabase = await createClient();
@@ -37,21 +51,44 @@ export async function fetchRecentNotificationsAction(): Promise<FetchNotificatio
   }
 
   try {
-    const [listRes, countRes] = await Promise.all([
+    let [listRes, countRes] = await Promise.all([
       supabase
         .from("notifications")
         .select(
           "id, user_id, type, title, message, href, request_id, is_read, read_at, created_at"
         )
         .eq("user_id", user.id)
+        .is("archived_at", null)
         .order("created_at", { ascending: false })
-        .limit(20),
+        .limit(MAX_RECENT_NOTIFICATIONS),
       supabase
         .from("notifications")
         .select("id", { count: "exact", head: true })
         .eq("user_id", user.id)
+        .is("archived_at", null)
         .eq("is_read", false),
     ]);
+
+    if (
+      isMissingArchiveColumnError(listRes.error) ||
+      isMissingArchiveColumnError(countRes.error)
+    ) {
+      [listRes, countRes] = await Promise.all([
+        supabase
+          .from("notifications")
+          .select(
+            "id, user_id, type, title, message, href, request_id, is_read, read_at, created_at"
+          )
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(MAX_RECENT_NOTIFICATIONS),
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("is_read", false),
+      ]);
+    }
 
     if (listRes.error) {
       return { success: false, items: [], unreadCount: 0 };
@@ -125,7 +162,7 @@ export async function markNotificationReadAction(
 }
 
 /**
- * Marks all unread notifications belonging to the current user as read.
+ * Marks all active unread notifications belonging to the current user as read.
  */
 export async function markAllNotificationsReadAction(): Promise<MarkNotificationsResult> {
   const supabase = await createClient();
@@ -141,14 +178,71 @@ export async function markAllNotificationsReadAction(): Promise<MarkNotification
     return { success: false, message: "Please sign in first." };
   }
 
-  const { error } = await supabase
+  const nowIso = new Date().toISOString();
+  let { error } = await supabase
     .from("notifications")
     .update({
       is_read: true,
-      read_at: new Date().toISOString(),
+      read_at: nowIso,
     })
     .eq("user_id", user.id)
+    .is("archived_at", null)
     .eq("is_read", false);
+
+  if (isMissingArchiveColumnError(error)) {
+    ({ error } = await supabase
+      .from("notifications")
+      .update({
+        is_read: true,
+        read_at: nowIso,
+      })
+      .eq("user_id", user.id)
+      .eq("is_read", false));
+  }
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  return { success: true };
+}
+
+/**
+ * Soft-archives all active notifications belonging to the current user so
+ * the bell feed clears cleanly without deleting audit/notification history.
+ */
+export async function clearAllNotificationsAction(): Promise<MarkNotificationsResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, message: "Database connection unavailable." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, message: "Please sign in first." };
+  }
+
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase
+    .from("notifications")
+    .update({
+      archived_at: nowIso,
+      is_read: true,
+      read_at: nowIso,
+    })
+    .eq("user_id", user.id)
+    .is("archived_at", null);
+
+  if (isMissingArchiveColumnError(error)) {
+    return {
+      success: false,
+      message:
+        "Clear notifications requires the latest database migration (`npm run db:push`).",
+    };
+  }
 
   if (error) {
     return { success: false, message: error.message };

@@ -612,6 +612,7 @@ export interface Database {
           request_id: string | null;
           is_read: boolean;
           read_at: string | null;
+          archived_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -624,6 +625,7 @@ export interface Database {
           request_id?: string | null;
           is_read?: boolean;
           read_at?: string | null;
+          archived_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -636,6 +638,7 @@ export interface Database {
           request_id?: string | null;
           is_read?: boolean;
           read_at?: string | null;
+          archived_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -654,6 +657,10 @@ export interface Database {
       revoke_user_auth_session: {
         Args: { p_user_id: string; p_session_id: string };
         Returns: boolean;
+      };
+      enqueue_online_claim_request: {
+        Args: { p_request_id: string };
+        Returns: Json;
       };
     };
     Enums: {
