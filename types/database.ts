@@ -371,6 +371,8 @@ export interface Database {
           id: string;
           title: string;
           body: string;
+          image_path: string | null;
+          image_alt: string | null;
           posted_by: string | null;
           is_published: boolean;
           published_at: string | null;
@@ -382,6 +384,8 @@ export interface Database {
           id?: string;
           title: string;
           body: string;
+          image_path?: string | null;
+          image_alt?: string | null;
           posted_by?: string | null;
           is_published?: boolean;
           published_at?: string | null;
@@ -393,6 +397,8 @@ export interface Database {
           id?: string;
           title?: string;
           body?: string;
+          image_path?: string | null;
+          image_alt?: string | null;
           posted_by?: string | null;
           is_published?: boolean;
           published_at?: string | null;
