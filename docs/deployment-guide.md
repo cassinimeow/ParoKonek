@@ -12,9 +12,9 @@ This runbook documents everything needed to deploy, configure, verify, and opera
 | Component | Service | Purpose |
 | --- | --- | --- |
 | **Web App & API Routes** | Vercel (Next.js 15) | Server Components, Server Actions, `/api/tickets/validate`, `/api/staff/reports/export`, `/api/cron/expire-tickets`, `/api/health` |
-| **Database, Auth & Storage** | Supabase (`Postgres 17`) | 11 RLS-protected tables, `private` RLS helper schema, Auth email verification + OTP, private `request-documents` bucket |
+| **Database, Auth & Storage** | Supabase (`Postgres 17`) | 16 RLS-protected tables, `private` RLS helper schema, Auth email verification + OTP, private `request-documents` & public `announcement-images` storage buckets, Realtime publications |
 | **Bot Protection** | hCaptcha | Embedded in Sign Up and Login forms; verified natively by Supabase Auth |
-| **Transactional Email** | Resend | Status updates on request submission, approval (with QR code), return, decline, and completion |
+| **Transactional Email & Alerts** | Resend + Supabase Realtime | Status update emails on submission, approval (with QR code), return, decline, and completion, complemented by real-time in-app notifications (`public.notifications`) |
 | **Scheduled Expiration** | Vercel Cron | Daily call to `GET /api/cron/expire-tickets` at `0 16 * * *` (`16:00 UTC` = `00:00 Asia/Manila`) |
 
 ---
@@ -119,6 +119,7 @@ Run these quick checks after every production deploy:
 - [ ] Parishioner portal (`/home`, `/services`, `/ticket`, `/profile`) loads across all 7 service workflows, `/staff` redirects non-staff users to `/home`, and `/profile` lists Active Devices with working remote sign-out.
 - [ ] Public visitors on `parokonek.me` cannot see Walk-In links, while staff-locked tablets (`/walk-in`) and TV monitors (`/queue-display`) enforce `parokonek_kiosk_device` and `KIOSK_ALLOWED_HOSTS`.
 - [ ] Signed-in Staff/Admin can view a submitted request document via short-lived signed URL (`/staff/requests/[id]`) and open `/staff/scanner` camera/manual ticket lookup over HTTPS.
+- [ ] Header Notification Bell shows live unread counts/alerts for signed-in Parishioner & Staff/Admin sessions, and footer links open `https://www.facebook.com/NSDSParish`.
 - [ ] Manual cron smoke check (with secret header):
   ```bash
   curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/expire-tickets
