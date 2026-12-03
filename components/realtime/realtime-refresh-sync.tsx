@@ -123,6 +123,7 @@ export function RealtimeRefreshSync({
       debounceTimer = window.setTimeout(() => {
         debounceTimer = null;
         if (!isMounted) return;
+        if (document.querySelector('form[data-submitting="true"]')) return;
         triggerRefresh();
       }, REFRESH_DEBOUNCE_MS);
     };

@@ -82,6 +82,16 @@ export function MassIntentionForm({
 }: MassIntentionFormProps): React.ReactElement {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
+  const redirectTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const allowedDaysOfWeek = React.useMemo(
     () => Array.from(new Set(schedules.map((s) => s.day_of_week))),
@@ -131,16 +141,32 @@ export function MassIntentionForm({
 
   const onSubmit = async (values: MassIntentionBatchInput) => {
     setServerError(null);
-    const result = await submitMassIntentionAction(values);
-    if (!result.success) {
-      setServerError(result.message);
-      return;
-    }
+    try {
+      const result = await submitMassIntentionAction(values);
+      if (!result.success) {
+        setServerError(result.message);
+        return;
+      }
 
-    router.push("/ticket?submitted=1");
-    router.refresh();
+      setIsRedirecting(true);
+      router.replace("/ticket?submitted=1");
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = window.setTimeout(() => {
+        if (window.location.pathname !== "/ticket") {
+          window.location.assign("/ticket?submitted=1");
+        }
+      }, 1500);
+    } catch {
+      setIsRedirecting(false);
+      setServerError(
+        "Could not submit your Mass Intention request right now. Please try again."
+      );
+    }
   };
 
+  const isBusy = form.formState.isSubmitting || isRedirecting;
   const rootItemsError =
     form.formState.errors.items && "message" in form.formState.errors.items
       ? form.formState.errors.items.message
@@ -150,6 +176,7 @@ export function MassIntentionForm({
     <form
       onSubmit={form.handleSubmit(onSubmit)}
       noValidate
+      data-submitting={isBusy ? "true" : undefined}
       className="space-y-5"
     >
       {serverError && (
@@ -447,14 +474,16 @@ export function MassIntentionForm({
 
         <button
           type="submit"
-          disabled={form.formState.isSubmitting || hasAnyUnavailableSlot}
+          disabled={isBusy || hasAnyUnavailableSlot}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
         >
-          {form.formState.isSubmitting && (
+          {isBusy && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
           <span>
-            {form.formState.isSubmitting
+            {isRedirecting
+              ? "Redirecting to My Ticket..."
+              : form.formState.isSubmitting
               ? "Submitting Mass Intention..."
               : fields.length > 1
               ? `Submit ${fields.length} Mass Intentions`
