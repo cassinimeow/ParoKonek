@@ -7,7 +7,7 @@ Prepared for **Nuestra Señora de Salvacion Parish** · Capstone Project (Polyte
 
 ## Overview
 
-ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, and No Record Certificates** or submit single/multi-slot **Mass Intentions** online, upload supporting requirements ahead of their office visit, manage active signed-in devices (`/profile`), and claim their request on a scheduled date using a **single-use QR code ticket**. Parish staff and administrators use the office portal to review requests (up to 5 per page with filters), call & settle **Parish-Office Walk-In Kiosk (`/walk-in`)** queue numbers shown on the zero-PII **Office TV Monitor (`/queue-display`)**, scan QR tickets, manage schedules, and publish announcements with optional cover images.
+ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, and No Record Certificates** or submit single/multi-slot **Mass Intentions** online, upload supporting requirements ahead of their office visit, receive real-time **In-App Notifications** alongside email alerts, manage active signed-in devices (`/profile`), and claim their request on a scheduled date using a **single-use QR code ticket**. Parish staff and administrators use the office portal to review requests (up to 5 per page with filters), call & settle **Parish-Office Walk-In Kiosk (`/walk-in`)** queue numbers shown on the zero-PII **Office TV Monitor (`/queue-display`)**, scan QR tickets, manage schedules, and publish announcements with optional cover images.
 
 ## Tech Stack
 
@@ -15,7 +15,7 @@ ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmatio
 - **Styling & UI:** Tailwind CSS v4 + PUP Maroon & Gold semantic design tokens (`next-themes` light/dark mode)
 - **Backend & Database:** Supabase (PostgreSQL, Row Level Security, Auth, Storage, Realtime)
 - **Forms & Validation:** React Hook Form + Zod
-- **Security & Notifications:** hCaptcha, `qrcode` + `html5-qrcode`, Resend, Vercel Cron
+- **Security & Notifications:** hCaptcha, `qrcode` + `html5-qrcode`, Resend, Real-Time In-App Notifications (`public.notifications`), Vercel Cron
 
 ## Official Parish Schedule & Contact
 
@@ -24,7 +24,7 @@ ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmatio
   - **Monday – Saturday:** 6:30 AM (Tagalog Mass), 6:30 PM (English Mass)
   - **Saturday Devotional Mass:** 12:00 PM
   - **Sunday:** 6:30 AM (Tagalog Mass), 9:00 AM (English Mass), 5:00 PM (Tagalog Mass), 6:30 PM (English Mass)
-- **Contact:** Landline `(02) 8777-9425` · Mobile `0951-974-7578` · Email `nsdsalvacion@gmail.com`
+- **Contact:** Landline `(02) 8777-9425` · Mobile `0951-974-7578` · Email `nsdsalvacion@gmail.com` · Facebook [Nuestra Señora de Salvacion Parish](https://www.facebook.com/NSDSParish)
 
 ---
 
@@ -64,7 +64,7 @@ See [docs/deployment-guide.md](docs/deployment-guide.md) for the complete Vercel
 
 - **Production Portal:** [https://parokonek.me](https://parokonek.me) (primary custom domain; Vercel domain alias: [https://parokonek.vercel.app](https://parokonek.vercel.app))
 
-All 22 live screenshots below were captured from the production Vercel deployment with personal email addresses, phone numbers, and informal test remarks redacted in alignment with **RA 10173 (Data Privacy Act of 2012)**. Full-resolution assets live in [`docs/screenshots/`](docs/screenshots/).
+All 26 screenshots below showcase the live ParoKonek v2 portal design using representative parish demonstration data (with zero real personal email addresses or phone numbers exposed, aligned with **RA 10173 / Data Privacy Act of 2012**). Full-resolution assets live in [`docs/screenshots/`](docs/screenshots/).
 
 ### Public Portal & Authentication
 
@@ -80,21 +80,25 @@ All 22 live screenshots below were captured from the production Vercel deploymen
 | Screen | Capture |
 | --- | --- |
 | **Parishioner Home (`/home`)** | ![Parishioner Home](docs/screenshots/04-parishioner-home.png) |
+| **Real-Time In-App Notifications (`/home` Bell)** | ![Real-Time Notifications Bell](docs/screenshots/22-notifications-bell.png) |
 | **Parish Services Hub (`/services`)** | ![Services Hub](docs/screenshots/05-services-hub.png) |
 | **Baptismal Certificate Form (`/services/baptismal`)** | ![Baptismal Request Form](docs/screenshots/06-baptismal-form.png) |
 | **Mass Intention Form (`/services/mass-intention`)** | ![Mass Intention Form](docs/screenshots/07-mass-intention-form.png) |
-| **My QR Ticket (`/ticket`)** | ![QR Claim Ticket](docs/screenshots/13-ticket.png) |
-| **Profile & MPIN Settings (`/profile`)** | ![Profile Settings](docs/screenshots/08-profile.png) |
+| **My QR Ticket & Paginated History (`/ticket`)** | ![QR Claim Ticket](docs/screenshots/13-ticket.png) |
+| **Profile, MPIN & Active Devices (`/profile`)** | ![Profile Settings](docs/screenshots/08-profile.png) |
 
-### Parish Staff & Counter Workflow
+### Parish Staff, Counter & Office Kiosk
 
 | Screen | Capture |
 | --- | --- |
-| **Staff Dashboard (`/staff`)** | ![Staff Dashboard](docs/screenshots/09-staff-dashboard.png) |
+| **Staff Dashboard & Counter Queue (`/staff`)** | ![Staff Dashboard](docs/screenshots/09-staff-dashboard.png) |
 | **Review Queue (`/staff/requests`)** | ![Staff Review Queue](docs/screenshots/10-staff-requests.png) |
 | **Request Inspection (`/staff/requests/[id]`)** | ![Staff Request Detail](docs/screenshots/11-staff-request-detail.png) |
-| **Counter QR Scanner (`/staff/scanner`)** | ![Counter QR Scanner](docs/screenshots/14-staff-scanner.png) |
-| **Announcements Manager (`/staff/announcements`)** | ![Staff Announcements](docs/screenshots/16-staff-announcements.png) |
+| **Counter QR Scanner & Claim History (`/staff/scanner`)** | ![Counter QR Scanner](docs/screenshots/14-staff-scanner.png) |
+| **Announcements Composer (`/staff/announcements`)** | ![Staff Announcements](docs/screenshots/16-staff-announcements.png) |
+| **Parish-Office Walk-In Kiosk (`/walk-in`)** | ![Parish-Office Walk-In Kiosk](docs/screenshots/23-walkin-kiosk.png) |
+| **Printable Walk-In Queue Slip (`W-004`)** | ![Printable Walk-In Queue Slip](docs/screenshots/24-walkin-queue-slip.png) |
+| **Zero-PII Office TV Queue Monitor (`/queue-display`)** | ![Office TV Queue Monitor](docs/screenshots/25-office-tv-display.png) |
 
 ### Administrator Governance & Analytics
 
