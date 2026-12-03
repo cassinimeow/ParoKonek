@@ -229,3 +229,20 @@ dialog::backdrop {
   overscroll-behavior: contain;
   background-color: color-mix(in oklch, black 50%, transparent);
 }
+
+@supports (position-area: block-end) {
+  [popover].notification-popover {
+    inset: auto;
+    margin: 0.5rem 0 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].notification-popover {
+    position: fixed;
+    inset: 4.25rem 0.75rem auto auto;
+    margin: 0;
+  }
+}

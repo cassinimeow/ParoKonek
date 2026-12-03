@@ -6,6 +6,7 @@ export type RealtimeTableName =
   | "closed_dates"
   | "mass_intention_items"
   | "mass_schedules"
+  | "notifications"
   | "office_hours"
   | "profiles"
   | "queue_display_entries"

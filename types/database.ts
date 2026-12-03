@@ -46,6 +46,15 @@ export type SessionRevokeReason =
   | "mpin_reset"
   | "kiosk_clear";
 
+export type NotificationType =
+  | "request_submitted"
+  | "request_returned"
+  | "request_approved"
+  | "request_completed"
+  | "request_declined"
+  | "staff_new_request"
+  | "staff_request_resubmitted";
+
 export interface Database {
   public: {
     Tables: {
@@ -589,6 +598,45 @@ export interface Database {
           last_seen_at?: string;
           revoked_at?: string | null;
           revoked_reason?: SessionRevokeReason | null;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: NotificationType;
+          title: string;
+          message: string;
+          href: string;
+          request_id: string | null;
+          is_read: boolean;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: NotificationType;
+          title: string;
+          message: string;
+          href: string;
+          request_id?: string | null;
+          is_read?: boolean;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          type?: NotificationType;
+          title?: string;
+          message?: string;
+          href?: string;
+          request_id?: string | null;
+          is_read?: boolean;
+          read_at?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };

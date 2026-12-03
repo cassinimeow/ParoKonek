@@ -20,6 +20,7 @@ import {
   isStaffOrAdminRole,
 } from "@/components/portal/portal-nav-items";
 import { RealtimeRefreshSync } from "@/components/realtime/realtime-refresh-sync";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { signOutAction } from "@/lib/actions/auth";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import type { UserRole } from "@/types/database";
@@ -183,12 +184,12 @@ export function PublicHeader({
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-base font-bold tracking-tight text-primary sm:text-lg">
+                  <span className="shrink-0 text-base font-bold tracking-tight text-primary sm:text-lg">
                     {PARISH_INFO.systemName}
                   </span>
                   <span
                     className={`hidden shrink-0 rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground ${
-                      isInPortal ? "xl:inline-block" : "sm:inline-block"
+                      isInPortal ? "2xl:inline-block" : "sm:inline-block"
                     }`}
                   >
                     Official Portal
@@ -253,8 +254,11 @@ export function PublicHeader({
             )}
           </div>
 
-          {/* Right: Theme toggle & Auth actions */}
+          {/* Right: Notifications, Theme toggle & Auth actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {user && (
+              <NotificationBell userId={user.id} userRole={user.role} />
+            )}
             <ThemeToggle />
 
             {user ? (

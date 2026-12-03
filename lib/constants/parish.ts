@@ -11,8 +11,7 @@ export const PARISH_INFO = {
     mobileHref: "tel:+639519747578",
     email: "nsdsalvacion@gmail.com",
     facebookLabel: "Nuestra Señora de Salvacion Parish",
-    facebookUrl:
-      "https://www.facebook.com/search/top?q=Nuestra%20Se%C3%B1ora%20de%20Salvacion%20Parish",
+    facebookUrl: "https://www.facebook.com/NSDSParish",
   },
   officeHours: {
     daysLabel: "Monday – Sunday",
