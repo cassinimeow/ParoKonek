@@ -17,16 +17,20 @@ import {
 } from "@/lib/utils/kiosk-device";
 import {
   formatManilaTimestamp,
+  formatRequestStatus,
   formatServiceTypeLabel,
   isCertificateServiceType,
+  isTicketPastValidUntil,
 } from "@/lib/utils/requests-display";
 import { getManilaTodayIso } from "@/lib/utils/scheduling";
 import { parseCertificateDetailsPayload } from "@/lib/validations/requests";
 import {
+  onlineClaimCheckInSchema,
   walkInCertificateSubmissionSchema,
   walkInCounterCompleteSchema,
   walkInMassIntentionSubmissionSchema,
   walkInQueueActionSchema,
+  type OnlineClaimCheckInInput,
   type WalkInCertificateSubmissionInput,
   type WalkInCounterCompleteInput,
   type WalkInMassIntentionSubmissionInput,
@@ -44,6 +48,21 @@ export interface WalkInQueueSlip {
   requesterName: string;
   submittedAtManila: string;
   intentionCount?: number;
+  submissionChannel?: "online" | "walk_in";
+  alreadyQueued?: boolean;
+  claimDate?: string | null;
+  isBeforeClaimDate?: boolean;
+}
+
+/**
+ * Masks full names on shared kiosk check-in slips (e.g., "Maria Clara Santos" -> "Maria S.")
+ * to uphold RA 10173 data minimization on public parish kiosk screens.
+ */
+function maskRequesterNameForKiosk(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Parishioner";
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1][0]?.toUpperCase() ?? ""}.`;
 }
 
 export interface WalkInSubmitResult {
@@ -498,6 +517,223 @@ export async function submitWalkInMassIntentionAction(
   };
 }
 
+export async function checkInOnlineClaimAction(
+  rawInput: OnlineClaimCheckInInput
+): Promise<WalkInSubmitResult> {
+  const authCheck = await isCallerAuthorizedForWalkInSubmission();
+  if (!authCheck.ok) {
+    return { success: false, message: authCheck.message };
+  }
+
+  const parsed = onlineClaimCheckInSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message:
+        parsed.error.issues[0]?.message ??
+        "Please enter a valid QR ticket code or reference number.",
+    };
+  }
+
+  const adminClient = createAdminClient();
+  if (!adminClient) {
+    return {
+      success: false,
+      message: "Kiosk service configuration is currently unavailable.",
+    };
+  }
+
+  const code = parsed.data.code;
+  const { data: ticketByCode } = await adminClient
+    .from("tickets")
+    .select("id, request_id, ticket_code, status, valid_until")
+    .eq("ticket_code", code)
+    .maybeSingle();
+
+  let requestRow:
+    | {
+        id: string;
+        reference_no: string;
+        user_id: string | null;
+        submission_channel: "online" | "walk_in";
+        service_type: ServiceType;
+        status: "pending" | "under_review" | "returned" | "approved" | "completed" | "declined" | "expired" | "cancelled";
+        claim_date: string | null;
+        archived_at: string | null;
+      }
+    | null = null;
+
+  let ticketRow = ticketByCode ?? null;
+
+  if (ticketRow) {
+    const { data: reqData } = await adminClient
+      .from("service_requests")
+      .select(
+        "id, reference_no, user_id, submission_channel, service_type, status, claim_date, archived_at"
+      )
+      .eq("id", ticketRow.request_id)
+      .maybeSingle();
+    requestRow = reqData ?? null;
+  } else {
+    const { data: reqData } = await adminClient
+      .from("service_requests")
+      .select(
+        "id, reference_no, user_id, submission_channel, service_type, status, claim_date, archived_at"
+      )
+      .eq("reference_no", code)
+      .maybeSingle();
+    requestRow = reqData ?? null;
+
+    if (requestRow) {
+      const { data: latestTicket } = await adminClient
+        .from("tickets")
+        .select("id, request_id, ticket_code, status, valid_until")
+        .eq("request_id", requestRow.id)
+        .order("issued_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      ticketRow = latestTicket ?? null;
+    }
+  }
+
+  if (!requestRow || requestRow.archived_at) {
+    return {
+      success: false,
+      message:
+        "No matching request found for that QR ticket code or reference number.",
+    };
+  }
+
+  if (requestRow.submission_channel === "walk_in") {
+    return {
+      success: false,
+      message:
+        "Walk-in requests already receive a counter queue number upon submission.",
+    };
+  }
+
+  if (requestRow.status === "completed" || ticketRow?.status === "used") {
+    return {
+      success: false,
+      message: `Request ${requestRow.reference_no} has already been claimed and marked Completed.`,
+    };
+  }
+
+  if (
+    requestRow.status === "expired" ||
+    ticketRow?.status === "expired" ||
+    (ticketRow && isTicketPastValidUntil(ticketRow.valid_until))
+  ) {
+    return {
+      success: false,
+      message: `The QR claim pass for ${requestRow.reference_no} has expired. Please submit a new online request or inquire at the desk.`,
+    };
+  }
+
+  if (requestRow.status !== "approved") {
+    return {
+      success: false,
+      message: `Request ${requestRow.reference_no} is currently ${formatRequestStatus(
+        requestRow.status
+      )}. Only Approved requests with an active QR pass can join the claiming queue.`,
+    };
+  }
+
+  if (!ticketRow || ticketRow.status !== "active") {
+    return {
+      success: false,
+      message: `No active QR claim pass found for ${requestRow.reference_no}. Please ask parish staff for assistance.`,
+    };
+  }
+
+  const { data: enqueueRaw, error: enqueueError } = await adminClient.rpc(
+    "enqueue_online_claim_request",
+    { p_request_id: requestRow.id }
+  );
+
+  if (enqueueError || !enqueueRaw || typeof enqueueRaw !== "object") {
+    const missingRpc =
+      enqueueError?.code === "42883" ||
+      Boolean(enqueueError?.message?.toLowerCase().includes("enqueue_online_claim_request"));
+    return {
+      success: false,
+      message: missingRpc
+        ? "Online claim queue setup requires the latest database migration (`npm run db:push`)."
+        : enqueueError?.message ||
+          "Could not issue a claim queue number right now. Please ask parish staff.",
+    };
+  }
+
+  const enqueueResult = enqueueRaw as {
+    queue_number?: string;
+    queue_date?: string;
+    already_queued?: boolean;
+  };
+  const queueNumber = enqueueResult.queue_number;
+  const queueDate = enqueueResult.queue_date ?? getManilaTodayIso();
+  if (!queueNumber) {
+    return {
+      success: false,
+      message: "Could not allocate a queue number for this claim.",
+    };
+  }
+
+  let maskedName = "Parishioner";
+  if (requestRow.user_id) {
+    const { data: profileRow } = await adminClient
+      .from("profiles")
+      .select("full_name")
+      .eq("id", requestRow.user_id)
+      .maybeSingle();
+    if (profileRow?.full_name) {
+      maskedName = maskRequesterNameForKiosk(profileRow.full_name);
+    }
+  }
+
+  await tryWriteWalkInAuditLog({
+    actorId: null,
+    action: "online_claim_checked_in",
+    entityId: requestRow.id,
+    newStatus: "waiting",
+    metadata: {
+      reference_no: requestRow.reference_no,
+      ticket_code: ticketRow.ticket_code,
+      queue_number: queueNumber,
+      already_queued: Boolean(enqueueResult.already_queued),
+    },
+  });
+
+  revalidateWalkInPaths(requestRow.id);
+  revalidatePath("/staff/scanner");
+  revalidatePath("/ticket");
+
+  const isBeforeClaimDate = Boolean(
+    requestRow.claim_date && queueDate < requestRow.claim_date
+  );
+  const serviceLabel = formatServiceTypeLabel(requestRow.service_type);
+
+  return {
+    success: true,
+    message: enqueueResult.already_queued
+      ? `You already have today's queue number ${queueNumber} for ${requestRow.reference_no}.`
+      : `Checked in! Your claim queue number is ${queueNumber} (${requestRow.reference_no}).`,
+    slip: {
+      requestId: requestRow.id,
+      referenceNo: requestRow.reference_no,
+      queueNumber,
+      queueDate,
+      serviceType: requestRow.service_type,
+      serviceLabel,
+      requesterName: maskedName,
+      submittedAtManila: formatManilaTimestamp(new Date().toISOString()),
+      submissionChannel: "online",
+      alreadyQueued: Boolean(enqueueResult.already_queued),
+      claimDate: requestRow.claim_date,
+      isBeforeClaimDate,
+    },
+  };
+}
+
 export async function clearKioskGuestSessionAction(): Promise<{ cleared: boolean }> {
   try {
     const supabase = await createClient();
@@ -543,13 +779,13 @@ async function applyQueueStatusTransition(params: {
     .single();
 
   if (fetchError || !existing || existing.archived_at) {
-    return { success: false, message: "Walk-in request not found." };
+    return { success: false, message: "Queued request not found." };
   }
 
-  if (existing.submission_channel !== "walk_in") {
+  if (!existing.queue_number || !existing.queue_status) {
     return {
       success: false,
-      message: "Queue actions apply only to Walk-In requests.",
+      message: "Queue actions apply only to requests checked into today's counter queue.",
     };
   }
 
@@ -664,7 +900,6 @@ export async function callNextWalkInAction(): Promise<WalkInStaffActionResult> {
   const { data: nextRow, error } = await auth.supabase
     .from("service_requests")
     .select("id")
-    .eq("submission_channel", "walk_in")
     .eq("queue_date", todayIso)
     .eq("queue_status", "waiting")
     .in("status", ["pending", "under_review", "approved"])
@@ -676,14 +911,14 @@ export async function callNextWalkInAction(): Promise<WalkInStaffActionResult> {
   if (error) {
     return {
       success: false,
-      message: error.message || "Could not look up next walk-in request.",
+      message: error.message || "Could not look up next queued request.",
     };
   }
 
   if (!nextRow) {
     return {
       success: false,
-      message: "No waiting walk-in guests remaining in today's queue.",
+      message: "No waiting guests remaining in today's counter queue.",
     };
   }
 

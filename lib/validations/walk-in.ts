@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  FULL_NAME_ERROR_MESSAGE,
+  FULL_NAME_MIN_LENGTH,
+  isValidFullName,
+  normalizeFullName,
+} from "@/lib/utils/name";
+import {
   normalizePhMobileToE164,
   PH_MOBILE_E164_REGEX,
   PH_MOBILE_ERROR_MESSAGE,
@@ -19,9 +25,19 @@ export const WALK_IN_CERTIFICATE_SERVICE_TYPES = [
 export const walkInGuestInfoSchema = z.object({
   fullName: z
     .string()
-    .trim()
-    .min(2, "Please enter the requester's full name (at least 2 characters).")
-    .max(120, "Full name must not exceed 120 characters."),
+    .transform(normalizeFullName)
+    .refine(
+      (value) => value.length >= FULL_NAME_MIN_LENGTH,
+      "Please enter the requester's full name (at least 2 characters)."
+    )
+    .refine(
+      (value) => value.length <= 120,
+      "Full name must not exceed 120 characters."
+    )
+    .refine(
+      (value) => isValidFullName(value, 120),
+      FULL_NAME_ERROR_MESSAGE
+    ),
   contactNumber: z
     .string()
     .trim()
@@ -93,3 +109,20 @@ export const walkInCounterCompleteSchema = z.object({
 export type WalkInCounterCompleteInput = z.infer<
   typeof walkInCounterCompleteSchema
 >;
+
+export const onlineClaimCheckInSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase().replace(/\s+/g, ""))
+    .refine(
+      (value) => value.length >= 4 && value.length <= 40,
+      "Please enter your QR ticket code (PKT-...) or request reference (PK-...)."
+    )
+    .refine(
+      (value) => /^[A-Z0-9-]+$/.test(value),
+      "Ticket or reference codes may only contain letters, numbers, and hyphens."
+    ),
+});
+
+export type OnlineClaimCheckInInput = z.infer<typeof onlineClaimCheckInSchema>;

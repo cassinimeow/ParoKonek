@@ -135,7 +135,19 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
         .sort((a, b) => (a.claim_date ?? "").localeCompare(b.claim_date ?? ""))
         .slice(0, 6);
 
-      const displayedRows = [...recentIncoming, ...todaysClaims, ...upcomingClaims];
+      const todaysQueued = allRequests.filter(
+        (r) =>
+          r.queue_date === todayIso &&
+          Boolean(r.queue_number) &&
+          Boolean(r.queue_status)
+      );
+
+      const displayedRows = [
+        ...todaysQueued,
+        ...recentIncoming,
+        ...todaysClaims,
+        ...upcomingClaims,
+      ];
       const [profileMap, scheduleMap] = await Promise.all([
         fetchProfileMap(
           supabase,
@@ -415,24 +427,25 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
               queue_number: string;
               queue_status: QueueStatus;
             } =>
-              r.submission_channel === "walk_in" &&
               r.queue_date === todayIso &&
               Boolean(r.queue_number) &&
               Boolean(r.queue_status)
           )
           .sort((a, b) => (a.queue_seq ?? 0) - (b.queue_seq ?? 0))
-          .map(
-            (r): StaffWalkInQueueItem => ({
+          .map((r): StaffWalkInQueueItem => {
+            const requester = resolveRequesterInfo(r, profileMap);
+            return {
               id: r.id,
               referenceNo: r.reference_no,
               queueNumber: r.queue_number,
               queueStatus: r.queue_status,
+              submissionChannel: r.submission_channel,
               serviceType: r.service_type,
               status: r.status,
-              requesterName: r.walk_in_full_name ?? "Walk-In Guest",
-              contactNumber: r.walk_in_contact_number,
-            })
-          )}
+              requesterName: requester.fullName,
+              contactNumber: requester.contactNumber,
+            };
+          })}
         todayLabel={formatReadableDate(todayIso)}
       />
 

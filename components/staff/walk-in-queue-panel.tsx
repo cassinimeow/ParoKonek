@@ -11,6 +11,7 @@ import {
   LockKeyhole,
   Megaphone,
   Monitor,
+  ScanQrCode,
   SkipForward,
   Tablet,
   Volume2,
@@ -32,6 +33,7 @@ export interface StaffWalkInQueueItem {
   referenceNo: string;
   queueNumber: string;
   queueStatus: QueueStatus;
+  submissionChannel?: "online" | "walk_in";
   serviceType: ServiceType;
   status: RequestStatus;
   requesterName: string;
@@ -122,7 +124,7 @@ export function WalkInQueuePanel({
         <div className="space-y-1">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
             <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Today&apos;s Walk-In Queue ({todayLabel})
+            Today&apos;s Counter Queue ({todayLabel})
           </p>
           <h2
             id="walkin-queue-panel-heading"
@@ -131,8 +133,9 @@ export function WalkInQueuePanel({
             Parish Office Counter Queue
           </h2>
           <p className="text-xs text-muted-foreground">
-            {nowServingItems.length} Now Serving · {waitingItems.length} Waiting
-            · {completedCount} Served Today
+            First-come, first-served across Walk-In (W-) &amp; Online Claims
+            (C-) · {nowServingItems.length} Now Serving ·{" "}
+            {waitingItems.length} Waiting · {completedCount} Served Today
           </p>
         </div>
 
@@ -260,12 +263,14 @@ export function WalkInQueuePanel({
 
       {activeList.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-          No active walk-in queue numbers waiting right now. Walk-in kiosk
-          visitors appear here automatically.
+          No active queue numbers waiting right now. Walk-in visitors and
+          checked-in online claims appear here automatically in arrival order.
         </div>
       ) : (
         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
-          {activeList.slice(0, 6).map((item) => (
+          {activeList.slice(0, 6).map((item) => {
+            const isOnlineClaim = item.submissionChannel === "online";
+            return (
             <div
               key={item.id}
               className="flex flex-wrap items-center justify-between gap-3 p-4"
@@ -283,6 +288,15 @@ export function WalkInQueuePanel({
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${QUEUE_STATUS_BADGE[item.queueStatus]}`}
                     >
                       {formatQueueStatus(item.queueStatus)}
+                    </span>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        isOnlineClaim
+                          ? "bg-info/15 text-info"
+                          : "bg-secondary text-secondary-foreground"
+                      }`}
+                    >
+                      {isOnlineClaim ? "Online Claim" : "Walk-In"}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -316,16 +330,27 @@ export function WalkInQueuePanel({
                   <span>Skip</span>
                 </button>
 
-                <Link
-                  href={`/staff/requests/${item.id}`}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-primary/30 bg-secondary/40 px-2.5 text-xs font-semibold text-foreground hover:bg-accent"
-                >
-                  <span>Verify &amp; Complete</span>
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                </Link>
+                {isOnlineClaim ? (
+                  <Link
+                    href={`/staff/scanner?code=${encodeURIComponent(item.referenceNo)}`}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-primary/30 bg-secondary/40 px-2.5 text-xs font-semibold text-foreground hover:bg-accent"
+                  >
+                    <ScanQrCode className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <span>Scan &amp; Claim QR</span>
+                  </Link>
+                ) : (
+                  <Link
+                    href={`/staff/requests/${item.id}`}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-primary/30 bg-secondary/40 px-2.5 text-xs font-semibold text-foreground hover:bg-accent"
+                  >
+                    <span>Verify &amp; Complete</span>
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

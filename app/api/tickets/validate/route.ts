@@ -20,6 +20,7 @@ type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
 type RequestRow = Database["public"]["Tables"]["service_requests"]["Row"];
 
 function revalidateTicketRelatedPaths(requestId: string): void {
+  revalidatePath("/queue-display");
   revalidatePath("/staff");
   revalidatePath("/staff/requests");
   revalidatePath(`/staff/requests/${requestId}`);
@@ -343,7 +344,10 @@ export async function POST(
 
   const { data: completedReq, error: reqUpdateErr } = await supabase
     .from("service_requests")
-    .update({ status: "completed" })
+    .update({
+      status: "completed",
+      ...(reqRow.queue_status ? { queue_status: "completed" as const } : {}),
+    })
     .eq("id", reqRow.id)
     .eq("status", "approved")
     .select("*")

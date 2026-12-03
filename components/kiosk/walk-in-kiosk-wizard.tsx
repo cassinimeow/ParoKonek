@@ -13,6 +13,7 @@ import {
   Loader2,
   Plus,
   Printer,
+  QrCode,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -22,6 +23,7 @@ import { PhMobileInput } from "@/components/ph-mobile-input";
 import { PurposeSelectField } from "@/components/purpose-select-field";
 import type { MassScheduleOption } from "@/components/services/mass-intention-form";
 import {
+  checkInOnlineClaimAction,
   clearKioskGuestSessionAction,
   deactivateKioskDeviceAction,
   submitWalkInCertificateAction,
@@ -29,8 +31,13 @@ import {
   type WalkInQueueSlip,
 } from "@/lib/actions/walk-in";
 import { ALL_PARISH_SERVICES, PARISH_INFO } from "@/lib/constants/parish";
+import { sanitizeFullNameInput } from "@/lib/utils/name";
 import { format24hTimeTo12h } from "@/lib/utils/requests-display";
-import { addCalendarDaysIso, getIsoDayOfWeek } from "@/lib/utils/scheduling";
+import {
+  addCalendarDaysIso,
+  formatReadableDate,
+  getIsoDayOfWeek,
+} from "@/lib/utils/scheduling";
 import {
   INTENTION_TYPES,
   MAX_MASS_INTENTION_ITEMS,
@@ -39,7 +46,10 @@ import {
   PERMISSION_SACRAMENT_OPTIONS,
   type MassIntentionItemInput,
 } from "@/lib/validations/requests";
-import { walkInGuestInfoSchema } from "@/lib/validations/walk-in";
+import {
+  onlineClaimCheckInSchema,
+  walkInGuestInfoSchema,
+} from "@/lib/validations/walk-in";
 import type { ServiceType } from "@/types/database";
 
 export interface KioskServiceOption {
@@ -138,6 +148,10 @@ export function WalkInKioskWizard({
 }: WalkInKioskWizardProps): React.ReactElement {
   const router = useRouter();
   const [step, setStep] = React.useState<1 | 2 | 3>(1);
+  const [kioskFlow, setKioskFlow] = React.useState<"walk_in" | "online_claim">(
+    "walk_in"
+  );
+  const [claimCode, setClaimCode] = React.useState("");
   const [selectedServiceType, setSelectedServiceType] =
     React.useState<ServiceType | null>(null);
   const [kioskNotice, setKioskNotice] = React.useState<string | null>(null);
@@ -210,10 +224,12 @@ export function WalkInKioskWizard({
       setIntentions([createEmptyIntention()]);
       setIssuedSlip(null);
       setSelectedServiceType(null);
+      setKioskFlow("walk_in");
+      setClaimCode("");
       setErrorMessage(null);
       setSecondsRemaining(60);
       setStep(1);
-      setKioskNotice("Screen cleared — ready for the next walk-in visitor.");
+      setKioskNotice("Screen cleared — ready for the next kiosk visitor.");
       await clearKioskGuestSessionAction();
       router.refresh();
     } finally {
@@ -254,10 +270,50 @@ export function WalkInKioskWizard({
   }, [finishAndResetKiosk, issuedSlip, step]);
 
   const handleSelectService = (serviceType: ServiceType) => {
+    setKioskFlow("walk_in");
     setSelectedServiceType(serviceType);
     setErrorMessage(null);
     setKioskNotice(null);
     setStep(2);
+  };
+
+  const handleSelectOnlineClaim = () => {
+    setKioskFlow("online_claim");
+    setSelectedServiceType(null);
+    setClaimCode("");
+    setErrorMessage(null);
+    setKioskNotice(null);
+    setStep(2);
+  };
+
+  const handleSubmitOnlineClaim = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    const parsed = onlineClaimCheckInSchema.safeParse({ code: claimCode });
+    if (!parsed.success) {
+      setErrorMessage(
+        parsed.error.issues[0]?.message ??
+          "Please enter your QR ticket code (PKT-...) or request reference (PK-...)."
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await checkInOnlineClaimAction({ code: parsed.data.code });
+    setSubmitting(false);
+
+    if (!res.success || !res.slip) {
+      setErrorMessage(res.message);
+      return;
+    }
+
+    isResettingRef.current = false;
+    setSecondsRemaining(60);
+    setIssuedSlip(res.slip);
+    setStep(3);
   };
 
   const updateDetailField = <K extends keyof CertificateDetailsState>(
@@ -385,8 +441,14 @@ export function WalkInKioskWizard({
         className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-2 shadow-xs print:hidden"
       >
         {[
-          { num: 1 as const, label: "1. Choose Service" },
-          { num: 2 as const, label: "2. Request Details" },
+          { num: 1 as const, label: "1. Choose Option" },
+          {
+            num: 2 as const,
+            label:
+              kioskFlow === "online_claim"
+                ? "2. Enter Ticket / Ref"
+                : "2. Request Details",
+          },
           { num: 3 as const, label: "3. Queue Number Slip" },
         ].map((item) => {
           const isCurrent = step === item.num;
@@ -430,12 +492,55 @@ export function WalkInKioskWizard({
               id="kiosk-step-1-heading"
               className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
             >
-              What parish service do you need today?
+              How can we assist you at the counter today?
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Tap one option below. No sign-in and no document photo upload are
-              needed — you will present your valid ID at the counter.
+              Claim an approved online request in the shared queue, or submit a
+              new walk-in request below without signing in or uploading files.
             </p>
+          </div>
+
+          {/* Approved Online Claim Check-In Option */}
+          <button
+            type="button"
+            onClick={handleSelectOnlineClaim}
+            data-testid="kiosk-online-claim-button"
+            className="flex w-full flex-col justify-between gap-2 rounded-2xl border-2 border-primary/50 bg-secondary/40 p-5 text-left transition-colors hover:border-primary hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center"
+          >
+            <div className="flex items-start gap-3.5">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <QrCode className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5">
+                <p className="text-base font-bold text-foreground sm:text-lg">
+                  Claim Approved Online Request (Get Queue Number)
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  Already requested online? Enter your{" "}
+                  <span className="font-mono font-semibold text-foreground">
+                    PKT-...
+                  </span>{" "}
+                  QR code or{" "}
+                  <span className="font-mono font-semibold text-foreground">
+                    PK-...
+                  </span>{" "}
+                  reference number to receive a fair first-come, first-served
+                  claiming number.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-primary">
+              <span>Check In</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </button>
+
+          <div className="relative flex items-center py-1">
+            <div className="grow border-t border-border" />
+            <span className="mx-3 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Or Submit a New Walk-In Request
+            </span>
+            <div className="grow border-t border-border" />
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2">
@@ -519,8 +624,106 @@ export function WalkInKioskWizard({
         </section>
       )}
 
-      {/* STEP 2: ENTER GUEST + SERVICE DETAILS (ZERO FILE UPLOADS) */}
-      {step === 2 && selectedService && (
+      {/* STEP 2A: ONLINE CLAIM CHECK-IN */}
+      {step === 2 && kioskFlow === "online_claim" && (
+        <form
+          onSubmit={handleSubmitOnlineClaim}
+          noValidate
+          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                Online Request Claim Check-In
+              </p>
+              <h2 className="text-xl font-bold text-foreground sm:text-2xl">
+                Get Your Counter Claim Number
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStep(1);
+                setKioskFlow("walk_in");
+                setErrorMessage(null);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back to Options</span>
+            </button>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-xl border border-info/30 bg-info/10 p-4 text-sm text-foreground">
+            <QrCode
+              className="mt-0.5 h-5 w-5 shrink-0 text-info"
+              aria-hidden="true"
+            />
+            <p>
+              Fair first-come, first-served queue: enter the{" "}
+              <strong className="font-mono">PKT-XXXX-XXXX-XXXX</strong> code
+              from your QR pass or your{" "}
+              <strong className="font-mono">PK-YYYY-XXXXX</strong> reference
+              number to join today&apos;s counter line.
+            </p>
+          </div>
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm font-medium text-destructive"
+            >
+              <AlertCircle
+                className="mt-0.5 h-5 w-5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <label
+              htmlFor="kiosk-claim-code"
+              className="block text-sm font-semibold text-foreground"
+            >
+              QR Ticket Code or Request Reference{" "}
+              <span className="text-destructive">*</span>
+            </label>
+            <input
+              id="kiosk-claim-code"
+              type="text"
+              autoFocus
+              required
+              autoCapitalize="characters"
+              placeholder="e.g., PKT-8492-K7MN-3PQR or PK-2026-00425"
+              value={claimCode}
+              onChange={(e) => setClaimCode(e.target.value.toUpperCase())}
+              className={`${inputClass} font-mono uppercase`}
+            />
+            <p className="text-xs text-muted-foreground">
+              Available only for Approved requests with an active QR ticket pass.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            data-testid="kiosk-claim-submit-button"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-bold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+          >
+            {submitting && (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {submitting ? "Checking In & Issuing Number..." : "Get Queue Number"}
+            </span>
+          </button>
+        </form>
+      )}
+
+      {/* STEP 2B: ENTER GUEST + SERVICE DETAILS (ZERO FILE UPLOADS) */}
+      {step === 2 && kioskFlow === "walk_in" && selectedService && (
         <form
           onSubmit={handleSubmitWalkIn}
           noValidate
@@ -594,9 +797,10 @@ export function WalkInKioskWizard({
                   type="text"
                   autoComplete="name"
                   required
+                  maxLength={120}
                   placeholder="e.g., Rosario Dela Cruz"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => setFullName(sanitizeFullNameInput(e.target.value))}
                   className={inputClass}
                 />
               </div>
@@ -1291,14 +1495,28 @@ export function WalkInKioskWizard({
             <CheckCircle2 className="h-7 w-7 shrink-0" aria-hidden="true" />
             <div>
               <h2 id="walkin-slip-heading" className="text-xl font-bold sm:text-2xl">
-                Walk-In Queue Number Ready
+                {issuedSlip.submissionChannel === "online"
+                  ? "Claim Queue Number Ready"
+                  : "Walk-In Queue Number Ready"}
               </h2>
               <p className="text-sm text-muted-foreground">
-                Please print or take note of your queue number, then clear this
-                kiosk screen for the next visitor.
+                {issuedSlip.alreadyQueued
+                  ? "You are already checked into today's counter line. Please keep your existing queue number, then clear this kiosk screen."
+                  : "Please print or take note of your queue number, then clear this kiosk screen for the next visitor."}
               </p>
             </div>
           </div>
+
+          {issuedSlip.isBeforeClaimDate && issuedSlip.claimDate && (
+            <div
+              role="status"
+              className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-foreground print:hidden"
+            >
+              <strong>Heads up:</strong> Your scheduled claim date is{" "}
+              <strong>{formatReadableDate(issuedSlip.claimDate)}</strong>. Staff
+              will check counter readiness when your number is called.
+            </div>
+          )}
 
           {/* Printable Slip Card */}
           <div
@@ -1307,7 +1525,10 @@ export function WalkInKioskWizard({
           >
             <div className="space-y-0.5 border-b border-border pb-3">
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                {PARISH_INFO.systemName} · Walk-In Queue Slip
+                {PARISH_INFO.systemName} ·{" "}
+                {issuedSlip.submissionChannel === "online"
+                  ? "Online Claim Queue Slip"
+                  : "Walk-In Queue Slip"}
               </p>
               <p className="text-sm font-semibold text-foreground">
                 {PARISH_INFO.name}
@@ -1337,13 +1558,21 @@ export function WalkInKioskWizard({
                 </dd>
               </div>
               <div>
-                <dt className="font-medium text-muted-foreground">Guest Name</dt>
+                <dt className="font-medium text-muted-foreground">
+                  {issuedSlip.submissionChannel === "online"
+                    ? "Claimant"
+                    : "Guest Name"}
+                </dt>
                 <dd className="font-bold text-foreground">
                   {issuedSlip.requesterName}
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="font-medium text-muted-foreground">Submitted</dt>
+                <dt className="font-medium text-muted-foreground">
+                  {issuedSlip.submissionChannel === "online"
+                    ? "Checked In"
+                    : "Submitted"}
+                </dt>
                 <dd className="font-medium text-foreground">
                   {issuedSlip.submittedAtManila}
                 </dd>
@@ -1355,8 +1584,9 @@ export function WalkInKioskWizard({
                 className="mx-auto mb-1 h-4 w-4 text-primary"
                 aria-hidden="true"
               />
-              Please watch the parish office TV monitor and bring any valid
-              physical ID when your number is called.
+              {issuedSlip.submissionChannel === "online"
+                ? "Please watch the parish office TV monitor and present your QR pass and valid physical ID when your number is called."
+                : "Please watch the parish office TV monitor and bring any valid physical ID when your number is called."}
             </div>
           </div>
 
