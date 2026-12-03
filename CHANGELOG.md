@@ -2,6 +2,17 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 11 — Filtering & 5-Per-Page Pagination] - 2026-12-03 (`phase-11-pagination-and-history`)
+
+### Added
+- **Pagination Performance Indexes (`supabase/migrations/20261203000001_pagination_indexes.sql`):** Added 4 additive composite/partial Postgres indexes (`service_requests_user_active_created_idx`, `service_requests_status_service_created_idx`, `tickets_used_scanned_at_idx`, `profiles_role_created_idx`) to keep filtered history, review queue, directory, and claimed-ticket queries fast.
+- **Shared Pagination Helpers & Accessible Bar (`lib/utils/pagination.ts`, `components/pagination-controls.tsx`):** Created `DEFAULT_PAGE_SIZE = 5`, `paginateItems`, `buildPaginationRange`, `parsePositivePageParam`, `getManilaMonthKey`, `formatMonthKeyLabel`, and `chunkArray` alongside reusable `<PaginationControls />` with `<nav>` landmarks, `aria-current="page"`, keyboard focus styling, and `Showing X–Y of N` readouts.
+- **Parishioner Request History Filters & Paging (`components/ticket/request-history-list.tsx`, `app/ticket/page.tsx`):** Added `<RequestHistoryList />` with Status filter pills (`All`, `Completed`, `Declined`, `Expired`, `Cancelled`), Service dropdown (`Big 3 Featured`, `Other Services`, `All Certificates`, and all 7 services), `<search>` bar, Reset button, and 5-per-page pagination.
+- **Scanner Claimed Tickets Month Filter & History (`components/staff/claimed-tickets-history.tsx`, `app/staff/scanner/page.tsx`):** Removed the fixed `.limit(8)` cap on Recently Claimed Tickets and introduced `<ClaimedTicketsHistory />` with an `Asia/Manila` `YYYY-MM` Month dropdown (with per-month counts), Service filter, `<search>`, filtered PHP total, and 5-per-page pagination.
+
+### Changed
+- **Staff Review Queue, User Directory & Audit Logs Pagination (`app/staff/requests/page.tsx`, `components/staff/staff-request-queue.tsx`, `app/staff/users/page.tsx`, `components/staff/users-manager.tsx`, `app/staff/audit-logs/page.tsx`, `components/staff/audit-logs-table.tsx`):** Applied strict 5-per-page pagination across `/staff/requests` (with URL `?page=` sync and auto-reset to Page 1 on filter/tab/search changes), `/staff/users` (increasing the query fetch cap from 200 to 500 while preserving full KPI and tab counts), and `/staff/audit-logs` (extracting `<AuditLogsTable />` with instant filter/search + `?page=` sync, increasing fetch limit from 150 to 500), plus chunked `.in(...)` batching in `lib/supabase/staff-queries.ts` (`fetchProfileMap`), `app/ticket/page.tsx`, `app/staff/scanner/page.tsx`, and `app/staff/audit-logs/page.tsx`.
+
 ## [Phase 10 — Interactive Forms, Multiple Mass Intentions & Expanded Parish Services] - 2026-12-03 (`phase-10-forms-and-services`)
 
 ### Added
