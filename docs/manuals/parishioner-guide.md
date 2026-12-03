@@ -13,7 +13,7 @@ Anyone can view parish information before signing in:
 - **Announcements (`/announcements`):** Search and read published parish advisories and schedule notices.
 - **Schedules & Contact (`/schedules`):** Live office hours, lunch break windows, weekly Mass schedules, and parish contact info:
   - **Office Hours:** Monday – Sunday, `9:00 AM – 6:00 PM` (Lunch Break: `12:00 PM – 2:00 PM`)
-  - **Landline:** `(02) 8777-9425` · **Mobile:** `0951-974-7578` · **Email:** `nsdsalvacion@gmail.com`
+  - **Landline:** `(02) 8777-9425` · **Mobile:** `0951-974-7578` · **Email:** `nsdsalvacion@gmail.com` · **Facebook:** [NSDSParish](https://www.facebook.com/NSDSParish)
 
 ---
 
@@ -37,7 +37,7 @@ Anyone can view parish information before signing in:
 
 After signing in, open **Services (`/services`)**.
 
-> **Active Request Rule:** You may keep at most **one active request per service type** at the same time (one Baptismal Certificate request and one Mass Intention concurrently). If you already have an open request for that service, ParoKonek will show a notice with your reference number and link to `/ticket`.
+> **Active Request Rule:** You may keep at most **one active request per service type** at the same time (e.g., one Baptismal Certificate, one 1st Communion Certificate, and one Mass Intention concurrently). If you already have an open request for that service, ParoKonek will show a notice with your reference number and link to `/ticket`.
 
 ### Option A: Parish Certificates (`/services`)
 - **Available Types:** **Baptismal** & **1st Communion** (Big 3 featured), plus **Confirmation (Kumpil)**, **Good Moral**, **Parish Permission Letter**, and **Certificate of No Record**.
