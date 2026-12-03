@@ -49,6 +49,7 @@ export function PublicHeader({
   const authParam = searchParams.get("auth");
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
+  const sessionRevokedParam = searchParams.get("session_revoked");
 
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<AuthTab>("login");
@@ -79,13 +80,15 @@ export function PublicHeader({
 
   const closeAuthSheet = () => {
     setSheetOpen(false);
-    if (authParam || errorParam) {
+    if (authParam || errorParam || sessionRevokedParam) {
       router.replace(pathname, { scroll: false });
     }
   };
 
   const initialBanner =
-    errorParam === "verification_failed"
+    sessionRevokedParam === "1"
+      ? "This device was signed out remotely from your account settings. Please sign in again if you still need access."
+      : errorParam === "verification_failed"
       ? "Email verification link expired or was already used. Please log in or request a new verification link."
       : nextParam
       ? "Please sign in to access your parishioner portal."

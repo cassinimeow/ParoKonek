@@ -126,6 +126,7 @@ export interface ParishServiceCatalogItem {
   category: ParishServiceCategory;
   tier: ParishServiceTier;
   summary: string;
+  kioskSummary?: string;
   turnaround: string;
   requirements: readonly string[];
 }
@@ -153,6 +154,8 @@ export const ALL_PARISH_SERVICES: readonly ParishServiceCatalogItem[] = [
     tier: "featured",
     summary:
       "Request an official copy of a Baptismal Certificate online. Upload your valid government ID and baptism details up front, then claim at the parish office with a single-use QR ticket.",
+    kioskSummary:
+      "Request an official Baptismal Certificate at the counter queue. Enter your details now and present your valid physical ID when your queue number is called.",
     turnaround: "Released at least 3 working days after staff approval",
     requirements: [
       "Full name of baptized person & date of baptism",

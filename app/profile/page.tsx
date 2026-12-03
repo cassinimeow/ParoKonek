@@ -2,10 +2,18 @@ import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
+import {
+  ActiveSessionsCard,
+  type ActiveSessionItem,
+} from "@/components/profile/active-sessions-card";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { ChangeMpinForm } from "@/components/profile/change-mpin-form";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
+import {
+  getCurrentVerifiedSessionId,
+  recordOrTouchUserSession,
+} from "@/lib/supabase/user-sessions";
 import { signOutAction } from "@/lib/actions/auth";
 
 export const dynamic = "force-dynamic";
@@ -17,20 +25,72 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
   }
 
   const supabase = await createClient();
-  const { data: profile } = supabase
-    ? await supabase
+  let profile: { full_name: string | null; contact_number: string | null } | null =
+    null;
+  let currentSessionId: string | null = null;
+  let activeSessions: ActiveSessionItem[] = [];
+
+  if (supabase) {
+    currentSessionId = await getCurrentVerifiedSessionId(supabase);
+
+    if (currentSessionId) {
+      const touchResult = await recordOrTouchUserSession({
+        supabase,
+        userId: user.id,
+        sessionId: currentSessionId,
+      });
+
+      if (touchResult.revoked) {
+        await supabase.auth.signOut({ scope: "local" });
+        redirect("/?auth=login&session_revoked=1");
+      }
+    }
+
+    const [profileRes, sessionsRes] = await Promise.all([
+      supabase
         .from("profiles")
         .select("full_name, contact_number")
         .eq("id", user.id)
-        .single()
-    : { data: null };
+        .single(),
+      supabase
+        .from("user_sessions")
+        .select(
+          "session_id, device_label, device_type, browser_name, os_name, ip_masked, created_at, last_seen_at"
+        )
+        .eq("user_id", user.id)
+        .is("revoked_at", null)
+        .order("last_seen_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    profile = profileRes.data;
+    const rawSessions = sessionsRes.data ?? [];
+    activeSessions = rawSessions
+      .map((row) => ({
+        sessionId: row.session_id,
+        deviceLabel: row.device_label,
+        deviceType: row.device_type,
+        browserName: row.browser_name,
+        osName: row.os_name,
+        ipMasked: row.ip_masked,
+        createdAt: row.created_at,
+        lastSeenAt: row.last_seen_at,
+        isCurrent:
+          currentSessionId !== null &&
+          row.session_id.toLowerCase() === currentSessionId.toLowerCase(),
+      }))
+      .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent));
+  }
 
   return (
-    <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 max-w-3xl mx-auto space-y-6">
+    <PortalShell
+      user={user}
+      contentClassName="min-w-0 w-full flex-1 max-w-3xl mx-auto space-y-6"
+    >
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">My Profile</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your account details and display preferences.
+          Manage your account details, signed-in devices, and display preferences.
         </p>
       </div>
 
@@ -41,6 +101,11 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
       />
 
       <ChangeMpinForm email={user.email} />
+
+      <ActiveSessionsCard
+        sessions={activeSessions}
+        currentSessionId={currentSessionId}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-xs">
         <div className="space-y-1">
@@ -65,4 +130,3 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
     </PortalShell>
   );
 }
-

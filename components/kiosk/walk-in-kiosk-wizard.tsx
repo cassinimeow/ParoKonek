@@ -192,7 +192,7 @@ export function WalkInKioskWizard({
         title: s.title,
         shortLabel: s.shortLabel,
         category: s.category,
-        summary: s.summary,
+        summary: s.kioskSummary ?? s.summary,
         isAccepting: true,
       })).find((s) => s.serviceType === selectedServiceType) ??
       null,

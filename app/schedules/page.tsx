@@ -326,7 +326,7 @@ export default async function SchedulesPage({
                             {format24hTimeTo12h(day.close_time)}
                           </span>
                           {day.break_start && day.break_end && (
-                            <span className="block whitespace-nowrap text-[11px] text-muted-foreground/85">
+                            <span className="block whitespace-nowrap text-xs text-muted-foreground">
                               Break: {format24hTimeTo12h(day.break_start)}–
                               {format24hTimeTo12h(day.break_end)}
                             </span>

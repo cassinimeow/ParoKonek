@@ -115,7 +115,7 @@ export function SiteFooter({
               href={PARISH_INFO.contact.facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Visit ${PARISH_INFO.contact.facebookLabel} on Facebook (opens in a new tab)`}
+              aria-label={`Facebook Page — ${PARISH_INFO.contact.facebookLabel} (opens in a new tab)`}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <svg

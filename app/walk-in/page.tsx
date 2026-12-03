@@ -127,7 +127,7 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
       title: live?.display_name ?? service.title,
       shortLabel: service.shortLabel,
       category: service.category,
-      summary: service.summary,
+      summary: service.kioskSummary ?? service.summary,
       isAccepting: live ? live.is_accepting_requests : true,
     };
   });

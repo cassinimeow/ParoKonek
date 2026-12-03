@@ -177,6 +177,10 @@ export function AuthSheet({
     setVerificationEmail(null);
     setForgotStep("idle");
     setForgotNotice(null);
+    loginForm.clearErrors();
+    signUpForm.clearErrors();
+    forgotRequestForm.clearErrors();
+    forgotResetForm.clearErrors();
     onTabChange(tab);
   };
 
@@ -564,6 +568,7 @@ export function AuthSheet({
               {forgotStep !== "idle" ? (
                 forgotStep === "request" ? (
                   <form
+                    key="forgot-request"
                     onSubmit={forgotRequestForm.handleSubmit(
                       handleForgotRequestSubmit
                     )}
@@ -679,6 +684,7 @@ export function AuthSheet({
                   </form>
                 ) : (
                   <form
+                    key="forgot-reset"
                     onSubmit={forgotResetForm.handleSubmit(
                       handleForgotResetSubmit
                     )}
@@ -890,6 +896,7 @@ export function AuthSheet({
               ) : /* LOG IN FORM */
               activeTab === "login" ? (
                 <form
+                  key="login"
                   onSubmit={loginForm.handleSubmit(handleLoginSubmit)}
                   noValidate
                   className="space-y-4"
@@ -1055,6 +1062,7 @@ export function AuthSheet({
               ) : (
                 /* SIGN UP FORM */
                 <form
+                  key="signup"
                   onSubmit={signUpForm.handleSubmit(handleSignUpSubmit)}
                   noValidate
                   className="space-y-4"

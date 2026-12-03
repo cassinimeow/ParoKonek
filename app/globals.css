@@ -219,3 +219,13 @@
     box-shadow: none;
   }
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: color-mix(in oklch, black 50%, transparent);
+}
