@@ -6,7 +6,7 @@ Operational manual for **Parish Staff** and **Parish Administrators** at **Nuest
 
 ## PART I — Parish Staff Guide
 
-Staff accounts have access to `/staff`, `/staff/requests`, `/staff/scanner`, and `/staff/announcements`.
+Staff accounts have access to `/staff`, `/staff/requests`, `/staff/scanner`, `/staff/announcements`, `/profile`, and real-time header alerts via the **Notification Bell** whenever new online/walk-in requests arrive or a returned request is resubmitted.
 
 ### 1. Daily Staff Dashboard & Walk-In Counter Queue (`/staff`)
 - View counts for **Pending**, **Under Review**, **Returned**, and **Approved Today / Scheduled Claims**.

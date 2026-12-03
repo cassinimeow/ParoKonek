@@ -56,7 +56,7 @@ After signing in, open **Services (`/services`)**.
 
 ## 4. Tracking Status, Cancelling, and Fixing Returned Files
 
-Track your requests on **Home (`/home`)** or **My Ticket (`/ticket`)**:
+Track your requests via the **Bell Icon** in the portal header (real-time alerts when your request is submitted, returned, approved, declined, or completed), on **Home (`/home`)**, or **My Ticket (`/ticket`)**:
 
 | Status | What It Means | What You Can Do |
 | --- | --- | --- |

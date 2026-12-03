@@ -53,6 +53,7 @@ Configure these variables in **Vercel Project Settings -> Environment Variables*
    - `20261203000002_announcement_images.sql` (`announcement-images` bucket + cover image columns)
    - `20261203000003_walkin_queue.sql` (walk-in queue counter + `queue_display_entries` Realtime TV mirror)
    - `20261203000004_user_sessions.sql` (`user_sessions` + `revoke_user_auth_session` RPC)
+   - `20261203000005_in_app_notifications.sql` (`notifications` table, triggers & Realtime publication)
 
 2. **Authentication URL Configuration (`Supabase Dashboard -> Authentication -> URL Configuration`):**
    - **Site URL:** `https://<your-production-domain>`

@@ -31,6 +31,9 @@ From `/profile` → **Active Devices & Sessions**, users see each signed-in brow
   - Added `user_sessions` revocation check inside `updateSession` middleware on protected routes (`/home`, `/services`, `/ticket`, `/profile`, `/staff`), signing out revoked sessions locally and redirecting to `/?auth=login&session_revoked=1` with a clear notice in `<AuthSheet />`.
 - **`/profile` Active Devices UI (`components/profile/active-sessions-card.tsx`, `app/profile/page.tsx`, `app/globals.css`):**
   - Built `<ActiveSessionsCard />` using a native `<dialog>` confirmation modal (`showModal()`, `closedby="any"` + pointer-outside fallback, `dialog:modal` & `dialog::backdrop` scroll containment, `autoFocus` on `Cancel`), Light/Dark token parity, and `375px` mobile responsiveness.
+- **Official Parish Facebook Link & Real-Time In-App Notifications (`supabase/migrations/20261203000005_in_app_notifications.sql`, `lib/constants/parish.ts`, `components/notifications/notification-bell.tsx`, `lib/actions/notifications.ts`, `lib/utils/notifications.ts`, `lib/validations/notifications.ts`):**
+  - Updated `PARISH_INFO.contact.facebookUrl` to `https://www.facebook.com/NSDSParish`.
+  - Added `public.notifications` with owner RLS, `guard_notification_read_update()` trigger (restricting client updates strictly to `is_read` / `read_at`), `emit_service_request_notifications()` Postgres trigger (notifying parishioners on submission, return, approval, completion, and decline, and notifying all Staff/Admin accounts on new online/walk-in requests and resubmitted returned requests), Realtime replication, and a native `[popover="auto"]` `<NotificationBell />` in `<PublicHeader />` with unread badge (`9+` cap), live announcements, and `Mark all read`.
 - **v2 Documentation Closure (`README.md`, `docs/manuals/parishioner-guide.md`, `docs/manuals/staff-admin-manual.md`, `docs/deployment-guide.md`, `docs/capstone-defense-notes.md`, `CHANGELOG.md`):**
   - Updated all system manuals, deployment instructions, environment variable docs, and capstone defense reference covering Phases 1–14.
 
@@ -56,11 +59,11 @@ From `/profile` → **Active Devices & Sessions**, users see each signed-in brow
 
 ## 4. Database Changes
 
-- **Migration File:** `supabase/migrations/20261203000004_user_sessions.sql` *(applied on remote Supabase project `ParoKonek` / `yghomvdrthqoelfuihib`)*:
-  - Added `public.user_sessions` with RLS (`select`/`insert`/`update` strictly scoped to `(select auth.uid()) = user_id`; no `DELETE` policy) and partial indexes.
-  - Added `public.revoke_user_auth_session(p_user_id uuid, p_session_id uuid)` (`SECURITY DEFINER`, `set search_path = ''`, restricted exclusively to `service_role`).
+- **Database Migrations:**
+  - `supabase/migrations/20261203000004_user_sessions.sql` *(applied on remote Supabase project `ParoKonek` / `yghomvdrthqoelfuihib`)*: `public.user_sessions` + `public.revoke_user_auth_session`.
+  - `supabase/migrations/20261203000005_in_app_notifications.sql` *(applied on remote Supabase project `ParoKonek` / `yghomvdrthqoelfuihib`)*: `public.notifications`, immutability & trigger-based role-aware notifications on `service_requests`, and `supabase_realtime` publication.
 - **Live Supabase Security & Performance Advisors (`get_advisors`):**
-  - `security`: `0` database, RLS, view, storage, or function security issues across all 12 migrations (`auth_leaked_password_protection` remains an optional Supabase Dashboard Auth toggle).
+  - `security`: `0` database, RLS, view, storage, or function security issues across all 13 migrations (`auth_leaked_password_protection` remains an optional Supabase Dashboard Auth toggle).
   - `performance`: `0` `unindexed_foreign_keys`, `0` `auth_rls_initplan`, `0` `multiple_permissive_policies` warnings.
 
 ---
@@ -120,6 +123,8 @@ flowchart LR
 3. `docs/screenshots/phase-14/03-profile-active-sessions-dark.png` — `/profile` in Dark Mode after revoking `Safari on iOS` with confirmation banner.
 4. `docs/screenshots/phase-14/04-profile-active-sessions-mobile.png` — `/profile` on Mobile (`375×812`) with `0px` horizontal overflow.
 5. `docs/screenshots/phase-14/05-remote-revoked-login-banner.png` — Remotely revoked session redirected to `/?auth=login&session_revoked=1` with `AuthSheet` alert notice.
+6. `docs/screenshots/phase-14/06-notifications-parishioner-light.png` — Parishioner `/home` with native `<NotificationBell />` popover in Light Mode (`Request Approved`, `Action Needed`, `Request Completed`).
+7. `docs/screenshots/phase-14/07-notifications-staff-dark.png` — Staff `/staff` in Dark Mode showing `New Service Request` & `Returned Request Resubmitted` alerts + `Mark all read`.
 
 ---
 

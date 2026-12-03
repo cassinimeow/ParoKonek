@@ -43,8 +43,8 @@ Business rules are enforced in **both** TypeScript (Zod + Next.js Server Actions
 
 - **Online Payments:** Intentionally excluded in v1 & v2; fees/stipends are settled in person at the parish counter and optionally logged upon QR claiming or Walk-In completion.
 - **Expanded v2 Services:** Beyond Baptismal Certificates and Mass Intentions, v2 adds 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, Certificate of No Record, and 1–10 multi-slot Mass Intentions under one grouped QR pass.
-- **SMS Notifications:** Out of scope; transactional updates deliver via email (`Resend`) and live UI updates (`Supabase Realtime`).
-- **v2 Privacy & Security Additions:** Zero-PII `queue_display_entries` TV mirror (`W-001` only, zero names/phones/emails), staff-signed midnight-expiring `parokonek_kiosk_device` `HttpOnly` cookie + optional `KIOSK_ALLOWED_HOSTS` subdomain isolation, magic-byte validated `announcement-images`, and `user_sessions` remote device revocation + `auth.sessions` termination (`revoke_user_auth_session`).
+- **SMS Notifications:** Out of scope; transactional updates deliver via email (`Resend`), real-time UI refreshes (`Supabase Realtime`), and role-aware in-app bell alerts (`public.notifications` with DB-trigger enforcement).
+- **v2 Privacy & Security Additions:** Zero-PII `queue_display_entries` TV mirror (`W-001` only, zero names/phones/emails), staff-signed midnight-expiring `parokonek_kiosk_device` `HttpOnly` cookie + optional `KIOSK_ALLOWED_HOSTS` subdomain isolation, magic-byte validated `announcement-images`, `user_sessions` remote device revocation + `auth.sessions` termination (`revoke_user_auth_session`), and immutable `guard_notification_read_update` in-app alerts.
 
 ---
 
