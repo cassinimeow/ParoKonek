@@ -93,7 +93,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <Suspense
         fallback={
-          <div className="h-16 border-b border-border bg-card/90" />
+          <div className="sticky top-0 z-40 h-16 border-b border-border bg-card print:hidden" />
         }
       >
         <PublicHeader user={user} />
@@ -102,7 +102,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-8 focus:outline-none sm:px-6 sm:py-12"
+        className="relative z-0 mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-8 focus:outline-none sm:px-6 sm:py-12"
       >
         {/* Hero Parish Masthead */}
         <section className="border-b border-border pb-10">

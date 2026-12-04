@@ -142,7 +142,16 @@ ParoKonek balances the warmth of a Filipino Catholic parish archive with the cla
 
 - **Persuade Mode (`/`):** Asymmetric hero (`lg:col-span-7` + `lg:col-span-5` numbered hairline folio), 3-column highlighted services + compact 4-item additional directory, editorial announcements, and Liturgical Timetable (`/schedules`).
 - **Operate Mode (`/home`, `/services/*`, `/ticket`, `/profile`, `/walk-in`, `/queue-display`, `/staff/*`):** Eyebrow-free flat page headers, max-4 mobile bottom navigation, arrow-key accessible calendar grid (`DatePickerField`), 2-step confirmation on destructive actions, `aria-describedby` field error/counter linkage, perforated archival QR claim-pass stub (`QrTicketCard`), and uncluttered `/staff` overview without redundant admin shortcuts.
-- **Motion & Print (`app/globals.css`):** Uses zero-dependency GPU-composited animations eased with `--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1)` (`pk-hero-enter` 380ms, `pk-folio-step` 320ms with 60–180ms capped stagger, universal `pk-page-settle` 180ms across `PortalFrame` and standalone routes, `pk-step-in` 220ms, `pk-sheet-right-in` 240ms, `pk-popover-in` 170ms, `pk-tv-callout` 450ms, `pk-badge-pop` 160ms, tactile `pk-press` 120ms, and `@starting-style` `.pk-dialog-animated` 200ms open / 140ms close). Under `@media (prefers-reduced-motion: reduce)`, all spatial transforms collapse cleanly to `150ms` `opacity` fades (`pk-fade-in`) and `color`/`background-color`/`border-color` transitions; `@media print` isolates `#walk-in-queue-slip` and `.printable-ticket-pass` on crisp white archival stock (`animation: none !important`).
+- **Motion & Print (`app/globals.css`):** Uses zero-dependency GPU-composited animations eased with `--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1)` (`pk-hero-enter` 380ms, `pk-folio-step` 320ms with 60–180ms capped stagger, opacity-only `pk-page-settle` 160ms ease-out across `PortalFrame` and standalone routes to avoid sticky-header compositor traps, `pk-step-in` 220ms, `pk-sheet-right-in` 240ms, `pk-popover-in` 170ms, `pk-tv-callout` 450ms, `pk-badge-pop` 160ms, tactile `pk-press` 120ms, and `@starting-style` `.pk-dialog-animated` 200ms open / 140ms close). Under `@media (prefers-reduced-motion: reduce)`, all spatial transforms collapse cleanly to `150ms` (`120ms` for `.pk-page-settle`) `opacity` fades (`pk-fade-in`) and `color`/`background-color`/`border-color` transitions; `@media print` isolates `#walk-in-queue-slip` and `.printable-ticket-pass` on crisp white archival stock (`animation: none !important`).
+
+### Surface Calibration Dials (1–10)
+Borrowing the `taste-skill` (`DESIGN_VARIANCE` / `MOTION_INTENSITY` / `VISUAL_DENSITY`) calibration model keeps AI additions aligned to each ParoKonek surface without conflicting with the Liturgical Ledger tokens:
+
+| Surface Group | `DESIGN_VARIANCE` | `MOTION_INTENSITY` | `VISUAL_DENSITY` | Design Intent |
+| --- | :---: | :---: | :---: | --- |
+| Public Editorial (`/`, `/announcements`, `/schedules`) | 5 | 4 | 4 | Warm editorial rhythm, calm focal entrance, generous reading breathing room. |
+| Walk-In Kiosk & Office TV (`/walk-in`, `/queue-display`) | 2 | 2 | 2 | Zero ambiguity, large targets, one-shot callout only for elderly & counter clarity. |
+| Parishioner & Staff Portals (`/home`, `/services/*`, `/ticket`, `/profile`, `/staff/*`) | 2 | 3 | 7 | Compact, predictable flat cards/tables with fast `180ms` settle and tactile feedback. |
 
 ## Do's and Don'ts
 

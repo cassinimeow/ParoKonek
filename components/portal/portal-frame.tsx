@@ -29,7 +29,7 @@ export function PortalFrame({
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Suspense
-        fallback={<div className="h-16 border-b border-border bg-card/90" />}
+        fallback={<div className="sticky top-0 z-40 h-16 border-b border-border bg-card print:hidden" />}
       >
         <PublicHeader
           user={user}
@@ -50,7 +50,7 @@ export function PortalFrame({
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex min-w-0 w-full flex-1 flex-col focus:outline-none"
+          className="relative z-0 flex min-w-0 w-full flex-1 flex-col focus:outline-none"
         >
           <div key={pathname} className={`pk-page-settle ${contentClassName}`}>
             {children}

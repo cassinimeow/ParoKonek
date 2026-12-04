@@ -169,7 +169,7 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
       ) : (
         <div className="print:hidden">
           <Suspense
-            fallback={<div className="h-16 border-b border-border bg-card/90" />}
+            fallback={<div className="sticky top-0 z-40 h-16 border-b border-border bg-card print:hidden" />}
           >
             <PublicHeader user={user} />
           </Suspense>
@@ -179,7 +179,7 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
       <main
         id="main-content"
         tabIndex={-1}
-        className="pk-page-settle mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
+        className="pk-page-settle relative z-0 mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
       >
         <header className="space-y-1.5 border-b border-border pb-4 print:hidden">
           <h1 className="font-display flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">

@@ -68,7 +68,7 @@
     "motion": [
       { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Primary exponential deceleration curve for zero-bounce arrivals (--ease-out-expo)." },
       { "name": "press", "value": "120ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Tactile active scale(0.98) confirmation on primary action buttons (.pk-press)." },
-      { "name": "page-settle", "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Lightweight GPU-composited translateY(6px) + opacity route settle across PortalFrame and standalone pages (.pk-page-settle)." },
+      { "name": "page-settle", "value": "160ms ease-out", "purpose": "Opacity-only route settle across PortalFrame and standalone pages without promoting a transform stacking layer (.pk-page-settle)." },
       { "name": "popover-in", "value": "170ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Compact upward/scale entrance for NotificationBell and DatePickerField (.pk-popover-in)." },
       { "name": "dialog-animated", "value": "200ms cubic-bezier(0.16, 1, 0.3, 1) / 140ms ease-out", "purpose": "@starting-style native <dialog> entrance and faster exit (.pk-dialog-animated)." },
       { "name": "step-in", "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Directional transition across Walk-In kiosk steps and QR scanner result reveal (.pk-step-in)." },
@@ -82,7 +82,12 @@
       { "name": "md", "value": "768px" },
       { "name": "lg", "value": "1024px" },
       { "name": "xl", "value": "1280px" }
-    ]
+    ],
+    "surfaceDials": {
+      "publicEditorial": { "designVariance": 5, "motionIntensity": 4, "visualDensity": 4 },
+      "walkInAndTv": { "designVariance": 2, "motionIntensity": 2, "visualDensity": 2 },
+      "operationalPortals": { "designVariance": 2, "motionIntensity": 3, "visualDensity": 7 }
+    }
   },
   "components": [
     {

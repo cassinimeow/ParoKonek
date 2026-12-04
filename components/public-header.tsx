@@ -144,7 +144,7 @@ export function PublicHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm print:hidden">
+      <header className="sticky top-0 z-40 border-b border-border bg-card print:hidden">
         <div className="flex w-full items-center gap-3 px-3 py-3.5 sm:px-5">
           {isInPortal && onToggleSidebar && (
             <button

@@ -325,23 +325,12 @@
   }
 }
 
-@keyframes pk-page-settle {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .pk-hero-enter {
   animation: pk-rise-in 380ms var(--ease-out-expo) backwards;
 }
 
 .pk-page-settle {
-  animation: pk-page-settle 180ms var(--ease-out-expo) backwards;
+  animation: pk-fade-in 160ms ease-out backwards;
 }
 
 .pk-folio-step {
@@ -464,7 +453,6 @@ dialog.pk-dialog-animated[open]::backdrop {
   }
 
   .pk-hero-enter,
-  .pk-page-settle,
   .pk-folio-step,
   .pk-step-in,
   .pk-sheet-right-in,
@@ -474,6 +462,10 @@ dialog.pk-dialog-animated[open]::backdrop {
     animation-name: pk-fade-in;
     animation-duration: 150ms;
     animation-delay: 0ms;
+  }
+
+  .pk-page-settle {
+    animation-duration: 120ms;
   }
 
   .pk-press:active:not(:disabled) {
