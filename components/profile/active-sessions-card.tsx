@@ -276,7 +276,7 @@ export function ActiveSessionsCard({
                         {session.deviceLabel}
                       </span>
                       {session.isCurrent && (
-                        <span className="inline-flex items-center rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                        <span className="inline-flex items-center rounded-md bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-success">
                           Current Device
                         </span>
                       )}
@@ -285,7 +285,7 @@ export function ActiveSessionsCard({
                       <span>Last active {formatManilaTimestamp(session.lastSeenAt)}</span>
                       {session.ipMasked ? ` · ${session.ipMasked}` : ""}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Signed in {formatManilaTimestamp(session.createdAt)}
                     </p>
                   </div>
@@ -295,7 +295,7 @@ export function ActiveSessionsCard({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => openConfirmModal({ kind: "single", session })}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                  className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
                 >
                   {isWorking ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -305,7 +305,7 @@ export function ActiveSessionsCard({
                   <span>
                     {session.isCurrent
                       ? "Sign Out Here"
-                      : "Log Out This Device"}
+                      : "Sign Out Device"}
                   </span>
                 </button>
               </li>
@@ -333,13 +333,13 @@ export function ActiveSessionsCard({
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <h1 id={dialogHeadingId} className="text-lg font-bold text-foreground">
+            <h2 id={dialogHeadingId} className="font-display text-lg font-bold text-foreground">
               {confirmTarget?.kind === "others"
                 ? "Sign Out All Other Devices?"
                 : confirmTarget?.session.isCurrent
                 ? "Sign Out of This Device?"
                 : "Sign Out Remote Device?"}
-            </h1>
+            </h2>
             <p id={dialogDescId} className="text-sm text-muted-foreground">
               {confirmTarget?.kind === "others"
                 ? `This will end ${confirmTarget.otherCount} other signed-in ${

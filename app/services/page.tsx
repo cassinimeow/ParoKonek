@@ -73,9 +73,11 @@ export default async function ServicesPage(): Promise<React.ReactElement> {
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Parish Services</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className="space-y-1 border-b border-border pb-4">
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          Parish Services
+        </h1>
+        <p className="text-sm text-muted-foreground sm:text-base">
           Choose a parish certificate or service below. You may have at most one
           active request per service type at a time.
         </p>

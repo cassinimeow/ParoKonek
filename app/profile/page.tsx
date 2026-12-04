@@ -87,8 +87,10 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
       user={user}
       contentClassName="min-w-0 w-full flex-1 max-w-3xl mx-auto space-y-6"
     >
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">My Profile</h1>
+      <div className="space-y-1 border-b border-border pb-4">
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          My Profile
+        </h1>
         <p className="text-sm text-muted-foreground">
           Manage your account details, signed-in devices, and display preferences.
         </p>
@@ -107,7 +109,7 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
         currentSessionId={currentSessionId}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-6">
         <div className="space-y-1">
           <h2 className="text-sm font-bold">Appearance &amp; Session</h2>
           <p className="text-xs text-muted-foreground">

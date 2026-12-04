@@ -257,9 +257,13 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, opacity;
+    transition-duration: 150ms;
+  }
+
+  .animate-pulse,
+  .animate-bounce {
+    animation: none;
   }
 }
 

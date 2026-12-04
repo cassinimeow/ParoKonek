@@ -15,6 +15,7 @@ export function CancelPendingButton({
   requestId: string;
 }): React.ReactElement {
   const router = useRouter();
+  const [confirming, setConfirming] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -25,6 +26,7 @@ export function CancelPendingButton({
     setLoading(false);
     if (!res.success) {
       setError(res.message);
+      setConfirming(false);
       return;
     }
     router.refresh();
@@ -33,24 +35,49 @@ export function CancelPendingButton({
   return (
     <div className="space-y-2">
       {error && (
-        <p className="text-xs text-destructive flex items-center gap-1.5">
+        <p role="alert" className="text-xs text-destructive flex items-center gap-1.5">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
       )}
-      <button
-        type="button"
-        disabled={loading}
-        onClick={handleCancel}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
-      >
-        {loading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-        ) : (
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3">
+          <p className="text-xs font-semibold text-foreground">
+            Cancel this pending request? You can submit a new one anytime.
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleCancel()}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+            >
+              {loading && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              )}
+              <span>{loading ? "Cancelling..." : "Confirm Cancel"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setConfirming(false)}
+              className="inline-flex min-h-9 items-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Keep Request
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => setConfirming(true)}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+        >
           <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-        )}
-        <span>{loading ? "Cancelling..." : "Cancel Pending Request"}</span>
-      </button>
+          <span>Cancel Pending Request</span>
+        </button>
+      )}
     </div>
   );
 }

@@ -242,7 +242,7 @@ export function ResubmitMassIntentionForm({
                   <button
                     type="button"
                     onClick={() => remove(index)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                     <span>Remove</span>
@@ -410,7 +410,7 @@ export function ResubmitMassIntentionForm({
                           ? "polite"
                           : "off"
                       }
-                      className={`text-[11px] font-medium tabular-nums ${
+                      className={`text-xs font-medium tabular-nums ${
                         notesCount >= MAX_MASS_INTENTION_NOTES_CHARS
                           ? "text-destructive"
                           : notesCount >= MAX_MASS_INTENTION_NOTES_CHARS - 20

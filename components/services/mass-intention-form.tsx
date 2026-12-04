@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
+  ArrowLeft,
   Loader2,
   Plus,
   Trash2,
@@ -167,6 +169,7 @@ export function MassIntentionForm({
   };
 
   const isBusy = form.formState.isSubmitting || isRedirecting;
+  const [confirmRemoveIdx, setConfirmRemoveIdx] = React.useState<number | null>(null);
   const rootItemsError =
     form.formState.errors.items && "message" in form.formState.errors.items
       ? form.formState.errors.items.message
@@ -179,6 +182,16 @@ export function MassIntentionForm({
       data-submitting={isBusy ? "true" : undefined}
       className="space-y-5"
     >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <Link
+          href="/services"
+          className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to Services</span>
+        </Link>
+        <span>Applicable Mass offerings are settled at the parish office counter.</span>
+      </div>
       {serverError && (
         <div
           role="alert"
@@ -221,30 +234,61 @@ export function MassIntentionForm({
             <section
               key={field.id}
               aria-label={`Mass Intention Entry ${index + 1}`}
-              className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6"
+              className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground">
+                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-brand px-2 font-mono text-xs font-bold text-brand-foreground">
                     {index + 1}
                   </span>
-                  <h2 className="text-sm font-bold text-foreground">
+                  <h2 className="font-display text-base font-bold text-foreground">
                     {fields.length > 1
                       ? `Mass Intention #${index + 1}`
                       : "Mass Intention Details"}
                   </h2>
                 </div>
 
-                {fields.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Remove</span>
-                  </button>
-                )}
+                {fields.length > 1 &&
+                  (confirmRemoveIdx === index ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          remove(index);
+                          setConfirmRemoveIdx(null);
+                        }}
+                        className="inline-flex min-h-8 items-center rounded-md bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        Confirm Remove
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveIdx(null)}
+                        className="inline-flex min-h-8 items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        Keep
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const hasTypedContent = Boolean(
+                          currentItem?.intentionNames?.trim() ||
+                            currentItem?.additionalNotes?.trim()
+                        );
+                        if (hasTypedContent) {
+                          setConfirmRemoveIdx(index);
+                        } else {
+                          remove(index);
+                        }
+                      }}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  ))}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -273,14 +317,21 @@ export function MassIntentionForm({
                     htmlFor={`items-${index}-intentionNames`}
                     className="block text-xs font-semibold"
                   >
-                    Name(s) to Include in this Mass Intention
+                    Name(s) to Include in this Mass Intention{" "}
+                    <span className="text-destructive" aria-hidden="true">*</span>
                   </label>
                   <textarea
                     id={`items-${index}-intentionNames`}
                     rows={2}
+                    required
                     placeholder="e.g., + Juan Dela Cruz, + Maria Dela Cruz (for departed souls) or Thanksgiving of Santos Family"
                     {...form.register(`items.${index}.intentionNames`)}
                     aria-invalid={Boolean(itemErrors?.intentionNames) || undefined}
+                    aria-describedby={
+                      itemErrors?.intentionNames
+                        ? `items-${index}-intentionNames-error`
+                        : undefined
+                    }
                     className={`w-full rounded-lg border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
                       itemErrors?.intentionNames
                         ? "border-destructive"
@@ -288,7 +339,10 @@ export function MassIntentionForm({
                     }`}
                   />
                   {itemErrors?.intentionNames && (
-                    <p className="text-xs text-destructive">
+                    <p
+                      id={`items-${index}-intentionNames-error`}
+                      className="text-xs text-destructive"
+                    >
                       {itemErrors.intentionNames.message}
                     </p>
                   )}
@@ -373,8 +427,8 @@ export function MassIntentionForm({
                     {matchingSchedules.length > 0 ? (
                       matchingSchedules.map((slot) => (
                         <option key={slot.id} value={slot.id}>
-                          {formatTime12h(slot.mass_time)} — {slot.label} (max{" "}
-                          {slot.intention_capacity} intentions)
+                          {formatTime12h(slot.mass_time)} — {slot.label} (
+                          {slot.intention_capacity} slots per Mass)
                         </option>
                       ))
                     ) : (
@@ -408,7 +462,7 @@ export function MassIntentionForm({
                           ? "polite"
                           : "off"
                       }
-                      className={`text-[11px] font-medium tabular-nums ${
+                      className={`text-xs font-medium tabular-nums ${
                         notesCount >= MAX_MASS_INTENTION_NOTES_CHARS
                           ? "text-destructive"
                           : notesCount >= MAX_MASS_INTENTION_NOTES_CHARS - 20
@@ -446,7 +500,7 @@ export function MassIntentionForm({
       </div>
 
       {/* Add Another Intention + Submit Card */}
-      <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-foreground">

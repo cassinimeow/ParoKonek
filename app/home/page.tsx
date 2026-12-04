@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
 import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
+import { formatReadableDate } from "@/lib/utils/scheduling";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +91,7 @@ export default async function ParishionerHomePage({
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
       {params.verified === "1" && (
-          <div className="flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-sm text-foreground">
+          <div className="flex items-start gap-3 rounded-lg border border-success/40 bg-success/10 p-4 text-sm text-foreground">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div>
               <p className="font-semibold">Email Verified Successfully!</p>
@@ -102,15 +103,12 @@ export default async function ParishionerHomePage({
         )}
 
         {/* Greeting & Quick Actions */}
-        <section className="rounded-xl border border-border bg-card p-6 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Parishioner Dashboard
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
               Magandang araw, {user.fullName}!
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground sm:text-base">
               Track your active parish requests or submit a new Parish Certificate or Mass Intention.
             </p>
           </div>
@@ -118,14 +116,14 @@ export default async function ParishionerHomePage({
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/services"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <FilePlus2 className="h-4 w-4" aria-hidden="true" />
               <span>Request a Service</span>
             </Link>
             <Link
               href="/ticket"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <Ticket className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>My Tickets</span>
@@ -136,7 +134,7 @@ export default async function ParishionerHomePage({
         {/* Active Requests / Ticket Card */}
         <section aria-labelledby="active-requests-heading" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 id="active-requests-heading" className="text-lg font-bold tracking-tight">
+            <h2 id="active-requests-heading" className="font-display text-xl font-bold tracking-tight">
               Active Service Requests ({activeRequests.length})
             </h2>
             <Link
@@ -153,26 +151,26 @@ export default async function ParishionerHomePage({
               {activeRequests.map((req) => (
                 <Link
                   key={req.id}
-                  href="/ticket"
-                  className="rounded-xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary/50 space-y-3 block"
+                  href={`/ticket#request-${req.id}`}
+                  className="block space-y-3 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold text-primary">
                       {req.reference_no}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
                         STATUS_BADGE[req.status] ?? "bg-muted text-foreground"
                       }`}
                     >
                       {formatStatus(req.status)}
                     </span>
                   </div>
-                  <h3 className="font-bold text-card-foreground">
+                  <h3 className="font-display text-lg font-bold text-card-foreground">
                     {formatServiceTypeLabel(req.service_type)}
                   </h3>
                   {req.status === "approved" && ticketCodeByRequestId.has(req.id) && (
-                    <div className="inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
+                    <div className="inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2.5 py-1 font-mono text-xs font-semibold text-success">
                       <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
                         QR Ticket Ready: {ticketCodeByRequestId.get(req.id)}
@@ -183,7 +181,7 @@ export default async function ParishionerHomePage({
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
                       {req.claim_date
-                        ? `Claim Date: ${req.claim_date}`
+                        ? `Claim Date: ${formatReadableDate(req.claim_date)}`
                         : `Submitted ${new Date(req.created_at).toLocaleDateString("en-PH", {
                             timeZone: "Asia/Manila",
                             month: "short",
@@ -196,7 +194,7 @@ export default async function ParishionerHomePage({
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center space-y-3">
+            <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center space-y-3">
               <Ticket className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
               <div className="space-y-1">
                 <h3 className="text-base font-semibold">No active requests yet</h3>
@@ -220,7 +218,7 @@ export default async function ParishionerHomePage({
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex items-center gap-2">
               <Megaphone className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <h2 id="home-announcements-heading" className="text-lg font-bold tracking-tight">
+              <h2 id="home-announcements-heading" className="font-display text-xl font-bold tracking-tight">
                 Latest Parish Announcements
               </h2>
             </div>
@@ -247,7 +245,7 @@ export default async function ParishionerHomePage({
                 return (
                   <article
                     key={item.id}
-                    className="rounded-xl border border-border bg-card p-4 shadow-xs space-y-2.5"
+                    className="space-y-2.5 rounded-lg border border-border bg-card p-5"
                   >
                     {imageUrl && (
                       <AnnouncementCoverImage
@@ -256,10 +254,10 @@ export default async function ParishionerHomePage({
                         compact
                       />
                     )}
-                    <h3 className="text-sm font-bold text-card-foreground">
+                    <h3 className="font-display text-base font-bold text-card-foreground">
                       {item.title}
                     </h3>
-                    <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                    <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
                       {item.body}
                     </p>
                   </article>

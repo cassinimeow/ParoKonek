@@ -289,7 +289,7 @@ export function RequestHistoryList({
             {paginated.items.map((req) => (
               <div
                 key={req.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm shadow-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 text-sm"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -298,7 +298,7 @@ export function RequestHistoryList({
                     </span>
                     {req.ticketCode && req.ticketStatus && (
                       <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                        className={`rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
                           TICKET_STATUS_BADGE[req.ticketStatus] ??
                           "bg-muted text-foreground"
                         }`}

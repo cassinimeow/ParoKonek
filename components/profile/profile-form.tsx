@@ -58,7 +58,7 @@ export function ProfileForm({
     <form
       onSubmit={form.handleSubmit(onSubmit)}
       noValidate
-      className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-xs"
+      className="space-y-4 rounded-lg border border-border bg-card p-6"
     >
       {status && (
         <div
@@ -119,11 +119,11 @@ export function ProfileForm({
                   ? "profile-fullname-error profile-fullname-help"
                   : "profile-fullname-help"
               }
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
             />
           )}
         />
-        <p id="profile-fullname-help" className="text-[11px] text-muted-foreground">
+        <p id="profile-fullname-help" className="text-xs text-muted-foreground">
           Letters, spaces, periods (.), hyphens (-), and apostrophes (&apos;) only.
         </p>
         {form.formState.errors.fullName && (
@@ -158,7 +158,7 @@ export function ProfileForm({
             />
           )}
         />
-        <p id="profile-contact-help" className="text-[11px] text-muted-foreground">
+        <p id="profile-contact-help" className="text-xs text-muted-foreground">
           Enter 10 digits starting with 9 (numbers only, automatically prefixed with +63).
         </p>
         {form.formState.errors.contactNumber && (

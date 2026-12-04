@@ -68,15 +68,15 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-xs">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-            <h2 className="text-base font-bold">Change 4-Digit MPIN</h2>
+            <h2 className="font-display text-lg font-bold">Change 4-Digit MPIN</h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            Requires an 8-digit verification code sent to <strong>{email}</strong>.
+            Requires a 6–8 digit verification code sent to <strong>{email}</strong>.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
           type="button"
           disabled={sendingOtp}
           onClick={handleRequestOtp}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+          className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
         >
           {sendingOtp ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
             {sendingOtp
               ? "Sending Code..."
               : otpRequested
-              ? "Resend 8-Digit Code"
+              ? "Resend Code"
               : "Send Verification Code"}
           </span>
         </button>
@@ -135,15 +135,19 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
               inputMode="numeric"
               maxLength={8}
               placeholder="Enter code from email"
+              aria-invalid={Boolean(form.formState.errors.otpCode) || undefined}
+              aria-describedby={
+                form.formState.errors.otpCode ? "mpin-otp-error" : undefined
+              }
               {...form.register("otpCode", {
                 onChange: (e) => {
                   e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
                 },
               })}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 font-mono text-base tracking-[0.3em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 font-mono text-base tracking-[0.3em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             {form.formState.errors.otpCode && (
-              <p className="text-xs text-destructive">
+              <p id="mpin-otp-error" className="text-xs text-destructive">
                 {form.formState.errors.otpCode.message}
               </p>
             )}
@@ -161,18 +165,22 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
                   inputMode="numeric"
                   maxLength={4}
                   placeholder="••••"
+                  aria-invalid={Boolean(form.formState.errors.newMpin) || undefined}
+                  aria-describedby={
+                    form.formState.errors.newMpin ? "new-mpin-error" : undefined
+                  }
                   {...form.register("newMpin", {
                     onChange: (e) => {
                       e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
                     },
                   })}
-                  className="w-full rounded-lg border border-input bg-background py-2 pl-3 pr-9 font-mono text-base tracking-[0.35em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-3 pr-11 font-mono text-base tracking-[0.35em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 />
                 <button
                   type="button"
                   onClick={() => setShowMpin((p) => !p)}
                   aria-label={showMpin ? "Hide MPIN" : "Show MPIN"}
-                  className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0.5 top-0.5 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {showMpin ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -182,7 +190,7 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
                 </button>
               </div>
               {form.formState.errors.newMpin && (
-                <p className="text-xs text-destructive">
+                <p id="new-mpin-error" className="text-xs text-destructive">
                   {form.formState.errors.newMpin.message}
                 </p>
               )}
@@ -201,15 +209,23 @@ export function ChangeMpinForm({ email }: { email: string }): React.ReactElement
                 inputMode="numeric"
                 maxLength={4}
                 placeholder="••••"
+                aria-invalid={
+                  Boolean(form.formState.errors.confirmNewMpin) || undefined
+                }
+                aria-describedby={
+                  form.formState.errors.confirmNewMpin
+                    ? "confirm-new-mpin-error"
+                    : undefined
+                }
                 {...form.register("confirmNewMpin", {
                   onChange: (e) => {
                     e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
                   },
                 })}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 font-mono text-base tracking-[0.35em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 font-mono text-base tracking-[0.35em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
               {form.formState.errors.confirmNewMpin && (
-                <p className="text-xs text-destructive">
+                <p id="confirm-new-mpin-error" className="text-xs text-destructive">
                   {form.formState.errors.confirmNewMpin.message}
                 </p>
               )}
