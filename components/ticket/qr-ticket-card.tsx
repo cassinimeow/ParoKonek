@@ -15,7 +15,6 @@ import { PARISH_INFO } from "@/lib/constants/parish";
 import {
   formatManilaTimestamp,
   formatRequestStatus,
-  TICKET_STATUS_BADGE,
 } from "@/lib/utils/requests-display";
 import { formatReadableDate } from "@/lib/utils/scheduling";
 import type { TicketStatus } from "@/types/database";
@@ -76,7 +75,13 @@ export function QrTicketCard({
         </div>
 
         <span
-          className={`rounded-md px-2.5 py-1 text-xs font-semibold ${TICKET_STATUS_BADGE[status]}`}
+          className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+            status === "active"
+              ? "bg-gold text-gold-foreground"
+              : status === "expired"
+                ? "bg-card text-destructive"
+                : "bg-card text-foreground"
+          }`}
         >
           Ticket: {formatRequestStatus(status)}
         </span>
