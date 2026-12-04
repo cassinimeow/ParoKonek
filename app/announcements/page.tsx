@@ -83,11 +83,11 @@ export default async function AnnouncementsPage({
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground">
             <Megaphone className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
               Public Parish Announcements
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -147,7 +147,11 @@ export default async function AnnouncementsPage({
         <PublicHeader user={user} />
       </Suspense>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 sm:px-6 sm:py-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 focus:outline-none sm:px-6 sm:py-12"
+      >
         {pageContent}
       </main>
 
