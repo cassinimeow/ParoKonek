@@ -1,64 +1,71 @@
 ---
 name: ParoKonek
-description: "Web-based parish ticketing, scheduling, and QR claim system for Nuestra Señora de Salvacion Parish (Baseline v2 incumbent system prior to Phase 15 refinement)."
+description: "Web-based parish ticketing, scheduling, and QR claim system for Nuestra Señora de Salvacion Parish (Phase 15 Impeccable Design System)."
 colors:
-  background: "#fbf8f3"
-  foreground: "#221a17"
+  background: "#faf6ef"
+  foreground: "#211916"
   card: "#ffffff"
+  card-foreground: "#211916"
   primary: "#7b1e2b"
   primary-foreground: "#ffffff"
-  secondary: "#f5e9c8"
-  secondary-foreground: "#4a3500"
-  muted: "#f1ece4"
-  muted-foreground: "#685a53"
-  accent: "#f7edd3"
+  brand: "#7b1e2b"
+  brand-foreground: "#ffffff"
+  secondary: "#f4e7c5"
+  secondary-foreground: "#4a3200"
+  muted: "#f2ebe0"
+  muted-foreground: "#5e514a"
+  accent: "#f6ebd2"
   accent-foreground: "#5c1520"
   gold: "#d4a024"
-  gold-foreground: "#2a1e00"
-  border: "#e4dacb"
-  input: "#8e7f72"
+  gold-foreground: "#241800"
+  border: "#dfd4c3"
+  input: "#7a6b60"
+  ring: "#7b1e2b"
   destructive: "#b42318"
-  success: "#17703a"
-  warning: "#9a4a06"
-  info: "#1d5fa8"
+  destructive-foreground: "#ffffff"
+  success: "#176938"
+  success-foreground: "#ffffff"
+  warning: "#924405"
+  warning-foreground: "#ffffff"
+  info: "#1a5699"
+  info-foreground: "#ffffff"
 typography:
   display:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
-    fontSize: "2.25rem"
+    fontFamily: "Source Serif 4, Georgia, serif"
+    fontSize: "3rem"
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.025em"
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
   headline:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Source Serif 4, Georgia, serif"
     fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.25
-    letterSpacing: "-0.025em"
+    letterSpacing: "-0.015em"
   title:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, -apple-system, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: 1.35
   body:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Source Sans 3, system-ui, -apple-system, sans-serif"
+    fontSize: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.625
+    lineHeight: 1.6
   label:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, -apple-system, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     letterSpacing: "0.05em"
   mono:
-    fontFamily: "Geist Mono, monospace"
+    fontFamily: "JetBrains Mono, monospace"
     fontSize: "0.75rem"
     fontWeight: 500
 rounded:
   sm: "6px"
   md: "8px"
   lg: "10px"
-  xl: "14px"
-  "2xl": "16px"
+  xl: "12px"
   full: "9999px"
 spacing:
   xs: "4px"
@@ -81,98 +88,70 @@ components:
   card-surface:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.xl}"
-    padding: "24px"
+    rounded: "{rounded.md}"
+    padding: "20px"
 ---
 
 # Design System: ParoKonek
 
 ## Overview
 
-**Creative North Star: "Warm Parish Archive & Counter Folio"** *(Incumbent v2 baseline captured prior to Phase 15 refinement; updated direction pending audit approval).*
+**Creative North Star: "The Liturgical Ledger"**
 
-ParoKonek currently pairs warm alabaster stone surfaces with PUP-rooted deep parish maroon and liturgical brass gold accents. Built rapidly across Phases 1–14, the interface uses Tailwind CSS v4 CSS custom properties, `next-themes` light and dark mode, `Geist` / `Geist Mono`, and uniformly rounded card containers.
+ParoKonek balances the warmth of a Filipino Catholic parish archive with the clarity and speed of a municipal counter desk. Grounded in **Sanctum Linen** (`#faf6ef`) daylight surfaces and deep **Sanctuary Umber** (`#15100e`) dark surfaces, the system pairs scholarly **Source Serif 4** headings with disciplined **Source Sans 3** controls and **JetBrains Mono** tabular ticket/reference identifiers. Light mode anchors authority in **Parish Maroon** (`#7b1e2b`), while dark mode replaces low-contrast pastels with high-contrast **Sanctuary Gold** (`#e5b747`) interactive actions alongside rich **Parish Maroon** (`#8b2131`) structural mastheads.
 
-**Key Characteristics (Incumbent State):**
-- Semantic CSS variables in `app/globals.css` with zero hex literals in React components.
-- Dual surface modes spanning public Persuade pages (`/`), mobile-first parishioner Operate tasks (`/home`, `/services/*`, `/ticket`, `/profile`), elderly Walk-In & TV Kiosk screens (`/walk-in`, `/queue-display`), and staff workflows (`/staff/*`).
-- Currently relies heavily on generic SaaS habits (`Geist` default typography, `rounded-xl`/`rounded-2xl` bordered cards inside bordered cards, badge pills everywhere, and `text-xs` body copy).
+**Key Characteristics:**
+- Dual operating posture: **Persuade** (`/` public portal with editorial Source Serif 4 hierarchy and hairline liturgical steps) vs **Operate** (`/home`, `/services/*`, `/ticket`, `/profile`, `/walk-in`, `/queue-display`, `/staff/*` with flat single-surface discipline and high-density clarity).
+- Strict semantic token discipline in `app/globals.css` with zero hard-coded `#hex` literals in JSX/TSX and WCAG AA contrast verified across light and dark themes.
+- Printable archival paper geometry (`rounded-md` / `rounded-lg` built on `--radius: 0.5rem`), tabular numerals on all KPI metrics, ticket codes, and queue monitors, and accessible keyboard focus management across navigation, calendars, drawers, and dialogs.
 
 ## Colors
 
-The incumbent palette anchors deep burgundy-maroon for primary authority and warm parchment neutrals for readability across daylight parish visits and low-glare dark mode.
+### Primary & Brand
+- **Parish Maroon (`--brand`)** (`#7b1e2b` light / `#8b2131` dark; `--brand-foreground`: `#ffffff` / `#fffaf5`): Used for public authority mastheads, `.printable-ticket-pass` official headers, `/walk-in` and `/queue-display` institutional headers, and skip links.
+- **Primary Interactive Action (`--primary`)**: **Parish Maroon** (`#7b1e2b` on `#ffffff` foreground in light mode) and **Sanctuary Gold** (`#e5b747` on `#201500` dark-bronze ink in dark mode), eliminating dark-mode washed pastel buttons.
 
-### Primary
-- **Parish Maroon** (`#7b1e2b` light / `#e9b8bf` dark): Primary CTAs, active navigation state, brand wordmark, and left borders on key banners.
+### Secondary & Liturgical Accents
+- **Sanctuary Gold (`--gold`)** (`#d4a024` light on `#241800` / `#e5b747` dark on `#201500`): High-contrast step accents, QR pass header borders, active status badges inside maroon mastheads, and 10-foot TV `Now Serving` callout numbers.
+- **Parchment Soft Fill (`--secondary`)** (`#f4e7c5` light / `#352710` dark with `#4a3200` / `#f4db92` foregrounds): Secondary icon badges, walk-in channel tags, and warm highlight strips.
 
-### Secondary
-- **Sanctuary Gold** (`#d4a024` light / `#e3b341` dark): Secondary warm brass highlights, step-2 accent chips, and "Official Portal" pill badges; paired with `#f5e9c8` soft parchment fills (`#3a2c12` dark).
+### Neutral Surfaces
+- **Sanctum Linen (`--background`)** (`#faf6ef` light / `#15100e` dark): Primary page canvas.
+- **Vellum Sheet (`--card`)** (`#ffffff` light / `#1f1715` dark): Flat resting surfaces framed by `1px solid var(--border)`.
+- **Umber Ink (`--foreground`)** (`#211916` light / `#f5efe6` dark) and **Muted Stone (`--muted-foreground`)** (`#5e514a` light / `#bfb1a6` dark).
+- **Hairline Border (`--border`)** (`#dfd4c3` light / `#3c2f2a` dark) and **Control Border (`--input`)** (`#7a6b60` light / `#88776e` dark, contrast `>= 3:1` against canvas).
 
-### Neutral
-- **Alabaster Parchment** (`#fbf8f3` light / `#17110f` dark): Page canvas background.
-- **Warm Vellum Card** (`#ffffff` light / `#211917` dark): Elevated card and header surface (`bg-card/90` on sticky header).
-- **Umber Ink** (`#221a17` light / `#f4ede4` dark): Primary text ink.
-- **Muted Clay** (`#685a53` light / `#b9aba1` dark): Secondary metadata and helper copy.
-- **Limestone Border** (`#e4dacb` light / `#3d302b` dark): Structural card, table, and header hairline dividers.
+### Semantic Status Tokens
+- **Destructive (`--destructive`):** `#b42318` light / `#f2867b` dark
+- **Success (`--success`):** `#176938` light / `#6fcf97` dark
+- **Warning (`--warning`):** `#924405` light / `#f5b66b` dark
+- **Info (`--info`):** `#1a5699` light / `#8dbdf2` dark
 
 ### Named Rules
-**The Zero-Hex-In-JSX Rule.** All components consume semantic tokens (`bg-card`, `text-primary`, `border-border`) defined in `app/globals.css`; no raw `#hex` literals appear inside `app/` or `components/`.
+- **The Zero-Hex-In-JSX Rule.** All React components and pages consume semantic CSS tokens (`bg-card`, `text-primary`, `bg-brand`, `border-border`) defined in `app/globals.css`; no raw `#hex` colors live in `app/` or `components/`.
+- **The Flat Resting Surface Rule.** Resting cards, queue lists, and table wrappers rely on crisp `1px solid var(--border)` edges and tonal separation rather than ambient `shadow-xs` or nested cards-in-cards.
+- **The Minimum Legibility Floor Rule.** All visible UI text, status chips, counters, and helper copy use `text-xs` (`12px`) or larger; zero `text-[10px]` or `text-[11px]` micro-labels appear anywhere in the codebase.
 
 ## Typography
 
-**Display Font:** `Geist` (`--font-geist-sans`, fallback `system-ui, -apple-system, sans-serif`)
-**Body Font:** `Geist` (`--font-geist-sans`)
-**Label/Mono Font:** `Geist Mono` (`--font-geist-mono`, monospace)
+- **Display Font (`--font-display`):** `Source Serif 4` (`500`, `600`, `700`, `normal` & `italic`), loaded via `next/font/google` in `app/layout.tsx` and applied via `.font-display`.
+- **Body & UI Font (`--font-sans`):** `Source Sans 3` (`400`, `500`, `600`, `700`), applied on `<body>`.
+- **Code & Identifier Font (`--font-mono`):** `JetBrains Mono` (`500`, `700`), paired with `tabular-nums` for `PK-YYYY-NNNNN` references, `PKT-XXXX-XXXX-XXXX` claim pass codes, `W-`/`C-` queue numbers, and KPI counters.
 
-**Character:** Clean geometric/grotesque tech default currently shared identically across landing headlines, forms, tables, and queue slips, leaving institutional warmth under-expressed.
+## Modes, Elevation & Craft Floor
 
-### Hierarchy
-- **Display** (`700`, `1.875rem–2.25rem`, `line-height: 1.2`, `tracking-tight`): Landing and kiosk main headings.
-- **Headline** (`700`, `1.25rem–1.5rem`, `line-height: 1.25`): Section titles (`Available Parish Services`, `Latest Parish Announcements`).
-- **Title** (`600`, `1rem–1.125rem`, `line-height: 1.35`): Card headers and form section headings.
-- **Body** (`400`, `0.875rem–1rem`, `line-height: 1.625`): Card prose (`0.875rem`) and descriptions; heavy use of `0.75rem` (`text-xs`) in cards and lists.
-- **Label** (`600`, `0.75rem`, `tracking-wider`, `uppercase`): Kicker labels and table headings (`11px–12px`).
-
-## Layout
-
-Page shells center content inside `max-w-6xl` (`1152px`) with `px-4 sm:px-6` horizontal padding and vertical section stacking via `space-y-8` to `space-y-12` (`32px–48px`). Grids default to `grid-cols-1` on mobile and expand to `md:grid-cols-2`, `lg:grid-cols-3`, or 12-column asymmetric splits (`lg:col-span-7` / `lg:col-span-5`) on desktop. Staff and mobile tables collapse gracefully below `640px` via `.responsive-table` `@container (width < 640px)` rules.
-
-## Elevation & Depth
-
-Surfaces rely primarily on `1px solid var(--border)` hairline framing combined with subtle `shadow-xs` (`box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05)`) rather than deep drop shadows, paired with sticky header translucency (`bg-card/90 backdrop-blur-md`). Nested containers currently repeat `border + rounded-xl + bg-card` inside `rounded-2xl` outer containers.
-
-## Shapes
-
-- **Large cards & hero panels:** Softly rounded rectangles (`16px` / `rounded-2xl`).
-- **Standard cards, tables, modals & sub-panels:** `12px–14px` (`rounded-xl`) built atop `--radius: 0.625rem` (`10px`).
-- **Buttons, nav items, inputs & icon badges:** `8px` (`rounded-lg`).
-- **Status pills & metadata tags:** Full capsule pills (`9999px` / `rounded-full`) or `6px` (`rounded-md`) micro-chips.
-
-## Components
-
-### Buttons
-- **Shape:** Rounded rectangle (`8px` radius).
-- **Primary:** Solid `bg-primary text-primary-foreground`, `px-5 py-2.5` (or compact `px-3 py-1.5` in header), hover opacity shift (`hover:opacity-90`), `focus-visible:outline-2 outline-offset-2 outline-ring`.
-- **Secondary / Ghost:** `border border-border bg-background` transitioning to `bg-accent text-accent-foreground` on hover.
-
-### Cards / Containers
-- **Corner Style:** `12px–16px` (`rounded-xl` / `rounded-2xl`).
-- **Background:** `bg-card` on `bg-background`, with nested `bg-muted/50` inner boxes.
-- **Border:** `1px solid var(--border)`.
-- **Internal Padding:** `20px–40px` (`p-5` to `p-10`).
-
-### Navigation
-- **Header:** Sticky top bar (`z-30`, `backdrop-blur-md`) switching cleanly between Public links (`Home`, `Announcements`, `Schedules`) and Portal links (`/home`, `/services`, `/ticket`, `/profile` or `/staff/*`) plus mobile secondary nav strip (`ParishionerNav`).
-- **Pagination:** Shared `PaginationControls` bar (`max 5 items/page`) with tabular numerals and explicit Previous/Next/Page buttons.
+- **Persuade Mode (`/`):** Asymmetric hero (`lg:col-span-7` + `lg:col-span-5` numbered hairline folio), 3-column highlighted services + compact 4-item additional directory, editorial announcements, and Liturgical Timetable (`/schedules`).
+- **Operate Mode (`/home`, `/services/*`, `/ticket`, `/profile`, `/walk-in`, `/queue-display`, `/staff/*`):** Eyebrow-free flat page headers, max-4 mobile bottom navigation, arrow-key accessible calendar grid (`DatePickerField`), 2-step confirmation on destructive actions, `aria-describedby` field error/counter linkage, perforated archival QR claim-pass stub (`QrTicketCard`), and uncluttered `/staff` overview without redundant admin shortcuts.
+- **Reduced Motion & Print (`app/globals.css`):** `@media (prefers-reduced-motion: reduce)` retains brief `150ms` state transitions on `color`, `background-color`, `border-color`, and `opacity` instead of abrupt `0.01ms` snapping; `@media print` isolates `#walk-in-queue-slip` and `.printable-ticket-pass` on crisp white archival stock.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** route every color through CSS semantic tokens in `app/globals.css` and verify contrast in both light and dark themes.
-- **Do** preserve keyboard focus indicators (`focus-visible:outline-2 focus-visible:outline-ring`) and `min-h-9`–`min-h-11` interactive touch targets.
-- **Do** maintain strict RA 10173 zero-PII protections on `/queue-display`, QR ticket codes, and kiosk queue slips.
+- **Do** route all surfaces and interactive controls through `app/globals.css` tokens so Light and Dark modes stay WCAG AA (`>= 4.5:1` normal text, `>= 3.0:1` large text & UI controls).
+- **Do** use `bg-brand` / `text-brand-foreground` and high-contrast `bg-gold` / `text-gold-foreground` badges on institutional mastheads instead of semi-transparent dark text on maroon.
+- **Do** keep `12px` (`text-xs`) as the absolute type floor, tabular numerals on all IDs/counters, and visible `2px` focus rings (`outline-ring`) across interactive elements.
 
 ### Don't:
-- **Don't** introduce raw `#hex` colors inside `app/` or `components/`.
-- **Don't** invent decorative claims or remove required workflow guardrails (3-day certificate lead time, 2-day Mass notice, max-5 pagination, soft-archiving).
-- **Don't** shrink mobile tap targets below usable ergonomic thresholds or strip dark-mode variants.
+- **Don't** place decorative uppercase eyebrow kickers above operational headings, stack nested cards inside cards, or leave ambient `shadow-xs` on resting containers.
+- **Don't** introduce raw `#hex` literals in `app/` or `components/` or add unapproved npm dependencies.
+- **Don't** compromise RA 10173 privacy guardrails (zero PII in QR payloads or `/queue-display`, soft-archiving only, private signed-URL document access).

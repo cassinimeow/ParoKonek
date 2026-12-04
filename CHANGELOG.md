@@ -2,6 +2,17 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Phase 15 — Impeccable UI Refinement & Accessibility Audit] - 2026-12-04 (`phase-15-ui-refinement`)
+
+### Added
+- **Impeccable Design Context & Living Spec (`PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json`, `.agents/skills/impeccable/`, `skills-lock.json`):** Installed `pbakaus/impeccable` v4.13.1 locally (without modifying `package.json`), established **The Liturgical Ledger** design direction (`Persuade` vs `Operate` modes), and documented finalized color tokens, tonal ramps, typography, and component CSS specs in `DESIGN.md` and `.impeccable/design.json`.
+
+### Changed
+- **Typography & Light/Dark Sanctuary Token Architecture (`app/layout.tsx`, `app/globals.css`):** Adopted `Source Serif 4` (`--font-display`), `Source Sans 3` (`--font-sans`), and `JetBrains Mono` (`--font-mono`) via `next/font/google`; replaced pastel pink dark-mode actions with **Sanctuary Gold** (`--primary: #e5b747` on `#201500`) alongside **Parish Maroon** (`--brand: #8b2131`) masthead tokens; added global skip-to-content link targeting `#main-content`, intentional `@media (prefers-reduced-motion: reduce)` `150ms` transitions, and clean `@media print` archival ticket isolation.
+- **Navigation, Calendar & Auth Accessibility Hardening (`components/public-header.tsx`, `components/parishioner-nav.tsx`, `components/portal/portal-frame.tsx`, `components/portal/portal-sidebar.tsx`, `components/date-picker-field.tsx`, `components/auth/auth-sheet.tsx`, `components/site-footer.tsx`, `components/pagination-controls.tsx`, `components/notifications/notification-bell.tsx`, `components/theme-toggle.tsx`):** Capped mobile bottom navigation to 4 items (`Home`, `Services`, `Ticket`, `Profile`), added Tab/Shift+Tab focus traps to mobile drawer & auth sheet, removed leaked environment key hints in `AuthSheet`, added arrow/Home/End roving keyboard navigation and `h-10` day cells to `DatePickerField`, and raised all sub-12px labels to `>= 12px`.
+- **Public, Parishioner, Walk-In Kiosk & 10-ft TV Display Refinement (`app/page.tsx`, `app/announcements/page.tsx`, `app/schedules/page.tsx`, `app/home/page.tsx`, `app/services/page.tsx`, `app/ticket/page.tsx`, `app/profile/page.tsx`, `app/walk-in/page.tsx`, `app/queue-display/page.tsx`, `components/ticket/qr-ticket-card.tsx`, `components/kiosk/walk-in-kiosk-wizard.tsx`, `components/kiosk/queue-display-board.tsx`, and forms):** Removed AI-slop eyebrow headers and nested box-in-box cards, redesigned `QrTicketCard` into a perforated claim-pass stub with a high-contrast `bg-gold` `"Ticket: Active"` masthead badge, balanced `/walk-in` Step 1 into Online Claim + 3-col Most Requested + 2×2 Other Certificates, and upgraded `/queue-display` TV typography and flashing `W-`/`C-` callout contrast.
+- **Staff Workspace & Detector Cleanup (`app/staff/page.tsx`, `app/staff/requests/[id]/page.tsx`, `components/staff/*`, `eslint.config.mjs`):** Removed redundant Admin Quick Tools & bottom Audit card strips from `/staff` (consolidated in `PortalSidebar`), added expandable `"Show all"` toggle on `WalkInQueuePanel`, added `#scanner-manual-code` autofocus on `"Scan Next"` in `QrScannerPanel`, removed `after:border-b-2` pseudo-underline on `SchedulesManager`, raised all remaining `text-[10px]`/`text-[11px]` badges/counters across staff components to `>= 12px`, and ignored `.agents/**` in `eslint.config.mjs`.
+
 ## [Phase 14 — Active Device Sessions, Remote Sign-Out & v2 UAT] - 2026-12-03 (`phase-14-device-sessions-uat`)
 
 ### Added

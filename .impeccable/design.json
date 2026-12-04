@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T22:30:00+08:00",
+  "title": "Design System: ParoKonek",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Sanctum Linen",
+        "canonical": "oklch(97.3% 0.011 82)",
+        "tonalRamp": ["#15100e", "#2b211c", "#473830", "#6c594f", "#9b877c", "#cbbcae", "#efe6d8", "#faf6ef"]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Umber Ink",
+        "canonical": "oklch(22.1% 0.016 32)",
+        "tonalRamp": ["#15100e", "#211916", "#392c27", "#56453e", "#79655d", "#a6938a", "#d6c8bf", "#f5efe6"]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Parish Maroon (Light) / Sanctuary Gold (Dark)",
+        "canonical": "oklch(34.5% 0.118 16)",
+        "tonalRamp": ["#2d070c", "#4a0e17", "#641622", "#7b1e2b", "#9b3342", "#bc5e6b", "#dc9ca5", "#f6e3e6"]
+      },
+      "brand": {
+        "role": "brand",
+        "displayName": "Parish Maroon Masthead",
+        "canonical": "oklch(34.5% 0.118 16)",
+        "tonalRamp": ["#2d070c", "#4a0e17", "#641622", "#7b1e2b", "#8b2131", "#ae3d4e", "#d37c89", "#f4dce0"]
+      },
+      "gold": {
+        "role": "accent",
+        "displayName": "Sanctuary Gold",
+        "canonical": "oklch(73.1% 0.146 82)",
+        "tonalRamp": ["#241800", "#453000", "#6f5008", "#a17514", "#d4a024", "#e5b747", "#f0d37e", "#faf0ca"]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Parchment Soft Fill",
+        "canonical": "oklch(92.4% 0.043 87)",
+        "tonalRamp": ["#2a1d06", "#352710", "#56411d", "#7b6032", "#a58650", "#cdb17e", "#ead8b0", "#f4e7c5"]
+      },
+      "destructive": {
+        "role": "semantic",
+        "displayName": "Liturgical Crimson Alert",
+        "canonical": "oklch(47.2% 0.178 27)",
+        "tonalRamp": ["#2b0603", "#560f09", "#861910", "#b42318", "#d64538", "#ee766b", "#f7b3ac", "#fde7e5"]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Olive Sanctuary Green",
+        "canonical": "oklch(47.8% 0.114 148)",
+        "tonalRamp": ["#062814", "#0c4222", "#12572e", "#176938", "#2d8d54", "#55b87d", "#8fd8ad", "#daf4e5"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Source Serif 4 Display", "purpose": "Editorial landing and page masthead titles." },
+      "headline": { "displayName": "Source Serif 4 Section", "purpose": "Section headings and service directory headings." },
+      "title": { "displayName": "Source Sans 3 Title", "purpose": "Card headings and operational queue titles." },
+      "body": { "displayName": "Source Sans 3 Body", "purpose": "Primary interface labels, form instructions, and announcements prose." },
+      "label": { "displayName": "Source Sans 3 Kicker", "purpose": "Uppercase tracked table headers and field group labels (>=12px)." },
+      "mono": { "displayName": "JetBrains Mono", "purpose": "Reference numbers, QR ticket codes, queue numbers, and tabular counts." }
+    },
+    "shadows": [
+      { "name": "hairline", "value": "0 0 0 1px var(--border)", "purpose": "Flat card, table, and pass surface framing without ambient shadow bloat." },
+      { "name": "modal-backdrop", "value": "color-mix(in oklch, black 50%, transparent)", "purpose": "Native dialog and mobile slide-over drawer scrim." }
+    ],
+    "motion": [
+      { "name": "reduced-state", "value": "150ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Retained color/background/border/opacity feedback under prefers-reduced-motion." },
+      { "name": "interactive-hover", "value": "150ms ease", "purpose": "Crisp control background and border transitions on buttons and tabs." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action button in Parish Maroon (light) or Sanctuary Gold (dark) with 40px minimum hit height.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Create Account to Request<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 20px;border:none;border-radius:var(--radius-md);background:var(--primary);color:var(--primary-foreground);font:600 14px/1.25 var(--font-sans),system-ui,sans-serif;cursor:pointer;transition:opacity .15s ease}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Outline Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral archival button for secondary navigation and non-destructive actions.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">View Schedules &amp; Contact</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--background);color:var(--foreground);font:600 14px/1.25 var(--font-sans),system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease}.ds-btn-secondary:hover{background:var(--accent);color:var(--accent-foreground)}.ds-btn-secondary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Ledger Text Input",
+      "kind": "input",
+      "description": "Accessible 44px tall input with explicit focus ring and contrast-safe hairline border.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"e.g. PK-2026-00425\" aria-label=\"Reference number\" />",
+      "css": ".ds-input{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--input);border-radius:var(--radius-md);background:var(--background);color:var(--foreground);font:400 14px/1.4 var(--font-sans),system-ui,sans-serif}.ds-input::placeholder{color:var(--muted-foreground)}.ds-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Portal Nav Pill",
+      "kind": "nav",
+      "description": "Header and portal navigation item highlighting the active route.",
+      "html": "<a class=\"ds-nav-link ds-nav-active\" href=\"#ticket\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 10h18\"/></svg><span>My Ticket</span></a>",
+      "css": ".ds-nav-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:var(--radius-md);font:600 13px/1.2 var(--font-sans),system-ui,sans-serif;text-decoration:none;color:var(--muted-foreground);transition:background-color .15s ease,color .15s ease}.ds-nav-link:hover{background:var(--accent);color:var(--accent-foreground)}.ds-nav-active{background:var(--primary);color:var(--primary-foreground)}.ds-nav-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Sanctuary Gold Status Chip",
+      "kind": "chip",
+      "description": "High-contrast Sanctuary Gold badge designed for Parish Maroon mastheads and active passes.",
+      "html": "<span class=\"ds-chip-gold\">Ticket: Active</span>",
+      "css": ".ds-chip-gold{display:inline-flex;align-items:center;padding:4px 10px;border-radius:var(--radius-md);background:var(--gold);color:var(--gold-foreground);font:600 12px/1.2 var(--font-sans),system-ui,sans-serif}"
+    },
+    {
+      "name": "Official QR Claim Pass Header",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Archival claim pass masthead combining Parish Maroon surface, Sanctuary Gold bottom rule, and high-contrast gold badge.",
+      "html": "<div class=\"ds-pass-card\"><div class=\"ds-pass-head\"><div><p class=\"ds-pass-kicker\">ParoKonek Official Claim Pass</p><p class=\"ds-pass-sub\">Nuestra Señora de Salvacion Parish</p></div><span class=\"ds-chip-gold\">Ticket: Active</span></div><div class=\"ds-pass-body\"><span class=\"ds-pass-code\">PKT-8492-K7MN-3PQR</span></div></div>",
+      "css": ".ds-pass-card{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);color:var(--card-foreground)}.ds-pass-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--brand);color:var(--brand-foreground);border-bottom:2px solid var(--gold)}.ds-pass-kicker{margin:0;font:700 12px/1.2 var(--font-sans),sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-pass-sub{margin:2px 0 0;font:400 12px/1.2 var(--font-sans),sans-serif;opacity:.9}.ds-pass-body{padding:16px 20px}.ds-pass-code{display:inline-block;padding:4px 12px;border-radius:var(--radius-md);background:var(--muted);color:var(--foreground);font:700 14px/1.3 var(--font-mono),monospace;font-variant-numeric:tabular-nums}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Liturgical Ledger",
+    "overview": "ParoKonek balances the warmth of a Filipino Catholic parish archive with the clarity and speed of a municipal counter desk. Grounded in Sanctum Linen (#faf6ef) daylight surfaces and deep Sanctuary Umber (#15100e) dark surfaces, the system pairs scholarly Source Serif 4 headings with disciplined Source Sans 3 controls and JetBrains Mono tabular ticket/reference identifiers. Light mode anchors authority in Parish Maroon (#7b1e2b), while dark mode replaces low-contrast pastels with high-contrast Sanctuary Gold (#e5b747) interactive actions alongside rich Parish Maroon (#8b2131) structural mastheads.",
+    "keyCharacteristics": [
+      "Dual operating posture: Persuade (/ public portal with editorial Source Serif 4 hierarchy and hairline liturgical steps) vs Operate (/home, /services/*, /ticket, /profile, /walk-in, /queue-display, /staff/* with flat single-surface discipline and high-density clarity).",
+      "Strict semantic token discipline in app/globals.css with zero hard-coded #hex literals in JSX/TSX and WCAG AA contrast verified across light and dark themes.",
+      "Printable archival paper geometry (rounded-md / rounded-lg built on --radius: 0.5rem), tabular numerals on all KPI metrics, ticket codes, and queue monitors, and accessible keyboard focus management across navigation, calendars, drawers, and dialogs."
+    ],
+    "rules": [
+      {
+        "name": "The Zero-Hex-In-JSX Rule",
+        "body": "All React components and pages consume semantic CSS tokens (bg-card, text-primary, bg-brand, border-border) defined in app/globals.css; no raw #hex colors live in app/ or components/.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat Resting Surface Rule",
+        "body": "Resting cards, queue lists, and table wrappers rely on crisp 1px solid var(--border) edges and tonal separation rather than ambient shadow-xs or nested cards-in-cards.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Minimum Legibility Floor Rule",
+        "body": "All visible UI text, status chips, counters, and helper copy use text-xs (12px) or larger; zero text-[10px] or text-[11px] micro-labels appear anywhere in the codebase.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do route all surfaces and interactive controls through app/globals.css tokens so Light and Dark modes stay WCAG AA (>= 4.5:1 normal text, >= 3.0:1 large text & UI controls).",
+      "Do use bg-brand / text-brand-foreground and high-contrast bg-gold / text-gold-foreground badges on institutional mastheads instead of semi-transparent dark text on maroon.",
+      "Do keep 12px (text-xs) as the absolute type floor, tabular numerals on all IDs/counters, and visible 2px focus rings (outline-ring) across interactive elements."
+    ],
+    "donts": [
+      "Don't place decorative uppercase eyebrow kickers above operational headings, stack nested cards inside cards, or leave ambient shadow-xs on resting containers.",
+      "Don't introduce raw #hex literals in app/ or components/ or add unapproved npm dependencies.",
+      "Don't compromise RA 10173 privacy guardrails (zero PII in QR payloads or /queue-display, soft-archiving only, private signed-URL document access)."
+    ]
+  }
+}
