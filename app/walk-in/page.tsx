@@ -45,23 +45,23 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
           <PublicHeader user={user} />
         </Suspense>
 
-        <main className="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-12 sm:px-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-12 focus:outline-none sm:px-6"
+        >
           <section
             aria-labelledby="kiosk-locked-heading"
-            className="w-full space-y-5 rounded-2xl border border-border bg-card p-6 text-center shadow-xs sm:p-10"
+            className="w-full space-y-5 rounded-lg border border-border bg-card p-6 text-center sm:p-10"
           >
-            <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">
+            <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-lg bg-secondary text-primary">
               <LockKeyhole className="h-7 w-7" aria-hidden="true" />
             </div>
 
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                Parish Office Access Only
-              </p>
               <h1
                 id="kiosk-locked-heading"
-                className="text-2xl font-bold tracking-tight text-foreground"
+                className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
                 Parish Office Kiosk Only
               </h1>
@@ -127,6 +127,7 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
       title: live?.display_name ?? service.title,
       shortLabel: service.shortLabel,
       category: service.category,
+      tier: service.tier,
       summary: service.kioskSummary ?? service.summary,
       isAccepting: live ? live.is_accepting_requests : true,
     };
@@ -137,7 +138,7 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {isLockedKiosk ? (
-        <header className="border-b border-border bg-card px-4 py-3 shadow-xs sm:px-6 print:hidden">
+        <header className="border-b-2 border-gold bg-brand px-4 py-3 text-brand-foreground sm:px-6 print:hidden">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Image
@@ -145,20 +146,20 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
                 alt="ParoKonek Logo"
                 width={38}
                 height={38}
-                className="h-9 w-9 rounded-lg border border-border bg-white object-cover"
+                className="h-9 w-9 rounded-md border border-border bg-white object-cover"
               />
               <div>
-                <p className="text-sm font-bold text-primary">
+                <p className="font-display text-base font-bold leading-tight">
                   {PARISH_INFO.systemName} Office Kiosk
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs opacity-90">
                   {PARISH_INFO.name}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="hidden rounded-full bg-success/15 px-3 py-1 text-xs font-semibold text-success sm:inline-flex">
+              <span className="hidden rounded-md bg-background/15 px-3 py-1 text-xs font-semibold sm:inline-flex">
                 Active Office Kiosk
               </span>
               <ThemeToggle />
@@ -175,14 +176,15 @@ export default async function WalkInKioskPage(): Promise<React.ReactElement> {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <header className="space-y-1.5 rounded-2xl border border-border bg-card p-6 shadow-xs print:hidden">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-            <Accessibility className="h-4 w-4" aria-hidden="true" />
-            Parish Kiosk &amp; Walk-In Assistance
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Walk-In Service Request
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
+      >
+        <header className="space-y-1.5 border-b border-border pb-4 print:hidden">
+          <h1 className="font-display flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <Accessibility className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+            <span>Walk-In Service Request</span>
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
             Quick counter queue request for walk-in and elderly visitors. No

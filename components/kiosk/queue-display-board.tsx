@@ -58,6 +58,8 @@ export function QueueDisplayBoard({
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [confirmExitTv, setConfirmExitTv] = React.useState(false);
   const [exitingTv, setExitingTv] = React.useState(false);
+  const [justCalledFlash, setJustCalledFlash] = React.useState(false);
+  const lastPrimaryQueueRef = React.useRef<string | null>(null);
 
   const handleExitTvMode = async () => {
     setExitingTv(true);
@@ -117,10 +119,25 @@ export function QueueDisplayBoard({
     (entry) => entry.queueStatus === "completed"
   ).length;
 
+  const primaryQueueKey = primaryServing?.queueNumber ?? null;
+  React.useEffect(() => {
+    if (
+      primaryQueueKey &&
+      lastPrimaryQueueRef.current &&
+      lastPrimaryQueueRef.current !== primaryQueueKey
+    ) {
+      setJustCalledFlash(true);
+      const t = window.setTimeout(() => setJustCalledFlash(false), 3000);
+      lastPrimaryQueueRef.current = primaryQueueKey;
+      return () => window.clearTimeout(t);
+    }
+    lastPrimaryQueueRef.current = primaryQueueKey;
+  }, [primaryQueueKey]);
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {/* TV Monitor Header Bar */}
-      <header className="border-b border-border bg-card px-6 py-4 shadow-xs">
+      <header className="border-b-2 border-gold bg-brand px-6 py-4 text-brand-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <Image
@@ -128,26 +145,26 @@ export function QueueDisplayBoard({
               alt="ParoKonek Logo"
               width={48}
               height={48}
-              className="h-12 w-12 rounded-xl border border-border bg-white object-cover"
+              className="h-12 w-12 rounded-md border border-border bg-white object-cover"
             />
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-primary">
+              <p className="text-xs font-bold uppercase tracking-wider text-gold">
                 {PARISH_INFO.systemName} · Parish Office Queue Monitor
               </p>
-              <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+              <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
                 {PARISH_INFO.name}
               </h1>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-right">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-right text-card-foreground">
               <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
               <div>
-                <p className="font-mono text-lg font-extrabold text-foreground tabular-nums">
+                <p className="font-mono text-lg font-extrabold tabular-nums">
                   {clockLabel}
                 </p>
-                <p className="text-[11px] font-medium text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   {todayReadable}
                 </p>
               </div>
@@ -161,7 +178,7 @@ export function QueueDisplayBoard({
               aria-label={
                 isFullscreen ? "Exit fullscreen display" : "Enter fullscreen display"
               }
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold text-card-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -177,12 +194,18 @@ export function QueueDisplayBoard({
       </header>
 
       {/* Main 16:9 Split Board */}
-      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-6 py-6 lg:grid-cols-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-6 py-6 focus:outline-none lg:grid-cols-12"
+      >
         {/* Left: NOW SERVING Hero Panel */}
         <section
           aria-live="polite"
           aria-labelledby="now-serving-heading"
-          className="flex flex-col justify-between rounded-3xl border-2 border-primary bg-card p-8 shadow-sm lg:col-span-7"
+          className={`flex flex-col justify-between rounded-xl border-2 bg-card p-8 transition-colors lg:col-span-7 ${
+            justCalledFlash ? "border-gold" : "border-primary"
+          }`}
         >
           <div className="flex items-center justify-between gap-2">
             <h2
@@ -192,7 +215,7 @@ export function QueueDisplayBoard({
               <Volume2 className="h-6 w-6" aria-hidden="true" />
               <span>Now Serving</span>
             </h2>
-            <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+            <span className="rounded-md bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground sm:text-sm">
               Parish Office Counter
             </span>
           </div>
@@ -201,7 +224,7 @@ export function QueueDisplayBoard({
             <div className="my-auto space-y-4 py-8 text-center">
               <div className="flex justify-center">
                 <span
-                  className={`inline-flex rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                  className={`inline-flex rounded-md px-3.5 py-1 text-xs font-bold uppercase tracking-wider sm:text-sm ${
                     primaryServing.queueNumber.startsWith("C-")
                       ? "bg-info/15 text-info"
                       : "bg-secondary text-secondary-foreground"
@@ -212,13 +235,13 @@ export function QueueDisplayBoard({
                     : "Walk-In Request"}
                 </span>
               </div>
-              <p className="font-mono text-7xl font-black tracking-tight text-primary sm:text-8xl lg:text-9xl">
+              <p className="font-mono text-7xl font-black tracking-tight tabular-nums text-primary sm:text-8xl lg:text-9xl">
                 {primaryServing.queueNumber}
               </p>
-              <p className="text-2xl font-bold text-foreground sm:text-3xl">
+              <p className="font-display text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
                 {formatServiceTypeLabel(primaryServing.serviceType)}
               </p>
-              <p className="mx-auto max-w-md rounded-xl bg-accent/60 px-4 py-2.5 text-sm font-semibold text-accent-foreground sm:text-base">
+              <p className="mx-auto max-w-lg rounded-lg bg-accent/70 px-4 py-3 text-sm font-semibold text-accent-foreground sm:text-base lg:text-lg">
                 {primaryServing.queueNumber.startsWith("C-")
                   ? "Please proceed to the parish counter and present your QR pass and valid physical ID."
                   : "Please proceed to the parish counter and present a valid physical ID."}
@@ -229,7 +252,7 @@ export function QueueDisplayBoard({
               <p className="font-mono text-5xl font-black text-muted-foreground sm:text-6xl">
                 — — —
               </p>
-              <p className="text-lg font-bold text-foreground sm:text-xl">
+              <p className="font-display text-xl font-bold text-foreground sm:text-2xl">
                 Ready for Counter Visitors
               </p>
               <p className="text-sm text-muted-foreground sm:text-base">
@@ -242,19 +265,19 @@ export function QueueDisplayBoard({
 
           {alsoServing.length > 0 && (
             <div className="border-t border-border pt-4">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:text-sm">
                 Also Being Assisted
               </p>
               <div className="flex flex-wrap gap-2">
                 {alsoServing.map((entry) => (
                   <div
                     key={entry.requestId}
-                    className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-secondary/40 px-3.5 py-2"
+                    className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-secondary/40 px-3.5 py-2"
                   >
-                    <span className="font-mono text-lg font-extrabold text-primary">
+                    <span className="font-mono text-xl font-extrabold text-primary">
                       {entry.queueNumber}
                     </span>
-                    <span className="text-xs font-semibold text-foreground">
+                    <span className="text-sm font-semibold text-foreground">
                       {formatServiceTypeLabel(entry.serviceType)}
                     </span>
                   </div>
@@ -268,25 +291,25 @@ export function QueueDisplayBoard({
         <div className="flex flex-col gap-6 lg:col-span-5">
           {/* Waiting & Served KPIs */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:text-sm">
                 <Users className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>Waiting</span>
               </p>
-              <p className="mt-2 font-mono text-4xl font-black text-foreground tabular-nums">
+              <p className="mt-2 font-mono text-4xl font-black text-foreground tabular-nums lg:text-5xl">
                 {waiting.length}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:text-sm">
                 <CheckCircle2
                   className="h-4 w-4 text-success"
                   aria-hidden="true"
                 />
                 <span>Served Today</span>
               </p>
-              <p className="mt-2 font-mono text-4xl font-black text-success tabular-nums">
+              <p className="mt-2 font-mono text-4xl font-black text-success tabular-nums lg:text-5xl">
                 {completedToday}
               </p>
             </div>
@@ -295,7 +318,7 @@ export function QueueDisplayBoard({
           {/* UP NEXT List */}
           <section
             aria-labelledby="up-next-heading"
-            className="flex flex-1 flex-col rounded-3xl border border-border bg-card p-6 shadow-xs"
+            className="flex flex-1 flex-col rounded-xl border border-border bg-card p-6"
           >
             <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
               <h2
@@ -304,13 +327,13 @@ export function QueueDisplayBoard({
               >
                 Up Next
               </h2>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground sm:text-sm">
                 Next {Math.min(waiting.length, 6)} in line
               </span>
             </div>
 
             {waiting.length === 0 ? (
-              <div className="my-auto py-10 text-center text-sm text-muted-foreground">
+              <div className="my-auto py-10 text-center text-base text-muted-foreground">
                 No waiting walk-in numbers in line right now.
               </div>
             ) : (
@@ -318,17 +341,17 @@ export function QueueDisplayBoard({
                 {waiting.slice(0, 6).map((entry, idx) => (
                   <li
                     key={entry.requestId}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background px-4 py-3"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-muted-foreground tabular-nums">
+                      <span className="text-sm font-bold text-muted-foreground tabular-nums">
                         #{idx + 1}
                       </span>
-                      <span className="font-mono text-2xl font-black text-primary">
+                      <span className="font-mono text-2xl font-black tabular-nums text-primary lg:text-3xl">
                         {entry.queueNumber}
                       </span>
                       <span
-                        className={`hidden rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-flex ${
+                        className={`hidden rounded-md px-2 py-0.5 text-xs font-semibold sm:inline-flex ${
                           entry.queueNumber.startsWith("C-")
                             ? "bg-info/15 text-info"
                             : "bg-secondary text-secondary-foreground"
@@ -339,7 +362,7 @@ export function QueueDisplayBoard({
                           : "Walk-In"}
                       </span>
                     </div>
-                    <span className="text-right text-sm font-semibold text-foreground">
+                    <span className="text-right text-base font-semibold text-foreground lg:text-lg">
                       {formatServiceTypeLabel(entry.serviceType)}
                     </span>
                   </li>
@@ -351,8 +374,8 @@ export function QueueDisplayBoard({
       </main>
 
       {/* Office Hours Footer */}
-      <footer className="border-t border-border bg-card px-6 py-3">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+      <footer className="border-t border-border bg-card px-6 py-3.5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <span>
             <strong className="text-foreground">Parish Office Hours:</strong>{" "}
             {officeHoursSummary}
@@ -375,14 +398,14 @@ export function QueueDisplayBoard({
                       type="button"
                       disabled={exitingTv}
                       onClick={() => void handleExitTvMode()}
-                      className="rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:opacity-90"
+                      className="rounded-md bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground hover:opacity-90"
                     >
                       {exitingTv ? "Locking..." : "Confirm Exit TV Mode"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmExitTv(false)}
-                      className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-accent"
+                      className="rounded-md border border-border px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-accent"
                     >
                       Cancel
                     </button>
