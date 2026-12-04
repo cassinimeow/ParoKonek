@@ -50,6 +50,7 @@ export function QrScannerPanel({
   const router = useRouter();
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const manualInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const [cameraActive, setCameraActive] = React.useState(false);
   const [cameraBusy, setCameraBusy] = React.useState(false);
@@ -314,13 +315,16 @@ export function QrScannerPanel({
     setClaimError(null);
     setConfirmIdVerified(false);
     setAmountInput("");
+    window.setTimeout(() => {
+      manualInputRef.current?.focus();
+    }, 0);
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Left: Camera Scanner & Manual Lookup */}
       <section className="space-y-5 lg:col-span-5">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
+        <div className="rounded-lg border border-border bg-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-foreground">
@@ -367,7 +371,7 @@ export function QrScannerPanel({
                 <p className="mt-3 text-xs font-medium text-foreground">
                   Camera viewfinder is paused
                 </p>
-                <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
+                <p className="mt-1 max-w-xs text-xs text-muted-foreground">
                   Click Start Camera to scan with your device webcam, upload a QR
                   screenshot, or enter the code manually below.
                 </p>
@@ -403,7 +407,7 @@ export function QrScannerPanel({
               <ImageUp className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>Scan QR Image File</span>
             </button>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               RA 10173: QR encodes ticket token only
             </span>
           </div>
@@ -412,7 +416,7 @@ export function QrScannerPanel({
         {/* Manual Code / Reference Fallback */}
         <form
           onSubmit={handleManualSubmit}
-          className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3"
+          className="rounded-lg border border-border bg-card p-5 space-y-3"
         >
           <div>
             <h2 className="text-sm font-bold text-foreground">
@@ -432,6 +436,7 @@ export function QrScannerPanel({
                 aria-hidden="true"
               />
               <input
+                ref={manualInputRef}
                 id="scanner-manual-code"
                 name="code"
                 type="text"
@@ -607,7 +612,7 @@ export function QrScannerPanel({
             {/* Parishioner Identity Details (for counter physical ID check) */}
             <div className="grid gap-4 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-2 text-xs">
               <div className="space-y-1">
-                <p className="font-semibold uppercase tracking-wider text-muted-foreground text-[11px]">
+                <p className="font-semibold uppercase tracking-wider text-muted-foreground text-xs">
                   Claimant Identity
                 </p>
                 <p className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground">
@@ -629,7 +634,7 @@ export function QrScannerPanel({
               </div>
 
               <div className="space-y-1">
-                <p className="font-semibold uppercase tracking-wider text-muted-foreground text-[11px]">
+                <p className="font-semibold uppercase tracking-wider text-muted-foreground text-xs">
                   Schedule &amp; Validity
                 </p>
                 <p className="flex items-center gap-1.5 text-foreground font-medium">
@@ -660,8 +665,8 @@ export function QrScannerPanel({
             </div>
 
             {/* Service Payload Summary */}
-            <div className="rounded-xl border border-border bg-background/60 p-4 text-xs space-y-2">
-              <p className="font-semibold uppercase tracking-wider text-muted-foreground text-[11px]">
+            <div className="rounded-lg border border-border bg-background/60 p-4 text-xs space-y-2">
+              <p className="font-semibold uppercase tracking-wider text-muted-foreground text-xs">
                 Request Details
               </p>
               {isCertificateServiceType(result.request.serviceType) ? (

@@ -459,8 +459,8 @@ export function AnnouncementsManager({
 
           {activePreviewUrl && (
             <div className="space-y-3 pt-1">
-              <div className="overflow-hidden rounded-xl border border-border bg-card">
-                <p className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+              <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <p className="border-b border-border bg-muted/40 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                   {selectedFile
                     ? `Selected Preview: ${selectedFile.name}`
                     : "Current Cover Image"}
@@ -493,7 +493,7 @@ export function AnnouncementsManager({
                         ? "polite"
                         : "off"
                     }
-                    className={`text-[11px] font-medium tabular-nums ${
+                    className={`text-xs font-medium tabular-nums ${
                       imageAlt.length >= MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS
                         ? "text-destructive"
                         : imageAlt.length >= MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS - 20

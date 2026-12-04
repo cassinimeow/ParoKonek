@@ -290,7 +290,7 @@ export function ClaimedTicketsHistory({
                       </Link>
                     )}
                     {ticket.serviceType && (
-                      <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+                      <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                         {formatServiceTypeLabel(ticket.serviceType)}
                       </span>
                     )}

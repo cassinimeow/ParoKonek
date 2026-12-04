@@ -2,7 +2,7 @@ import * as React from "react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Monitor, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Monitor } from "lucide-react";
 import {
   QueueDisplayBoard,
   type PublicQueueDisplayEntry,

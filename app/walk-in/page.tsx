@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Accessibility, ArrowLeft, LockKeyhole, ShieldAlert } from "lucide-react";
+import { Accessibility, ArrowLeft, LockKeyhole } from "lucide-react";
 import {
   WalkInKioskWizard,
   type KioskServiceOption,

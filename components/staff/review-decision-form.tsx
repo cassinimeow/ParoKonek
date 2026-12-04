@@ -360,7 +360,7 @@ export function ReviewDecisionForm({
 
             {upcomingValidDates.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Quick-Pick Open Dates
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -382,7 +382,7 @@ export function ReviewDecisionForm({
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Approving issues a QR claim pass valid for 7 working days and notifies the parishioner by email.
             </p>
           </div>
@@ -390,7 +390,7 @@ export function ReviewDecisionForm({
 
         {decision === "return" && (
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Quick Remark Templates
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -428,7 +428,7 @@ export function ReviewDecisionForm({
                   ? "polite"
                   : "off"
               }
-              className={`text-[11px] font-medium tabular-nums ${
+              className={`text-xs font-medium tabular-nums ${
                 staffRemarks.length >= MAX_STAFF_REMARKS_CHARS
                   ? "text-destructive"
                   : staffRemarks.length >= MAX_STAFF_REMARKS_CHARS - 20
