@@ -467,7 +467,7 @@ export function NotificationBell({
             : "Notifications"
         }
         data-testid="notification-bell-button"
-        className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+        className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
           isOpen
             ? "border-primary/40 bg-accent text-accent-foreground"
             : "border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
@@ -477,7 +477,7 @@ export function NotificationBell({
         {unreadCount > 0 && (
           <span
             data-testid="notification-unread-badge"
-            className="absolute -right-1 -top-1 inline-flex min-w-4.5 items-center justify-center rounded-full bg-primary px-1 py-0.5 text-[10px] font-bold leading-none text-primary-foreground shadow-xs"
+            className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-brand-foreground"
           >
             {badgeLabel}
           </span>
@@ -501,7 +501,7 @@ export function NotificationBell({
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-foreground">Notifications</h2>
                 {unreadCount > 0 && (
-                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
                     {unreadCount} new
                   </span>
                 )}
@@ -597,7 +597,7 @@ export function NotificationBell({
                   <p className="text-xs font-semibold text-foreground">
                     You&apos;re all caught up
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {userRole === "staff" || userRole === "admin"
                       ? "New parish requests and resubmissions will appear here right away."
                       : "Updates when your request is submitted, returned, approved, or completed appear here."}
@@ -623,7 +623,7 @@ export function NotificationBell({
                             <span className="truncate text-xs font-bold text-foreground">
                               {item.title}
                             </span>
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground">
                               {formatRelativeNotificationTime(item.createdAt)}
                             </span>
                           </div>

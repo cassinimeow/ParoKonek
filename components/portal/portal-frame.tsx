@@ -45,7 +45,13 @@ export function PortalFrame({
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
-        <main className={contentClassName}>{children}</main>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`${contentClassName} focus:outline-none`}
+        >
+          {children}
+        </main>
       </div>
 
       {footer ?? <SiteFooter />}

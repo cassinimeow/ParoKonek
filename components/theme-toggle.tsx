@@ -28,8 +28,8 @@ export function ThemeToggle({
           ? `Switch to ${isDark ? "light" : "dark"} mode`
           : "Toggle color theme"
       }
-      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-lg border border-border bg-card text-sm font-medium text-card-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-        showLabelOnMobile ? "px-3 py-2" : "px-2.5 py-1.5 sm:px-3 sm:py-2"
+      className={`inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-md border border-border bg-card text-sm font-medium text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+        showLabelOnMobile ? "px-3 py-2" : "px-2.5 py-2 sm:px-3"
       }`}
     >
       {mounted ? (

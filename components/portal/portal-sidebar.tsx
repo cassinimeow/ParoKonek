@@ -27,6 +27,7 @@ export function PortalSidebar({
   onClose,
 }: PortalSidebarProps): React.ReactElement {
   const pathname = usePathname();
+  const drawerRef = React.useRef<HTMLElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
   const wasOpenRef = React.useRef(false);
@@ -57,6 +58,24 @@ export function PortalSidebar({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
+        return;
+      }
+      if (event.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -97,25 +116,26 @@ export function PortalSidebar({
 
       {/* Slide-in left drawer */}
       <aside
+        ref={drawerRef}
         aria-label="Portal drawer"
         className={`relative z-10 flex h-full w-full max-w-xs flex-col overflow-y-auto border-r border-border bg-card text-card-foreground shadow-2xl transition-transform duration-200 ease-out ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Drawer Header */}
-        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-5 py-4 backdrop-blur-md">
+        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-5 py-4 backdrop-blur-sm">
           <div className="flex items-center gap-2.5">
             <Image
               src="/parokonek-logo.jpg"
               alt="ParoKonek Logo"
               width={36}
               height={36}
-              className="h-9 w-9 rounded-lg border border-border bg-white object-cover"
+              className="h-9 w-9 rounded-md border border-border bg-white object-cover"
             />
             <div>
               <h2
                 id="portal-drawer-title"
-                className="text-base font-bold tracking-tight text-primary"
+                className="font-display text-base font-bold tracking-tight text-primary"
               >
                 {PARISH_INFO.systemName} Menu
               </h2>
@@ -139,7 +159,7 @@ export function PortalSidebar({
         {/* Drawer Body */}
         <div className="flex-1 space-y-5 p-4">
           <section className="space-y-1.5">
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Parish Pages
             </p>
             <nav
@@ -174,7 +194,7 @@ export function PortalSidebar({
 
           {!isStaffOrAdmin && (
             <section className="space-y-1.5 border-t border-border pt-4">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Parishioner Portal
               </p>
               <nav
@@ -194,9 +214,9 @@ export function PortalSidebar({
                       href={item.href}
                       onClick={onClose}
                       aria-current={isActive ? "page" : undefined}
-                      className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      className={`inline-flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         isActive
-                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          ? "bg-primary font-semibold text-primary-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >
@@ -211,7 +231,7 @@ export function PortalSidebar({
 
           {isStaffOrAdmin && (
             <section className="space-y-1.5 border-t border-border pt-4">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Staff Workspace
               </p>
               <nav
@@ -230,9 +250,9 @@ export function PortalSidebar({
                       href={item.href}
                       onClick={onClose}
                       aria-current={isActive ? "page" : undefined}
-                      className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      className={`inline-flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         isActive
-                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          ? "bg-primary font-semibold text-primary-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >
@@ -272,7 +292,7 @@ export function PortalSidebar({
 
           {isAdmin && (
             <section className="space-y-1.5 border-t border-border pt-4">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Administration
               </p>
               <nav
@@ -291,9 +311,9 @@ export function PortalSidebar({
                       href={item.href}
                       onClick={onClose}
                       aria-current={isActive ? "page" : undefined}
-                      className={`inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      className={`inline-flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         isActive
-                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          ? "bg-primary font-semibold text-primary-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >

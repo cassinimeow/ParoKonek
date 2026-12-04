@@ -41,7 +41,7 @@ export function PaginationControls({
   return (
     <nav
       aria-label={ariaLabel}
-      className={`flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs shadow-xs sm:flex-row sm:items-center sm:justify-between ${className}`}
+      className={`flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${className}`}
     >
       <p className="text-muted-foreground tabular-nums">
         Showing{" "}
@@ -55,7 +55,7 @@ export function PaginationControls({
 
       {totalPages > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium text-muted-foreground tabular-nums">
+          <span className="mr-1 text-xs font-medium text-muted-foreground tabular-nums">
             Page {currentPage} of {totalPages}
           </span>
 
@@ -64,7 +64,7 @@ export function PaginationControls({
             disabled={currentPage <= 1}
             onClick={() => onPageChange(currentPage - 1)}
             aria-label="Previous page"
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-10 items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Previous</span>
@@ -77,7 +77,7 @@ export function PaginationControls({
                   <span
                     key={`ellipsis-${idx}`}
                     aria-hidden="true"
-                    className="inline-flex min-h-9 min-w-7 items-center justify-center px-1 text-muted-foreground select-none"
+                    className="inline-flex min-h-10 min-w-7 items-center justify-center px-1 text-muted-foreground select-none"
                   >
                     …
                   </span>
@@ -92,9 +92,9 @@ export function PaginationControls({
                   onClick={() => onPageChange(entry)}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={`Page ${entry}`}
-                  className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                     isActive
-                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
                   }`}
                 >
@@ -109,7 +109,7 @@ export function PaginationControls({
             disabled={currentPage >= totalPages}
             onClick={() => onPageChange(currentPage + 1)}
             aria-label="Next page"
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-10 items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>Next</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

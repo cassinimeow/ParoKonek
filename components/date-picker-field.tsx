@@ -109,6 +109,7 @@ export function DatePickerField({
   const popoverId = `${id}-calendar-popover`;
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
+  const dayRefs = React.useRef<Record<number, HTMLButtonElement | null>>({});
 
   const todayIso = React.useMemo(() => getTodayManilaIsoClient(), []);
   const todayParts = React.useMemo(
@@ -204,21 +205,37 @@ export function DatePickerField({
   const firstDayOfWeek = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
 
-  const isDateDisabled = (iso: string, dow: number): { disabled: boolean; reason?: string } => {
-    if (minDateIso && iso < minDateIso) {
-      return { disabled: true, reason: `Earliest allowed date is ${formatDisplayValue(minDateIso)}` };
-    }
-    if (maxDateIso && iso > maxDateIso) {
-      return { disabled: true, reason: `Latest allowed date is ${formatDisplayValue(maxDateIso)}` };
-    }
-    if (disabledDates && iso in disabledDates) {
-      return { disabled: true, reason: `Parish closed: ${disabledDates[iso]}` };
-    }
-    if (allowedDaysOfWeek && allowedDaysOfWeek.length > 0 && !allowedDaysOfWeek.includes(dow)) {
-      return { disabled: true, reason: "No active Mass schedule on this weekday" };
-    }
-    return { disabled: false };
-  };
+  const isDateDisabled = React.useCallback(
+    (iso: string, dow: number): { disabled: boolean; reason?: string } => {
+      if (minDateIso && iso < minDateIso) {
+        return {
+          disabled: true,
+          reason: `Earliest allowed date is ${formatDisplayValue(minDateIso)}`,
+        };
+      }
+      if (maxDateIso && iso > maxDateIso) {
+        return {
+          disabled: true,
+          reason: `Latest allowed date is ${formatDisplayValue(maxDateIso)}`,
+        };
+      }
+      if (disabledDates && iso in disabledDates) {
+        return { disabled: true, reason: `Parish closed: ${disabledDates[iso]}` };
+      }
+      if (
+        allowedDaysOfWeek &&
+        allowedDaysOfWeek.length > 0 &&
+        !allowedDaysOfWeek.includes(dow)
+      ) {
+        return {
+          disabled: true,
+          reason: "No active Mass schedule on this weekday",
+        };
+      }
+      return { disabled: false };
+    },
+    [minDateIso, maxDateIso, disabledDates, allowedDaysOfWeek]
+  );
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -249,6 +266,56 @@ export function DatePickerField({
     setIsOpen(false);
     triggerRef.current?.focus();
   };
+
+  const handleDayGridKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    day: number
+  ) => {
+    let delta = 0;
+    if (event.key === "ArrowLeft") delta = -1;
+    else if (event.key === "ArrowRight") delta = 1;
+    else if (event.key === "ArrowUp") delta = -7;
+    else if (event.key === "ArrowDown") delta = 7;
+    else if (event.key === "Home") {
+      const dow = (firstDayOfWeek + day - 1) % 7;
+      delta = -dow;
+    } else if (event.key === "End") {
+      const dow = (firstDayOfWeek + day - 1) % 7;
+      delta = 6 - dow;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    let targetDay = Math.min(daysInMonth, Math.max(1, day + delta));
+    const step = delta >= 0 ? 1 : -1;
+    while (targetDay >= 1 && targetDay <= daysInMonth) {
+      const btn = dayRefs.current[targetDay];
+      if (btn && !btn.disabled) {
+        btn.focus();
+        return;
+      }
+      targetDay += step;
+    }
+  };
+
+  const firstFocusableDay = React.useMemo(() => {
+    const selectedParts = parseIsoParts(value);
+    if (
+      selectedParts &&
+      selectedParts.year === viewYear &&
+      selectedParts.monthIdx === viewMonth
+    ) {
+      return selectedParts.day;
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const iso = toIsoDate(viewYear, viewMonth, d);
+      const dow = (firstDayOfWeek + d - 1) % 7;
+      const check = isDateDisabled(iso, dow);
+      if (!check.disabled) return d;
+    }
+    return 1;
+  }, [value, viewYear, viewMonth, daysInMonth, firstDayOfWeek, isDateDisabled]);
 
   const handleApplyApproximate = () => {
     const formatted = approxMonth ? `${approxMonth} ${viewYear}` : `${viewYear}`;
@@ -314,7 +381,7 @@ export function DatePickerField({
           id={popoverId}
           role="dialog"
           aria-label="Calendar date picker"
-          className="absolute left-0 top-full z-40 mt-2 w-full min-w-[280px] max-w-xs rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-xl"
+          className="absolute left-0 top-full z-40 mt-2 w-full min-w-[280px] max-w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-card p-3.5 text-card-foreground shadow-xl"
         >
           {allowApproximateMonthYear && (
             <div
@@ -360,7 +427,7 @@ export function DatePickerField({
                 <div className="space-y-1">
                   <label
                     htmlFor={`${id}-approx-month`}
-                    className="block text-[11px] font-semibold text-foreground"
+                    className="block text-xs font-semibold text-foreground"
                   >
                     Month (Optional)
                   </label>
@@ -382,7 +449,7 @@ export function DatePickerField({
                 <div className="space-y-1">
                   <label
                     htmlFor={`${id}-approx-year`}
-                    className="block text-[11px] font-semibold text-foreground"
+                    className="block text-xs font-semibold text-foreground"
                   >
                     Year
                   </label>
@@ -461,7 +528,7 @@ export function DatePickerField({
               </div>
 
               {/* Weekday Labels */}
-              <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold text-muted-foreground">
+              <div className="mb-1 grid grid-cols-7 text-center text-xs font-semibold text-muted-foreground">
                 {SHORT_WEEKDAYS.map((day) => (
                   <span key={day} className="py-1">
                     {day}
@@ -470,49 +537,66 @@ export function DatePickerField({
               </div>
 
               {/* Calendar Grid */}
-              <div role="grid" aria-label={`${MONTH_NAMES[viewMonth]} ${viewYear}`} className="grid grid-cols-7 gap-1">
-                {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
-                  <span key={`empty-${idx}`} aria-hidden="true" />
-                ))}
+              <div
+                role="grid"
+                aria-label={`${MONTH_NAMES[viewMonth]} ${viewYear}`}
+                className="space-y-1"
+              >
+                {(() => {
+                  const totalCells = firstDayOfWeek + daysInMonth;
+                  const rowCount = Math.ceil(totalCells / 7);
+                  return Array.from({ length: rowCount }, (_, rowIdx) => (
+                    <div key={`row-${rowIdx}`} role="row" className="grid grid-cols-7 gap-1">
+                      {Array.from({ length: 7 }, (__, colIdx) => {
+                        const cellIdx = rowIdx * 7 + colIdx;
+                        const day = cellIdx - firstDayOfWeek + 1;
+                        if (day < 1 || day > daysInMonth) {
+                          return <span key={`empty-${rowIdx}-${colIdx}`} aria-hidden="true" />;
+                        }
+                        const iso = toIsoDate(viewYear, viewMonth, day);
+                        const check = isDateDisabled(iso, colIdx);
+                        const isSelected = value === iso;
+                        const isToday = iso === todayIso;
+                        const isClosed = Boolean(disabledDates && iso in disabledDates);
 
-                {Array.from({ length: daysInMonth }, (_, idx) => {
-                  const day = idx + 1;
-                  const iso = toIsoDate(viewYear, viewMonth, day);
-                  const dow = (firstDayOfWeek + idx) % 7;
-                  const check = isDateDisabled(iso, dow);
-                  const isSelected = value === iso;
-                  const isToday = iso === todayIso;
-                  const isClosed = Boolean(disabledDates && iso in disabledDates);
-
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      disabled={check.disabled}
-                      title={check.reason}
-                      aria-label={`${MONTH_NAMES[viewMonth]} ${day}, ${viewYear}${check.reason ? ` (${check.reason})` : ""}`}
-                      aria-pressed={isSelected}
-                      onClick={() => handleSelectDay(day)}
-                      className={`inline-flex h-9 w-full items-center justify-center rounded-lg text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                        isSelected
-                          ? "bg-primary font-bold text-primary-foreground shadow-xs"
-                          : check.disabled
-                          ? isClosed
-                            ? "cursor-not-allowed bg-destructive/10 text-destructive/60 line-through"
-                            : "cursor-not-allowed text-muted-foreground/40"
-                          : isToday
-                          ? "border border-primary/50 bg-secondary text-secondary-foreground font-semibold hover:bg-primary hover:text-primary-foreground"
-                          : "text-foreground hover:bg-accent hover:text-accent-foreground"
-                      }`}
-                    >
-                      {day}
-                    </button>
-                  );
-                })}
+                        return (
+                          <div key={iso} role="gridcell">
+                            <button
+                              ref={(el) => {
+                                dayRefs.current[day] = el;
+                              }}
+                              type="button"
+                              disabled={check.disabled}
+                              tabIndex={day === firstFocusableDay ? 0 : -1}
+                              title={check.reason}
+                              aria-label={`${MONTH_NAMES[viewMonth]} ${day}, ${viewYear}${check.reason ? ` (${check.reason})` : ""}`}
+                              aria-pressed={isSelected}
+                              onClick={() => handleSelectDay(day)}
+                              onKeyDown={(e) => handleDayGridKeyDown(e, day)}
+                              className={`inline-flex h-10 w-full items-center justify-center rounded-md text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                                isSelected
+                                  ? "bg-primary font-bold text-primary-foreground"
+                                  : check.disabled
+                                  ? isClosed
+                                    ? "cursor-not-allowed bg-destructive/10 text-destructive/60 line-through"
+                                    : "cursor-not-allowed text-muted-foreground/40"
+                                  : isToday
+                                  ? "border border-primary/50 bg-secondary text-secondary-foreground font-semibold hover:bg-primary hover:text-primary-foreground"
+                                  : "text-foreground hover:bg-accent hover:text-accent-foreground"
+                              }`}
+                            >
+                              {day}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ));
+                })()}
               </div>
 
               {disabledDates && Object.keys(disabledDates).length > 0 && (
-                <p className="mt-2.5 border-t border-border pt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2.5 border-t border-border pt-2 text-xs text-muted-foreground">
                   Crossed-out dates indicate parish office closures or holidays.
                 </p>
               )}

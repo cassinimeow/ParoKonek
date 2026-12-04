@@ -18,8 +18,8 @@ export function SiteFooter({
 }: SiteFooterProps): React.ReactElement {
   return (
     <footer className="border-t border-border bg-card text-card-foreground print:hidden">
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="grid gap-6 md:grid-cols-12 md:items-start">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
+        <div className="grid gap-8 md:grid-cols-12 md:items-start">
           {/* Brand identity */}
           <div className="space-y-3 md:col-span-5">
             <div className="flex items-center gap-3">
@@ -28,10 +28,10 @@ export function SiteFooter({
                 alt="ParoKonek Logo"
                 width={44}
                 height={44}
-                className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-cover shadow-xs"
+                className="h-11 w-11 shrink-0 rounded-md border border-border bg-white object-cover"
               />
               <div className="min-w-0">
-                <p className="text-base font-bold tracking-tight text-primary">
+                <p className="font-display text-lg font-bold tracking-tight text-primary">
                   {PARISH_INFO.systemName}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
@@ -40,11 +40,11 @@ export function SiteFooter({
               </div>
             </div>
 
-            <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
               {PARISH_INFO.tagline}.
             </p>
 
-            <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
               <Clock
                 className="h-3.5 w-3.5 shrink-0 text-primary"
                 aria-hidden="true"
@@ -58,18 +58,18 @@ export function SiteFooter({
           </div>
 
           {/* Parish contact details */}
-          <div className="space-y-2.5 md:col-span-4">
+          <div className="space-y-3 md:col-span-4">
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               Parish Office Contact
             </h2>
-            <ul className="space-y-2 text-xs text-muted-foreground">
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
               <li>
                 <a
                   href={PARISH_INFO.contact.landlineHref}
-                  className="inline-flex items-center gap-2 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <Phone
-                    className="h-3.5 w-3.5 shrink-0 text-primary"
+                    className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
                   <span>Landline: {PARISH_INFO.contact.landline}</span>
@@ -78,10 +78,10 @@ export function SiteFooter({
               <li>
                 <a
                   href={PARISH_INFO.contact.mobileHref}
-                  className="inline-flex items-center gap-2 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <Smartphone
-                    className="h-3.5 w-3.5 shrink-0 text-primary"
+                    className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
                   <span>Mobile: {PARISH_INFO.contact.mobile}</span>
@@ -90,10 +90,10 @@ export function SiteFooter({
               <li>
                 <a
                   href={`mailto:${PARISH_INFO.contact.email}`}
-                  className="inline-flex items-center gap-2 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <Mail
-                    className="h-3.5 w-3.5 shrink-0 text-primary"
+                    className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
                   <span className="break-all">{PARISH_INFO.contact.email}</span>
@@ -103,11 +103,11 @@ export function SiteFooter({
           </div>
 
           {/* Social media */}
-          <div className="space-y-2.5 md:col-span-3">
+          <div className="space-y-3 md:col-span-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
               Connect With Us
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Follow official parish announcements and Mass advisories on
               Facebook.
             </p>
@@ -116,7 +116,7 @@ export function SiteFooter({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Facebook Page — ${PARISH_INFO.contact.facebookLabel} (opens in a new tab)`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <svg
                 viewBox="0 0 24 24"
