@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import { PublicHeader, type PublicHeaderUser } from "@/components/public-header";
 import { ParishionerNav } from "@/components/parishioner-nav";
 import { PortalSidebar } from "@/components/portal/portal-sidebar";
@@ -22,6 +23,7 @@ export function PortalFrame({
   footer,
   children,
 }: PortalFrameProps): React.ReactElement {
+  const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
 
   return (
@@ -48,9 +50,11 @@ export function PortalFrame({
         <main
           id="main-content"
           tabIndex={-1}
-          className={`${contentClassName} focus:outline-none`}
+          className="flex min-w-0 w-full flex-1 flex-col focus:outline-none"
         >
-          {children}
+          <div key={pathname} className={`pk-page-settle ${contentClassName}`}>
+            {children}
+          </div>
         </main>
       </div>
 

@@ -150,7 +150,7 @@ export default async function AnnouncementsPage({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 focus:outline-none sm:px-6 sm:py-12"
+        className="pk-page-settle mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 focus:outline-none sm:px-6 sm:py-12"
       >
         {pageContent}
       </main>

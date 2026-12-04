@@ -218,7 +218,7 @@ export default async function TicketPage({
           </h1>
           <Link
             href="/services"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="pk-press inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <FilePlus2 className="h-4 w-4" aria-hidden="true" />
             <span>New Request</span>

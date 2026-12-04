@@ -493,7 +493,7 @@ export function ReviewDecisionForm({
             (decision === "approve" &&
               (isApproveBlocked || !dateValidation.valid))
           }
-          className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 ${
+          className={`pk-press inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-xs hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 ${
             decision === "approve"
               ? "bg-primary text-primary-foreground"
               : decision === "return"

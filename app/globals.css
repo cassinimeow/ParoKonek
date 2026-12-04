@@ -325,8 +325,23 @@
   }
 }
 
+@keyframes pk-page-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .pk-hero-enter {
   animation: pk-rise-in 380ms var(--ease-out-expo) backwards;
+}
+
+.pk-page-settle {
+  animation: pk-page-settle 180ms var(--ease-out-expo) backwards;
 }
 
 .pk-folio-step {
@@ -449,6 +464,7 @@ dialog.pk-dialog-animated[open]::backdrop {
   }
 
   .pk-hero-enter,
+  .pk-page-settle,
   .pk-folio-step,
   .pk-step-in,
   .pk-sheet-right-in,
@@ -495,6 +511,7 @@ dialog.pk-dialog-animated[open]::backdrop {
     background: white;
     color: black;
     box-shadow: none;
+    animation: none !important;
     break-inside: avoid;
   }
 

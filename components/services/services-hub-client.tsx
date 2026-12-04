@@ -124,10 +124,10 @@ function ServiceCard({
       ) : (
         <Link
           href={service.href}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="group pk-press inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span>Start {service.shortLabel}</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       )}
     </article>
@@ -180,7 +180,7 @@ export function ServicesHubClient({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setFilter(option.value)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                className={`pk-press inline-flex min-h-10 items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                   isActive
                     ? "bg-primary text-primary-foreground"
                     : "border border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"

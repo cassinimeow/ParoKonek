@@ -279,7 +279,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/staff/requests"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
             <span>Open Review Queue</span>
@@ -292,7 +292,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
 
           <Link
             href="/staff/scanner"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ScanQrCode className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>Open QR Scanner</span>
@@ -300,7 +300,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
 
           <Link
             href="/staff/announcements"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>Announcements</span>
@@ -337,7 +337,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                     {metric.count}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-primary opacity-80 transition-opacity group-hover:opacity-100">
-                    Filter <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    Filter <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs text-muted-foreground">
@@ -400,9 +400,9 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
             <Link
               href="/staff/requests"
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
-              View Queue <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              View Queue <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -428,7 +428,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                   <Link
                     key={req.id}
                     href={`/staff/requests/${req.id}`}
-                    className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -461,7 +461,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
                       Inspect{" "}
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </Link>
                 );
@@ -523,7 +523,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                       <li key={req.id}>
                         <Link
                           href={`/staff/requests/${req.id}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="group flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <div className="min-w-0">
                             <p className="font-mono font-semibold text-primary">
@@ -537,7 +537,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                             </p>
                           </div>
                           <ArrowRight
-                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
                             aria-hidden="true"
                           />
                         </Link>

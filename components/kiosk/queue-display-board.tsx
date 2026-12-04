@@ -197,7 +197,7 @@ export function QueueDisplayBoard({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-6 py-6 focus:outline-none lg:grid-cols-12"
+        className="pk-page-settle mx-auto grid w-full max-w-7xl flex-1 gap-6 px-6 py-6 focus:outline-none lg:grid-cols-12"
       >
         {/* Left: NOW SERVING Hero Panel */}
         <section
