@@ -107,7 +107,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
         {/* Hero Parish Masthead */}
         <section className="border-b border-border pb-10">
           <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-            <div className="space-y-5 lg:col-span-7">
+            <div className="pk-hero-enter space-y-5 lg:col-span-7">
               <p className="font-display text-lg italic font-medium text-primary">
                 {PARISH_INFO.greeting}
               </p>
@@ -131,23 +131,23 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                 {user ? (
                   <Link
                     href={portalHref}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="group pk-press inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span>Go to My Portal</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                   </Link>
                 ) : (
                   <>
                     <OpenAuthButton
                       tab="signup"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="group pk-press inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <span>Create Account to Request</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </OpenAuthButton>
                     <OpenAuthButton
                       tab="login"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="pk-press inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <span>Log In</span>
                     </OpenAuthButton>
@@ -176,7 +176,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
               </div>
 
               <ol className="divide-y divide-border text-sm">
-                <li className="flex items-start gap-3 py-3 first:pt-0">
+                <li className="pk-folio-step pk-delay-1 flex items-start gap-3 py-3 first:pt-0">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand font-mono text-xs font-bold text-brand-foreground">
                     1
                   </span>
@@ -191,7 +191,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3 py-3">
+                <li className="pk-folio-step pk-delay-2 flex items-start gap-3 py-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gold font-mono text-xs font-bold text-gold-foreground">
                     2
                   </span>
@@ -206,7 +206,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3 pt-3">
+                <li className="pk-folio-step pk-delay-3 flex items-start gap-3 pt-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-success font-mono text-xs font-bold text-success-foreground">
                     3
                   </span>
@@ -305,18 +305,18 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                           ? portalHref
                           : service.href
                       }
-                      className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="group inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <span>Request {service.shortLabel}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   ) : (
                     <OpenAuthButton
                       tab="login"
-                      className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="group inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <span>Request {service.shortLabel}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </OpenAuthButton>
                   )}
                 </div>

@@ -203,7 +203,7 @@ export function QueueDisplayBoard({
         <section
           aria-live="polite"
           aria-labelledby="now-serving-heading"
-          className={`flex flex-col justify-between rounded-xl border-2 bg-card p-8 transition-colors lg:col-span-7 ${
+          className={`flex flex-col justify-between rounded-xl border-2 bg-card p-8 transition-colors duration-300 lg:col-span-7 ${
             justCalledFlash ? "border-gold" : "border-primary"
           }`}
         >
@@ -221,7 +221,10 @@ export function QueueDisplayBoard({
           </div>
 
           {primaryServing ? (
-            <div className="my-auto space-y-4 py-8 text-center">
+            <div
+              key={primaryServing.queueNumber}
+              className="pk-tv-callout my-auto space-y-4 py-8 text-center"
+            >
               <div className="flex justify-center">
                 <span
                   className={`inline-flex rounded-md px-3.5 py-1 text-xs font-bold uppercase tracking-wider sm:text-sm ${

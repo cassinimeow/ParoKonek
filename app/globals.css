@@ -33,6 +33,7 @@
   --input: #7a6b60;
   --ring: #7b1e2b;
   --radius: 0.5rem;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
@@ -154,7 +155,7 @@
   background-color: var(--brand);
   color: var(--brand-foreground);
   padding: 0.625rem 1rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -249,6 +250,188 @@
   }
 }
 
+@keyframes pk-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pk-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pk-sheet-right-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pk-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pk-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pk-tv-callout {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pk-badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pk-hero-enter {
+  animation: pk-rise-in 380ms var(--ease-out-expo) backwards;
+}
+
+.pk-folio-step {
+  animation: pk-rise-in 320ms var(--ease-out-expo) backwards;
+}
+
+.pk-delay-1 {
+  animation-delay: 60ms;
+}
+
+.pk-delay-2 {
+  animation-delay: 120ms;
+}
+
+.pk-delay-3 {
+  animation-delay: 180ms;
+}
+
+.pk-step-in {
+  animation: pk-step-in 220ms var(--ease-out-expo) backwards;
+}
+
+.pk-sheet-right-in {
+  animation: pk-sheet-right-in 240ms var(--ease-out-expo) backwards;
+}
+
+.pk-fade-in {
+  animation: pk-fade-in 180ms ease-out backwards;
+}
+
+.pk-popover-in {
+  animation: pk-popover-in 170ms var(--ease-out-expo) backwards;
+  transform-origin: top;
+}
+
+.pk-tv-callout {
+  animation: pk-tv-callout 450ms var(--ease-out-expo) backwards;
+}
+
+.pk-badge-pop {
+  animation: pk-badge-pop 160ms var(--ease-out-expo) backwards;
+}
+
+.pk-press {
+  transition:
+    transform 120ms var(--ease-out-expo),
+    opacity 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.pk-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+dialog.pk-dialog-animated {
+  opacity: 0;
+  transform: scale(0.97) translateY(6px);
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out,
+    display 140ms allow-discrete,
+    overlay 140ms allow-discrete;
+}
+
+dialog.pk-dialog-animated[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms var(--ease-out-expo),
+    transform 200ms var(--ease-out-expo),
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+@starting-style {
+  dialog.pk-dialog-animated[open] {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+}
+
+dialog.pk-dialog-animated::backdrop {
+  opacity: 0;
+  transition:
+    opacity 140ms ease-out,
+    display 140ms allow-discrete,
+    overlay 140ms allow-discrete;
+}
+
+dialog.pk-dialog-animated[open]::backdrop {
+  opacity: 1;
+  transition:
+    opacity 200ms ease-out,
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+@starting-style {
+  dialog.pk-dialog-animated[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -261,9 +444,29 @@
     transition-duration: 150ms;
   }
 
-  .animate-pulse,
-  .animate-bounce {
+  .animate-pulse {
     animation: none;
+  }
+
+  .pk-hero-enter,
+  .pk-folio-step,
+  .pk-step-in,
+  .pk-sheet-right-in,
+  .pk-popover-in,
+  .pk-tv-callout,
+  .pk-badge-pop {
+    animation-name: pk-fade-in;
+    animation-duration: 150ms;
+    animation-delay: 0ms;
+  }
+
+  .pk-press:active:not(:disabled) {
+    transform: none;
+  }
+
+  dialog.pk-dialog-animated,
+  dialog.pk-dialog-animated[open] {
+    transform: none;
   }
 }
 

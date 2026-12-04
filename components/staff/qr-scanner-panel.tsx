@@ -457,7 +457,7 @@ export function QrScannerPanel({
             <button
               type="submit"
               disabled={lookingUp || !manualCode.trim()}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="pk-press inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {lookingUp ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -501,7 +501,10 @@ export function QrScannerPanel({
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-5">
+          <div
+            key={result.ticket.ticketCode}
+            className="pk-step-in rounded-lg border border-border bg-card p-6 space-y-5"
+          >
             {/* Top Ticket Banner */}
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
               <div className="space-y-1">

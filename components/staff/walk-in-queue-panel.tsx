@@ -140,7 +140,7 @@ export function WalkInQueuePanel({
             type="button"
             disabled={busyKey !== null || waitingItems.length === 0}
             onClick={() => void handleCallNext()}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="pk-press inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             {busyKey === "call-next" ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -310,7 +310,7 @@ export function WalkInQueuePanel({
                     type="button"
                     disabled={busyKey !== null}
                     onClick={() => void handleQueueAction(item.id, "now_serving")}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                    className="pk-press inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
                     <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Call</span>

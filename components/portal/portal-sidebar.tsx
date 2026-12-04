@@ -107,8 +107,8 @@ export function PortalSidebar({
     >
       {/* Backdrop overlay */}
       <div
-        className={`fixed inset-0 bg-foreground/40 backdrop-blur-xs transition-opacity duration-200 ${
-          isOpen ? "opacity-100" : "opacity-0"
+        className={`fixed inset-0 bg-foreground/40 backdrop-blur-xs transition-opacity ${
+          isOpen ? "duration-200 opacity-100" : "duration-150 opacity-0"
         }`}
         onClick={onClose}
         aria-hidden="true"
@@ -118,8 +118,10 @@ export function PortalSidebar({
       <aside
         ref={drawerRef}
         aria-label="Portal drawer"
-        className={`relative z-10 flex h-full w-full max-w-xs flex-col overflow-y-auto border-r border-border bg-card text-card-foreground shadow-2xl transition-transform duration-200 ease-out ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        className={`relative z-10 flex h-full w-full max-w-xs flex-col overflow-y-auto border-r border-border bg-card text-card-foreground shadow-2xl transition-transform ${
+          isOpen
+            ? "duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] translate-x-0"
+            : "duration-150 ease-out -translate-x-full"
         }`}
       >
         {/* Drawer Header */}

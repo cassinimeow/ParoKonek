@@ -189,13 +189,13 @@ export function QrTicketCard({
             <button
               type="button"
               onClick={() => void handleCopyCode()}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="pk-press inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {copied ? (
-                <>
+                <span className="pk-badge-pop inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
                   <span>Copied Code</span>
-                </>
+                </span>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -207,7 +207,7 @@ export function QrTicketCard({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="pk-press inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Print Ticket Pass</span>

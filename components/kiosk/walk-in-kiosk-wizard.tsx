@@ -476,7 +476,7 @@ export function WalkInKioskWizard({
       {step === 1 && (
         <section
           aria-labelledby="kiosk-step-1-heading"
-          className="space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           {kioskNotice && (
             <div
@@ -506,7 +506,7 @@ export function WalkInKioskWizard({
             type="button"
             onClick={handleSelectOnlineClaim}
             data-testid="kiosk-online-claim-button"
-            className="flex w-full flex-col justify-between gap-3 rounded-lg border-2 border-primary/50 bg-secondary/45 p-5 text-left transition-colors hover:border-primary hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center"
+            className="group pk-press flex w-full flex-col justify-between gap-3 rounded-lg border-2 border-primary/50 bg-secondary/45 p-5 text-left hover:border-primary hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center"
           >
             <div className="flex items-start gap-3.5">
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground">
@@ -532,7 +532,7 @@ export function WalkInKioskWizard({
             </div>
             <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-primary">
               <span>Check In</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
           </button>
 
@@ -563,14 +563,14 @@ export function WalkInKioskWizard({
                           type="button"
                           disabled={!service.isAccepting}
                           onClick={() => handleSelectService(service.serviceType)}
-                          className="flex min-h-28 flex-col justify-between gap-2 rounded-lg border-2 border-border bg-background p-5 text-left transition-colors hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                          className="group pk-press flex min-h-28 flex-col justify-between gap-2 rounded-lg border-2 border-border bg-background p-5 text-left hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <div className="flex w-full items-start justify-between gap-2">
                             <span className="font-display text-lg font-bold text-foreground">
                               {service.title}
                             </span>
                             <ArrowRight
-                              className="mt-1 h-5 w-5 shrink-0 text-primary"
+                              className="mt-1 h-5 w-5 shrink-0 text-primary transition-transform duration-150 group-hover:translate-x-0.5"
                               aria-hidden="true"
                             />
                           </div>
@@ -597,14 +597,14 @@ export function WalkInKioskWizard({
                           type="button"
                           disabled={!service.isAccepting}
                           onClick={() => handleSelectService(service.serviceType)}
-                          className="flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-border bg-background p-4 text-left transition-colors hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                          className="group pk-press flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-border bg-background p-4 text-left hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <div className="flex w-full items-start justify-between gap-2">
                             <span className="font-display text-base font-bold text-foreground sm:text-lg">
                               {service.title}
                             </span>
                             <ArrowRight
-                              className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                              className="mt-0.5 h-5 w-5 shrink-0 text-primary transition-transform duration-150 group-hover:translate-x-0.5"
                               aria-hidden="true"
                             />
                           </div>
@@ -681,7 +681,7 @@ export function WalkInKioskWizard({
         <form
           onSubmit={handleSubmitOnlineClaim}
           noValidate
-          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
             <div className="space-y-1">
@@ -779,7 +779,7 @@ export function WalkInKioskWizard({
         <form
           onSubmit={handleSubmitWalkIn}
           noValidate
-          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
             <div className="space-y-1">
@@ -1541,7 +1541,7 @@ export function WalkInKioskWizard({
         <section
           aria-live="polite"
           aria-labelledby="walkin-slip-heading"
-          className="space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex items-center gap-3 text-success print:hidden">
             <CheckCircle2 className="h-7 w-7 shrink-0" aria-hidden="true" />

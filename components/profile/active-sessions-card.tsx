@@ -329,7 +329,7 @@ export function ActiveSessionsCard({
           dialogEl.returnValue = "";
           setConfirmTarget(null);
         }}
-        className="m-auto w-[min(calc(100vw-2rem),26rem)] rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl"
+        className="pk-dialog-animated m-auto w-[min(calc(100vw-2rem),26rem)] rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl"
       >
         <div className="space-y-4">
           <div className="space-y-1.5">

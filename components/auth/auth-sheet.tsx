@@ -380,7 +380,7 @@ export function AuthSheet({
     >
       {/* Backdrop overlay */}
       <div
-        className="fixed inset-0 bg-foreground/40 backdrop-blur-xs transition-opacity"
+        className="pk-fade-in fixed inset-0 bg-foreground/40 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -389,7 +389,7 @@ export function AuthSheet({
       <div
         ref={sheetRef}
         tabIndex={-1}
-        className="relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card text-card-foreground shadow-2xl focus:outline-none"
+        className="pk-sheet-right-in relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card text-card-foreground shadow-2xl focus:outline-none"
       >
         {/* Sheet Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur-md">

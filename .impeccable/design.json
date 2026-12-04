@@ -66,8 +66,15 @@
       { "name": "modal-backdrop", "value": "color-mix(in oklch, black 50%, transparent)", "purpose": "Native dialog and mobile slide-over drawer scrim." }
     ],
     "motion": [
-      { "name": "reduced-state", "value": "150ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Retained color/background/border/opacity feedback under prefers-reduced-motion." },
-      { "name": "interactive-hover", "value": "150ms ease", "purpose": "Crisp control background and border transitions on buttons and tabs." }
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Primary exponential deceleration curve for zero-bounce arrivals (--ease-out-expo)." },
+      { "name": "press", "value": "120ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Tactile active scale(0.98) confirmation on primary action buttons (.pk-press)." },
+      { "name": "popover-in", "value": "170ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Compact upward/scale entrance for NotificationBell and DatePickerField (.pk-popover-in)." },
+      { "name": "dialog-animated", "value": "200ms cubic-bezier(0.16, 1, 0.3, 1) / 140ms ease-out", "purpose": "@starting-style native <dialog> entrance and faster exit (.pk-dialog-animated)." },
+      { "name": "step-in", "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Directional transition across Walk-In kiosk steps and QR scanner result reveal (.pk-step-in)." },
+      { "name": "sheet-right-in", "value": "240ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "AuthSheet drawer slide-in entrance (.pk-sheet-right-in)." },
+      { "name": "hero-enter", "value": "380ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Landing focal masthead entrance paired with 60–180ms capped folio stagger (.pk-hero-enter, .pk-folio-step)." },
+      { "name": "tv-callout", "value": "450ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "One-shot Now Serving arrival highlight on /queue-display (.pk-tv-callout)." },
+      { "name": "reduced-state", "value": "150ms ease-out", "purpose": "Opacity-only fade fallback under prefers-reduced-motion: reduce (pk-fade-in)." }
     ],
     "breakpoints": [
       { "name": "sm", "value": "640px" },

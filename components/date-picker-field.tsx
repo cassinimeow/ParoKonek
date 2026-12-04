@@ -381,7 +381,7 @@ export function DatePickerField({
           id={popoverId}
           role="dialog"
           aria-label="Calendar date picker"
-          className="absolute left-0 top-full z-40 mt-2 w-full min-w-[280px] max-w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-card p-3.5 text-card-foreground shadow-xl"
+          className="pk-popover-in absolute left-0 top-full z-40 mt-2 w-full min-w-[280px] max-w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-card p-3.5 text-card-foreground shadow-xl"
         >
           {allowApproximateMonthYear && (
             <div

@@ -23,7 +23,7 @@ Every refinement preserves 100% of existing ParoKonek business rules, backend co
 - **Typography & Sanctuary Light/Dark Color Tokens (`app/layout.tsx`, `app/globals.css`):**
   - Switched fonts via `next/font/google` to `Source Serif 4` (`--font-display`), `Source Sans 3` (`--font-sans`), and `JetBrains Mono` (`--font-mono`).
   - Added semantic `--brand` / `--brand-foreground` tokens (`#7b1e2b` light / `#8b2131` dark) and replaced dark-mode pastel pink (`#e9b8bf`) buttons with high-contrast **Sanctuary Gold** (`--primary: #e5b747` on `#201500`).
-  - Added `.skip-to-content` link targeting `#main-content`, tightened `--radius` to archival `0.5rem`, replaced `0.01ms` reduced-motion cuts with brief `150ms` state transitions on color/opacity properties, and isolated `.printable-ticket-pass` alongside `#walk-in-queue-slip` in `@media print`.
+  - Added `.skip-to-content` link targeting `#main-content`, tightened `--radius` to archival `0.5rem`, added zero-dependency GPU-composited CSS animations eased with `--ease-out-expo` (`pk-hero-enter`, `pk-folio-step`, `pk-step-in`, `pk-sheet-right-in`, `pk-popover-in`, `pk-tv-callout`, `pk-badge-pop`, `pk-press`, `@starting-style` `.pk-dialog-animated`), collapsed spatial movement to `150ms` `opacity` fades (`pk-fade-in`) under `@media (prefers-reduced-motion: reduce)`, and isolated `.printable-ticket-pass` alongside `#walk-in-queue-slip` in `@media print`.
 - **Shared Navigation, Footer, Notifications & Calendar Accessibility (`components/public-header.tsx`, `components/parishioner-nav.tsx`, `components/portal/*`, `components/date-picker-field.tsx`, `components/site-footer.tsx`, `components/pagination-controls.tsx`, `components/notifications/notification-bell.tsx`, `components/theme-toggle.tsx`):**
   - Added `#main-content` landmark target in `PortalFrame`, Tab/Shift+Tab focus traps in `PortalSidebar` mobile drawer, and capped `ParishionerNav` mobile quick links to 4 core routes.
   - Upgraded `DatePickerField` with ARIA `row`/`gridcell` semantics, `h-10` day cells, Arrow/Home/End roving keyboard navigation, and bounded mobile width.
@@ -73,7 +73,8 @@ None. Phase 15 made zero schema, migration, trigger, or RLS changes.
 - **Static Quality & Impeccable Detector Scans:**
   - `git diff --stat main..HEAD -- package.json package-lock.json`: **empty** (`0` dependency changes).
   - PowerShell `Select-String` scan across `app/` & `components/` (excluding `app/globals.css`): **0** raw `#hex` colors, **0** `: any` / `as any` types, **0** `text-[10px]` / `text-[11px]` classes.
-  - `.agents\skills\impeccable\scripts\impeccable.cmd detect app/ components/`: **0 anti-patterns found** across 79 files (reduced from 1 primary + 71 sub-12px advisories; 1 remaining regex false-positive advisory on `app/globals.css:265` for `.animate-bounce` inside `@media (prefers-reduced-motion: reduce)`).
+  - `.agents\skills\impeccable\scripts\impeccable.cmd detect app/ components/`: **0 anti-patterns AND 0 advisory notes** across 79 scanned files (down from 1 primary + 71 sub-12px advisories in baseline).
+- **Motion Verification (`impeccable motion-capture`):** Verified `AuthSheet` entrance in normal mode (`240ms` `transform` + `opacity` slide-in and `180ms` backdrop opacity) and `--reduced-motion` mode (`150ms` stationary `opacity`-only fade, zero spatial slide) with visual filmstrip inspection.
 - **Full Playwright / Headless Chrome E2E Regression Suite (against isolated `.next-verify` mock build):**
   - `verify-phase-9.mjs`: exited `0` (`ALL PHASE 9 CHECKS PASSED!`).
   - `verify-phase-10.mjs`: exited `0` (`ALL PHASE 10 CHECKS PASSED!`).
