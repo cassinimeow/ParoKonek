@@ -100,7 +100,7 @@ export function DocumentReviewCard({
             </h3>
             {showUploadOrderBadge && (
               <span
-                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                   isLatest
                     ? "bg-primary/15 text-primary"
                     : "bg-muted text-muted-foreground"
@@ -192,7 +192,7 @@ export function DocumentReviewCard({
                     ? "polite"
                     : "off"
                 }
-                className={`text-[11px] font-medium tabular-nums ${
+                className={`text-xs font-medium tabular-nums ${
                   remarks.length >= MAX_DOCUMENT_REMARKS_CHARS
                     ? "text-destructive"
                     : remarks.length >= MAX_DOCUMENT_REMARKS_CHARS - 20
@@ -282,7 +282,7 @@ export function DocumentReviewCard({
             )}
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Document decisions are reversible while the request is under review.
           </p>
         </div>

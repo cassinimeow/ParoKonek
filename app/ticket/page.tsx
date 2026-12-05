@@ -212,15 +212,15 @@ export default async function TicketPage({
       )}
 
       <section className="space-y-4">
-        <div className="print:hidden flex items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-tight">
+        <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             My Active Requests &amp; Tickets
           </h1>
           <Link
             href="/services"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"
+            className="pk-press inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
             <span>New Request</span>
           </Link>
         </div>
@@ -242,8 +242,11 @@ export default async function TicketPage({
               return (
                 <article
                   key={req.id}
-                  className={`rounded-xl border border-border bg-card p-6 shadow-xs space-y-4 ${
-                    req.status !== "approved" ? "print:hidden" : "print:border-none print:p-0 print:shadow-none"
+                  id={`request-${req.id}`}
+                  className={`rounded-lg border border-border bg-card p-6 space-y-5 ${
+                    req.status !== "approved"
+                      ? "print:hidden"
+                      : "print:border-none print:p-0 print:shadow-none"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
@@ -251,12 +254,12 @@ export default async function TicketPage({
                       <span className="font-mono text-xs font-bold text-primary">
                         {req.reference_no}
                       </span>
-                      <h2 className="text-lg font-bold">
+                      <h2 className="font-display text-xl font-bold">
                         {formatServiceTypeLabel(req.service_type)}
                       </h2>
                     </div>
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      className={`rounded-md px-3 py-1 text-xs font-semibold ${
                         REQUEST_STATUS_BADGE[req.status] ??
                         "bg-muted text-foreground"
                       }`}
@@ -266,7 +269,11 @@ export default async function TicketPage({
                   </div>
 
                   {/* Status Timeline */}
-                  <div className="print:hidden grid grid-cols-4 gap-2 pt-1 text-center text-xs">
+                  <div
+                    role="list"
+                    aria-label="Request progress"
+                    className="print:hidden grid grid-cols-2 gap-2 pt-1 text-center text-xs sm:grid-cols-4"
+                  >
                     {["pending", "under_review", "approved", "completed"].map(
                       (step, idx) => {
                         const stepOrder = [
@@ -275,21 +282,30 @@ export default async function TicketPage({
                           "approved",
                           "completed",
                         ];
-                        const currentIdx =
-                          req.status === "returned"
-                            ? 1
-                            : stepOrder.indexOf(req.status);
+                        const isReturned = req.status === "returned";
+                        const currentIdx = isReturned
+                          ? 1
+                          : stepOrder.indexOf(req.status);
+                        const isCurrent = currentIdx === idx;
                         const reached = currentIdx >= idx;
+                        const label =
+                          isReturned && idx === 1
+                            ? "Returned (Action Needed)"
+                            : formatStatus(step);
                         return (
                           <div
                             key={step}
-                            className={`rounded-lg border px-2 py-2 font-semibold ${
-                              reached
+                            role="listitem"
+                            aria-current={isCurrent ? "step" : undefined}
+                            className={`rounded-md border px-2.5 py-2 font-semibold ${
+                              isReturned && idx === 1
+                                ? "border-warning/60 bg-warning/15 text-warning"
+                                : reached
                                 ? "border-primary/40 bg-primary/10 text-primary"
                                 : "border-border bg-muted/40 text-muted-foreground"
                             }`}
                           >
-                            {formatStatus(step)}
+                            {label}
                           </div>
                         );
                       }
@@ -321,7 +337,7 @@ export default async function TicketPage({
                                   {entry.intentionNames}
                                 </span>
                               </span>
-                              <span className="shrink-0 text-[11px] font-medium text-primary">
+                              <span className="shrink-0 text-xs font-medium text-primary">
                                 {entry.massDate
                                   ? formatReadableDate(entry.massDate)
                                   : "TBD"}

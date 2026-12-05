@@ -57,6 +57,7 @@ export interface KioskServiceOption {
   title: string;
   shortLabel: string;
   category: "certificate" | "service";
+  tier?: "featured" | "other";
   summary: string;
   isAccepting: boolean;
 }
@@ -438,7 +439,7 @@ export function WalkInKioskWizard({
       {/* Kiosk Progress Stepper */}
       <nav
         aria-label="Walk-in kiosk steps"
-        className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-2 shadow-xs print:hidden"
+        className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-card p-2 print:hidden"
       >
         {[
           { num: 1 as const, label: "1. Choose Option" },
@@ -457,9 +458,9 @@ export function WalkInKioskWizard({
             <div
               key={item.num}
               aria-current={isCurrent ? "step" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-xs font-bold sm:text-sm ${
+              className={`flex min-h-11 items-center justify-center rounded-md px-3 py-2 text-center text-xs font-bold sm:text-sm ${
                 isCurrent
-                  ? "bg-primary text-primary-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : isCompleted
                   ? "bg-success/15 text-success"
                   : "text-muted-foreground"
@@ -475,12 +476,12 @@ export function WalkInKioskWizard({
       {step === 1 && (
         <section
           aria-labelledby="kiosk-step-1-heading"
-          className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           {kioskNotice && (
             <div
               role="status"
-              className="flex items-center gap-2 rounded-xl border border-success/40 bg-success/10 p-3.5 text-sm font-medium text-success"
+              className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 p-3.5 text-sm font-medium text-success"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{kioskNotice}</span>
@@ -490,7 +491,7 @@ export function WalkInKioskWizard({
           <div className="space-y-1.5">
             <h2
               id="kiosk-step-1-heading"
-              className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+              className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl"
             >
               How can we assist you at the counter today?
             </h2>
@@ -500,19 +501,19 @@ export function WalkInKioskWizard({
             </p>
           </div>
 
-          {/* Approved Online Claim Check-In Option */}
+          {/* 1. Approved Online Claim Check-In Option */}
           <button
             type="button"
             onClick={handleSelectOnlineClaim}
             data-testid="kiosk-online-claim-button"
-            className="flex w-full flex-col justify-between gap-2 rounded-2xl border-2 border-primary/50 bg-secondary/40 p-5 text-left transition-colors hover:border-primary hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center"
+            className="group pk-press flex w-full flex-col justify-between gap-3 rounded-lg border-2 border-primary/50 bg-secondary/45 p-5 text-left hover:border-primary hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center"
           >
             <div className="flex items-start gap-3.5">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground">
                 <QrCode className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div className="space-y-0.5">
-                <p className="text-base font-bold text-foreground sm:text-lg">
+              <div className="space-y-1">
+                <p className="font-display text-lg font-bold text-foreground sm:text-xl">
                   Claim Approved Online Request (Get Queue Number)
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
@@ -531,44 +532,95 @@ export function WalkInKioskWizard({
             </div>
             <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-primary">
               <span>Check In</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
           </button>
 
-          <div className="relative flex items-center py-1">
-            <div className="grow border-t border-border" />
-            <span className="mx-3 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Or Submit a New Walk-In Request
-            </span>
-            <div className="grow border-t border-border" />
-          </div>
+          {/* 2. Most Requested Walk-In Services (3-col) & Other Certificates (2x2) */}
+          {(() => {
+            const FEATURED_SET = new Set<ServiceType>([
+              "baptismal_cert",
+              "mass_intention",
+              "first_communion_cert",
+            ]);
+            const featuredList = services.filter((s) =>
+              s.tier ? s.tier === "featured" : FEATURED_SET.has(s.serviceType)
+            );
+            const otherList = services.filter((s) =>
+              s.tier ? s.tier === "other" : !FEATURED_SET.has(s.serviceType)
+            );
+            return (
+              <div className="space-y-6">
+                {featuredList.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Most Requested at the Counter
+                    </h3>
+                    <div className="grid gap-3.5 md:grid-cols-3">
+                      {featuredList.map((service) => (
+                        <button
+                          key={service.serviceType}
+                          type="button"
+                          disabled={!service.isAccepting}
+                          onClick={() => handleSelectService(service.serviceType)}
+                          className="group pk-press flex min-h-28 flex-col justify-between gap-2 rounded-lg border-2 border-border bg-background p-5 text-left hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <div className="flex w-full items-start justify-between gap-2">
+                            <span className="font-display text-lg font-bold text-foreground">
+                              {service.title}
+                            </span>
+                            <ArrowRight
+                              className="mt-1 h-5 w-5 shrink-0 text-primary transition-transform duration-150 group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            {service.isAccepting
+                              ? service.summary
+                              : "Currently paused by the parish office."}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            {services.map((service) => (
-              <button
-                key={service.serviceType}
-                type="button"
-                disabled={!service.isAccepting}
-                onClick={() => handleSelectService(service.serviceType)}
-                className="flex min-h-24 flex-col justify-between gap-2 rounded-2xl border-2 border-border bg-background p-5 text-left transition-colors hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <div className="flex w-full items-start justify-between gap-2">
-                  <span className="text-base font-bold text-foreground sm:text-lg">
-                    {service.title}
-                  </span>
-                  <ArrowRight
-                    className="mt-1 h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                  {service.isAccepting
-                    ? service.summary
-                    : "Currently paused by the parish office."}
-                </p>
-              </button>
-            ))}
-          </div>
+                {otherList.length > 0 && (
+                  <div className="space-y-3 border-t border-border pt-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Other Parish Certificates
+                    </h3>
+                    <div className="grid gap-3.5 sm:grid-cols-2">
+                      {otherList.map((service) => (
+                        <button
+                          key={service.serviceType}
+                          type="button"
+                          disabled={!service.isAccepting}
+                          onClick={() => handleSelectService(service.serviceType)}
+                          className="group pk-press flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-border bg-background p-4 text-left hover:border-primary hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <div className="flex w-full items-start justify-between gap-2">
+                            <span className="font-display text-base font-bold text-foreground sm:text-lg">
+                              {service.title}
+                            </span>
+                            <ArrowRight
+                              className="mt-0.5 h-5 w-5 shrink-0 text-primary transition-transform duration-150 group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            {service.isAccepting
+                              ? service.summary
+                              : "Currently paused by the parish office."}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             {isKioskDeviceMode ? (
@@ -629,7 +681,7 @@ export function WalkInKioskWizard({
         <form
           onSubmit={handleSubmitOnlineClaim}
           noValidate
-          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
             <div className="space-y-1">
@@ -727,7 +779,7 @@ export function WalkInKioskWizard({
         <form
           onSubmit={handleSubmitWalkIn}
           noValidate
-          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
             <div className="space-y-1">
@@ -1489,12 +1541,12 @@ export function WalkInKioskWizard({
         <section
           aria-live="polite"
           aria-labelledby="walkin-slip-heading"
-          className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8"
+          className="pk-step-in space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex items-center gap-3 text-success print:hidden">
             <CheckCircle2 className="h-7 w-7 shrink-0" aria-hidden="true" />
             <div>
-              <h2 id="walkin-slip-heading" className="text-xl font-bold sm:text-2xl">
+              <h2 id="walkin-slip-heading" className="font-display text-xl font-bold sm:text-2xl">
                 {issuedSlip.submissionChannel === "online"
                   ? "Claim Queue Number Ready"
                   : "Walk-In Queue Number Ready"}
@@ -1510,7 +1562,7 @@ export function WalkInKioskWizard({
           {issuedSlip.isBeforeClaimDate && issuedSlip.claimDate && (
             <div
               role="status"
-              className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-foreground print:hidden"
+              className="rounded-lg border border-warning/40 bg-warning/10 p-3.5 text-sm text-foreground print:hidden"
             >
               <strong>Heads up:</strong> Your scheduled claim date is{" "}
               <strong>{formatReadableDate(issuedSlip.claimDate)}</strong>. Staff
@@ -1518,75 +1570,77 @@ export function WalkInKioskWizard({
             </div>
           )}
 
-          {/* Printable Slip Card */}
+          {/* Printable Thermal Slip Card */}
           <div
             id="walk-in-queue-slip"
-            className="mx-auto max-w-md space-y-4 rounded-2xl border-2 border-primary bg-background p-6 text-center shadow-xs"
+            className="mx-auto max-w-md overflow-hidden rounded-lg border-2 border-brand bg-card text-center"
           >
-            <div className="space-y-0.5 border-b border-border pb-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-primary">
+            <div className="border-b-2 border-gold bg-brand px-5 py-3 text-brand-foreground">
+              <p className="text-xs font-bold uppercase tracking-wider">
                 {PARISH_INFO.systemName} ·{" "}
                 {issuedSlip.submissionChannel === "online"
                   ? "Online Claim Queue Slip"
                   : "Walk-In Queue Slip"}
               </p>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="text-sm font-semibold opacity-95">
                 {PARISH_INFO.name}
               </p>
             </div>
 
-            <div className="space-y-1 py-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Your Queue Number
-              </p>
-              <p className="font-mono text-6xl font-black tracking-tight text-primary">
-                {issuedSlip.queueNumber}
-              </p>
-              <p className="font-mono text-sm font-semibold text-foreground">
-                Ref: {issuedSlip.referenceNo}
-              </p>
-            </div>
+            <div className="space-y-4 p-6">
+              <div className="space-y-1 py-1">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Your Queue Number
+                </p>
+                <p className="font-mono text-6xl font-black tracking-tight tabular-nums text-primary">
+                  {issuedSlip.queueNumber}
+                </p>
+                <p className="font-mono text-sm font-semibold text-foreground">
+                  Ref: {issuedSlip.referenceNo}
+                </p>
+              </div>
 
-            <dl className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-left text-xs">
-              <div>
-                <dt className="font-medium text-muted-foreground">Service</dt>
-                <dd className="font-bold text-foreground">
-                  {issuedSlip.serviceLabel}
-                  {issuedSlip.intentionCount && issuedSlip.intentionCount > 1
-                    ? ` (${issuedSlip.intentionCount})`
-                    : ""}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-muted-foreground">
-                  {issuedSlip.submissionChannel === "online"
-                    ? "Claimant"
-                    : "Guest Name"}
-                </dt>
-                <dd className="font-bold text-foreground">
-                  {issuedSlip.requesterName}
-                </dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="font-medium text-muted-foreground">
-                  {issuedSlip.submissionChannel === "online"
-                    ? "Checked In"
-                    : "Submitted"}
-                </dt>
-                <dd className="font-medium text-foreground">
-                  {issuedSlip.submittedAtManila}
-                </dd>
-              </div>
-            </dl>
+              <dl className="grid grid-cols-2 gap-3 border-t border-dashed border-border pt-4 text-left text-xs">
+                <div>
+                  <dt className="font-medium text-muted-foreground">Service</dt>
+                  <dd className="font-bold text-foreground">
+                    {issuedSlip.serviceLabel}
+                    {issuedSlip.intentionCount && issuedSlip.intentionCount > 1
+                      ? ` (${issuedSlip.intentionCount})`
+                      : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-muted-foreground">
+                    {issuedSlip.submissionChannel === "online"
+                      ? "Claimant"
+                      : "Guest Name"}
+                  </dt>
+                  <dd className="font-bold text-foreground">
+                    {issuedSlip.requesterName}
+                  </dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="font-medium text-muted-foreground">
+                    {issuedSlip.submissionChannel === "online"
+                      ? "Checked In"
+                      : "Submitted"}
+                  </dt>
+                  <dd className="font-medium text-foreground">
+                    {issuedSlip.submittedAtManila}
+                  </dd>
+                </div>
+              </dl>
 
-            <div className="rounded-xl bg-secondary/50 p-3 text-xs font-medium text-foreground">
-              <FileCheck2
-                className="mx-auto mb-1 h-4 w-4 text-primary"
-                aria-hidden="true"
-              />
-              {issuedSlip.submissionChannel === "online"
-                ? "Please watch the parish office TV monitor and present your QR pass and valid physical ID when your number is called."
-                : "Please watch the parish office TV monitor and bring any valid physical ID when your number is called."}
+              <div className="rounded-md bg-muted/50 p-3 text-xs font-medium text-foreground">
+                <FileCheck2
+                  className="mx-auto mb-1 h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                {issuedSlip.submissionChannel === "online"
+                  ? "Please watch the parish office TV monitor and present your QR pass and valid physical ID when your number is called."
+                  : "Please watch the parish office TV monitor and bring any valid physical ID when your number is called."}
+              </div>
             </div>
           </div>
 

@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, type FieldErrors, type Resolver } from "react-hook-form";
-import { AlertCircle, FileText, Loader2, Upload } from "lucide-react";
+import { AlertCircle, ArrowLeft, FileText, Loader2, Upload, X } from "lucide-react";
 import { DatePickerField } from "@/components/date-picker-field";
 import { PurposeSelectField } from "@/components/purpose-select-field";
 import {
@@ -126,6 +127,7 @@ export function CertificateRequestForm({
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = React.useState(false);
   const redirectTimerRef = React.useRef<number | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     return () => {
@@ -259,8 +261,21 @@ export function CertificateRequestForm({
       onSubmit={form.handleSubmit(onSubmit)}
       noValidate
       data-submitting={isBusy ? "true" : undefined}
-      className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6"
+      className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6"
     >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-xs text-muted-foreground">
+        <Link
+          href="/services"
+          className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to Services</span>
+        </Link>
+        <span>
+          Fields marked <span className="text-destructive">*</span> are required · Fees settled at the counter
+        </span>
+      </div>
+
       {serverError && (
         <div
           role="alert"
@@ -283,19 +298,24 @@ export function CertificateRequestForm({
                 htmlFor="baptizedFullName"
                 className="block text-xs font-semibold"
               >
-                Full Name of Baptized Person
+                Full Name of Baptized Person{" "}
+                <span className="text-destructive" aria-hidden="true">*</span>
               </label>
               <input
                 id="baptizedFullName"
                 type="text"
                 autoComplete="name"
+                required
                 placeholder="e.g., Maria Clara Santos"
                 aria-invalid={Boolean(errors.baptizedFullName) || undefined}
+                aria-describedby={
+                  errors.baptizedFullName ? "baptizedFullName-error" : undefined
+                }
                 {...form.register("baptizedFullName")}
                 className={inputClass(Boolean(errors.baptizedFullName))}
               />
               {errors.baptizedFullName && (
-                <p className="text-xs text-destructive">
+                <p id="baptizedFullName-error" className="text-xs text-destructive">
                   {errors.baptizedFullName.message}
                 </p>
               )}
@@ -306,7 +326,8 @@ export function CertificateRequestForm({
                 htmlFor="approximateBaptismDate"
                 className="block text-xs font-semibold"
               >
-                Date or Approximate Month / Year of Baptism
+                Date or Approximate Month / Year of Baptism{" "}
+                <span className="text-destructive" aria-hidden="true">*</span>
               </label>
               <Controller
                 control={form.control}
@@ -322,11 +343,19 @@ export function CertificateRequestForm({
                     allowApproximateMonthYear
                     placeholder="Select exact date or month / year"
                     ariaInvalid={Boolean(errors.approximateBaptismDate)}
+                    ariaDescribedBy={
+                      errors.approximateBaptismDate
+                        ? "approximateBaptismDate-error"
+                        : undefined
+                    }
                   />
                 )}
               />
               {errors.approximateBaptismDate && (
-                <p className="text-xs text-destructive">
+                <p
+                  id="approximateBaptismDate-error"
+                  className="text-xs text-destructive"
+                >
                   {errors.approximateBaptismDate.message}
                 </p>
               )}
@@ -585,18 +614,28 @@ export function CertificateRequestForm({
                 htmlFor="receivingParish"
                 className="block text-xs font-semibold"
               >
-                Receiving / Host Parish Name
+                Receiving / Host Parish Name{" "}
+                <span className="text-destructive" aria-hidden="true">*</span>
               </label>
               <input
                 id="receivingParish"
                 type="text"
+                required
                 placeholder="e.g., Minor Basilica of the Black Nazarene (Quiapo Church)"
                 aria-invalid={Boolean(errors.receivingParish) || undefined}
+                aria-describedby={
+                  errors.receivingParish
+                    ? "receivingParish-error receivingParish-hint"
+                    : "receivingParish-hint"
+                }
                 {...form.register("receivingParish")}
                 className={inputClass(Boolean(errors.receivingParish))}
               />
+              <p id="receivingParish-hint" className="text-xs text-muted-foreground">
+                Name of the parish where the sacrament will be celebrated.
+              </p>
               {errors.receivingParish && (
-                <p className="text-xs text-destructive">
+                <p id="receivingParish-error" className="text-xs text-destructive">
                   {errors.receivingParish.message}
                 </p>
               )}
@@ -693,18 +732,21 @@ export function CertificateRequestForm({
           <>
             <div className="space-y-1.5">
               <label htmlFor="fatherName" className="block text-xs font-semibold">
-                Father&apos;s Full Name
+                Father&apos;s Full Name{" "}
+                <span className="text-destructive" aria-hidden="true">*</span>
               </label>
               <input
                 id="fatherName"
                 type="text"
+                required
                 placeholder="e.g., Jose Santos"
                 aria-invalid={Boolean(errors.fatherName) || undefined}
+                aria-describedby={errors.fatherName ? "fatherName-error" : undefined}
                 {...form.register("fatherName")}
                 className={inputClass(Boolean(errors.fatherName))}
               />
               {errors.fatherName && (
-                <p className="text-xs text-destructive">
+                <p id="fatherName-error" className="text-xs text-destructive">
                   {errors.fatherName.message}
                 </p>
               )}
@@ -712,18 +754,21 @@ export function CertificateRequestForm({
 
             <div className="space-y-1.5">
               <label htmlFor="motherName" className="block text-xs font-semibold">
-                Mother&apos;s Full Name (Maiden Name)
+                Mother&apos;s Full Name (Maiden Name){" "}
+                <span className="text-destructive" aria-hidden="true">*</span>
               </label>
               <input
                 id="motherName"
                 type="text"
+                required
                 placeholder="e.g., Elena Reyes"
                 aria-invalid={Boolean(errors.motherName) || undefined}
+                aria-describedby={errors.motherName ? "motherName-error" : undefined}
                 {...form.register("motherName")}
                 className={inputClass(Boolean(errors.motherName))}
               />
               {errors.motherName && (
-                <p className="text-xs text-destructive">
+                <p id="motherName-error" className="text-xs text-destructive">
                   {errors.motherName.message}
                 </p>
               )}
@@ -789,7 +834,8 @@ export function CertificateRequestForm({
         {/* PURPOSE OF REQUEST DROPDOWN + OTHER SPECIFY (Shared by all 6 certificates) */}
         <div className="space-y-1.5 sm:col-span-2">
           <label htmlFor="purpose" className="block text-xs font-semibold">
-            Purpose of Request
+            Purpose of Request{" "}
+            <span className="text-destructive" aria-hidden="true">*</span>
           </label>
           <Controller
             control={form.control}
@@ -801,11 +847,14 @@ export function CertificateRequestForm({
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 ariaInvalid={Boolean(errors.purpose)}
+                ariaDescribedBy={errors.purpose ? "purpose-error" : undefined}
               />
             )}
           />
           {errors.purpose && (
-            <p className="text-xs text-destructive">{errors.purpose.message}</p>
+            <p id="purpose-error" className="text-xs text-destructive">
+              {errors.purpose.message}
+            </p>
           )}
         </div>
       </div>
@@ -813,23 +862,41 @@ export function CertificateRequestForm({
       {/* Document Upload */}
       <div className="space-y-2">
         <label htmlFor="document-upload" className="block text-xs font-semibold">
-          Valid Government ID of Requester (JPG, PNG, or PDF · Max 5 MB)
+          Valid Government ID of Requester (JPG, PNG, or PDF · Max 5 MB){" "}
+          <span className="text-destructive" aria-hidden="true">*</span>
         </label>
         <div className="rounded-lg border border-dashed border-input bg-muted/40 p-4">
           <input
+            ref={fileInputRef}
             id="document-upload"
             type="file"
             accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+            aria-invalid={Boolean(fileError) || undefined}
+            aria-describedby={fileError ? "document-upload-error" : undefined}
             onChange={handleFileChange}
             className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground hover:file:opacity-90"
           />
           {selectedFile ? (
-            <div className="mt-2.5 flex items-center gap-2 text-xs text-success">
-              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                Selected: <strong>{selectedFile.name}</strong> (
-                {(selectedFile.size / 1024).toFixed(0)} KB)
-              </span>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-success">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Selected: <strong>{selectedFile.name}</strong> (
+                  {(selectedFile.size / 1024).toFixed(0)} KB)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFile(null);
+                  setFileError(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear File</span>
+              </button>
             </div>
           ) : (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -841,13 +908,17 @@ export function CertificateRequestForm({
             </p>
           )}
         </div>
-        {fileError && <p className="text-xs text-destructive">{fileError}</p>}
+        {fileError && (
+          <p id="document-upload-error" role="alert" className="text-xs text-destructive">
+            {fileError}
+          </p>
+        )}
       </div>
 
       <button
         type="submit"
         disabled={isBusy}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+        className="pk-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
       >
         {isBusy && (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

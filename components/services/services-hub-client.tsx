@@ -50,8 +50,8 @@ function ServiceCard({
 
   return (
     <article
-      className={`flex flex-col justify-between space-y-5 rounded-xl border bg-card p-5 shadow-xs sm:p-6 ${
-        featured ? "border-primary/25" : "border-border"
+      className={`flex flex-col justify-between space-y-5 rounded-lg border bg-card p-5 sm:p-6 ${
+        featured ? "border-primary/35" : "border-border"
       }`}
     >
       <div className="space-y-3">
@@ -66,7 +66,7 @@ function ServiceCard({
               {isCertificate ? "Certificate Request" : "Service Request"}
             </span>
             {featured && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-gold/20 px-2 py-1 text-[11px] font-semibold text-foreground">
+              <span className="inline-flex items-center gap-1 rounded-md border border-gold/40 bg-gold/15 px-2 py-1 text-xs font-semibold text-foreground">
                 <Sparkles className="h-3 w-3 text-primary" aria-hidden="true" />
                 Most Requested
               </span>
@@ -77,7 +77,7 @@ function ServiceCard({
           </span>
         </div>
 
-        <h3 className="text-lg font-bold tracking-tight text-card-foreground">
+        <h3 className="font-display text-xl font-bold tracking-tight text-card-foreground">
           {service.title}
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -124,10 +124,10 @@ function ServiceCard({
       ) : (
         <Link
           href={service.href}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="group pk-press inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span>Start {service.shortLabel}</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       )}
     </article>
@@ -166,7 +166,7 @@ export function ServicesHubClient({
   return (
     <div className="space-y-8">
       {/* Category Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
         <div
           role="group"
           aria-label="Filter parish services by category"
@@ -180,15 +180,15 @@ export function ServicesHubClient({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setFilter(option.value)}
-                className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                className={`pk-press inline-flex min-h-10 items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? "bg-primary text-primary-foreground"
                     : "border border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
                 }`}
               >
                 <span>{option.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  className={`rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${
                     isActive
                       ? "bg-primary-foreground/20 text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -213,11 +213,11 @@ export function ServicesHubClient({
           <div className="space-y-0.5">
             <h2
               id="featured-services-heading"
-              className="text-lg font-bold tracking-tight text-foreground"
+              className="font-display text-xl font-bold tracking-tight text-foreground"
             >
               Featured Parish Services
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Our most requested sacramental certificates and Mass intentions.
             </p>
           </div>
@@ -244,11 +244,11 @@ export function ServicesHubClient({
           <div className="space-y-0.5">
             <h2
               id="other-services-heading"
-              className="text-lg font-bold tracking-tight text-foreground"
+              className="font-display text-xl font-bold tracking-tight text-foreground"
             >
               Other Services
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Additional parish certificates, permission letters, and record
               certifications.
             </p>

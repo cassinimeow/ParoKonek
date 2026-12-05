@@ -14,7 +14,6 @@ import {
   ScanQrCode,
   SkipForward,
   Tablet,
-  Volume2,
 } from "lucide-react";
 import {
   activateKioskDeviceAction,
@@ -51,6 +50,7 @@ export function WalkInQueuePanel({
 }: WalkInQueuePanelProps): React.ReactElement {
   const router = useRouter();
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
+  const [showAllQueue, setShowAllQueue] = React.useState(false);
   const [confirmDeviceMode, setConfirmDeviceMode] = React.useState<
     "kiosk" | "tv" | null
   >(null);
@@ -118,14 +118,10 @@ export function WalkInQueuePanel({
   return (
     <section
       aria-labelledby="walkin-queue-panel-heading"
-      className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs"
+      className="space-y-4 rounded-lg border border-border bg-card p-6"
     >
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Today&apos;s Counter Queue ({todayLabel})
-          </p>
           <h2
             id="walkin-queue-panel-heading"
             className="text-lg font-bold text-foreground"
@@ -133,7 +129,7 @@ export function WalkInQueuePanel({
             Parish Office Counter Queue
           </h2>
           <p className="text-xs text-muted-foreground">
-            First-come, first-served across Walk-In (W-) &amp; Online Claims
+            {todayLabel} · First-come, first-served across Walk-In (W-) &amp; Online Claims
             (C-) · {nowServingItems.length} Now Serving ·{" "}
             {waitingItems.length} Waiting · {completedCount} Served Today
           </p>
@@ -144,7 +140,7 @@ export function WalkInQueuePanel({
             type="button"
             disabled={busyKey !== null || waitingItems.length === 0}
             onClick={() => void handleCallNext()}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="pk-press inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             {busyKey === "call-next" ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -267,45 +263,46 @@ export function WalkInQueuePanel({
           checked-in online claims appear here automatically in arrival order.
         </div>
       ) : (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
-          {activeList.slice(0, 6).map((item) => {
-            const isOnlineClaim = item.submissionChannel === "online";
-            return (
-            <div
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-3 p-4"
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex min-w-20 items-center justify-center rounded-lg bg-primary/10 px-3 py-1.5 font-mono text-base font-extrabold text-primary">
-                  {item.queueNumber}
-                </span>
-                <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-foreground">
-                      {item.requesterName}
-                    </span>
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${QUEUE_STATUS_BADGE[item.queueStatus]}`}
-                    >
-                      {formatQueueStatus(item.queueStatus)}
-                    </span>
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        isOnlineClaim
-                          ? "bg-info/15 text-info"
-                          : "bg-secondary text-secondary-foreground"
-                      }`}
-                    >
-                      {isOnlineClaim ? "Online Claim" : "Walk-In"}
-                    </span>
+        <div className="space-y-3">
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+            {(showAllQueue ? activeList : activeList.slice(0, 6)).map((item) => {
+              const isOnlineClaim = item.submissionChannel === "online";
+              return (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-4"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex min-w-20 items-center justify-center rounded-md bg-primary/10 px-3 py-1.5 font-mono text-base font-extrabold text-primary tabular-nums">
+                    {item.queueNumber}
+                  </span>
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-foreground">
+                        {item.requesterName}
+                      </span>
+                      <span
+                        className={`inline-flex rounded-md px-2.5 py-0.5 text-xs font-semibold ${QUEUE_STATUS_BADGE[item.queueStatus]}`}
+                      >
+                        {formatQueueStatus(item.queueStatus)}
+                      </span>
+                      <span
+                        className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
+                          isOnlineClaim
+                            ? "bg-info/15 text-info"
+                            : "bg-secondary text-secondary-foreground"
+                        }`}
+                      >
+                        {isOnlineClaim ? "Online Claim" : "Walk-In"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {formatServiceTypeLabel(item.serviceType)} ·{" "}
+                      <span className="font-mono">{item.referenceNo}</span>
+                      {item.contactNumber ? ` · ${item.contactNumber}` : ""}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {formatServiceTypeLabel(item.serviceType)} ·{" "}
-                    <span className="font-mono">{item.referenceNo}</span>
-                    {item.contactNumber ? ` · ${item.contactNumber}` : ""}
-                  </p>
                 </div>
-              </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 {item.queueStatus !== "now_serving" && (
@@ -313,7 +310,7 @@ export function WalkInQueuePanel({
                     type="button"
                     disabled={busyKey !== null}
                     onClick={() => void handleQueueAction(item.id, "now_serving")}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                    className="pk-press inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
                     <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Call</span>
@@ -351,6 +348,21 @@ export function WalkInQueuePanel({
             </div>
             );
           })}
+          </div>
+
+          {activeList.length > 6 && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowAllQueue((prev) => !prev)}
+                className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {showAllQueue
+                  ? "Show first 6"
+                  : `Show all (${activeList.length})`}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

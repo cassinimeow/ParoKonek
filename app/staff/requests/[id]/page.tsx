@@ -418,8 +418,8 @@ export default async function StaffRequestDetailPage({
           </div>
 
           {request.claim_date && (
-            <div className="rounded-xl border border-success/30 bg-success/10 px-4 py-2.5 text-left sm:text-right">
-              <p className="text-[11px] font-semibold tracking-wider text-success uppercase">
+            <div className="rounded-lg border border-success/30 bg-success/10 px-4 py-2.5 text-left sm:text-right">
+              <p className="text-xs font-semibold tracking-wider text-success uppercase">
                 Scheduled Claim Date
               </p>
               <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-bold text-foreground">
@@ -674,7 +674,7 @@ export default async function StaffRequestDetailPage({
                           {ticketRow.ticket_code}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TICKET_STATUS_BADGE[ticketRow.status]}`}
+                          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${TICKET_STATUS_BADGE[ticketRow.status]}`}
                         >
                           Ticket: {formatRequestStatus(ticketRow.status)}
                         </span>
@@ -713,7 +713,7 @@ export default async function StaffRequestDetailPage({
                         {ticketRow.ticket_code}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TICKET_STATUS_BADGE[ticketRow.status]}`}
+                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${TICKET_STATUS_BADGE[ticketRow.status]}`}
                       >
                         Ticket: {formatRequestStatus(ticketRow.status)}
                       </span>

@@ -47,7 +47,7 @@ export function QueueFilters({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-xs">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-4">
       {/* Status Tabs + Quick Refresh */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
@@ -73,7 +73,7 @@ export function QueueFilters({
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none ${
+                  className={`rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums leading-none ${
                     isActive
                       ? "bg-primary-foreground/20 text-primary-foreground"
                       : "bg-background/80 text-foreground"

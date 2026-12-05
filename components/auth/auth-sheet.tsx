@@ -155,16 +155,39 @@ export function AuthSheet({
     if (document.activeElement instanceof HTMLElement) {
       previousFocusRef.current = document.activeElement;
     }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     sheetRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
+        return;
+      }
+      if (event.key === "Tab" && sheetRef.current) {
+        const focusables = Array.from(
+          sheetRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) {
@@ -357,7 +380,7 @@ export function AuthSheet({
     >
       {/* Backdrop overlay */}
       <div
-        className="fixed inset-0 bg-foreground/40 backdrop-blur-xs transition-opacity"
+        className="pk-fade-in fixed inset-0 bg-foreground/40 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -366,7 +389,7 @@ export function AuthSheet({
       <div
         ref={sheetRef}
         tabIndex={-1}
-        className="relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card text-card-foreground shadow-2xl focus:outline-none"
+        className="pk-sheet-right-in relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card text-card-foreground shadow-2xl focus:outline-none"
       >
         {/* Sheet Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur-md">
@@ -381,7 +404,7 @@ export function AuthSheet({
             <div>
               <h2
                 id="auth-sheet-title"
-                className="text-base font-bold tracking-tight text-primary"
+                className="font-display text-lg font-bold tracking-tight text-primary"
               >
                 {PARISH_INFO.systemName} Account
               </h2>
@@ -614,12 +637,17 @@ export function AuthSheet({
                             Boolean(forgotRequestForm.formState.errors.email) ||
                             undefined
                           }
+                          aria-describedby={
+                            forgotRequestForm.formState.errors.email
+                              ? "forgot-email-error"
+                              : undefined
+                          }
                           {...forgotRequestForm.register("email")}
                           className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                         />
                       </div>
                       {forgotRequestForm.formState.errors.email && (
-                        <p className="text-xs text-destructive">
+                        <p id="forgot-email-error" className="text-xs text-destructive">
                           {forgotRequestForm.formState.errors.email.message}
                         </p>
                       )}
@@ -744,11 +772,16 @@ export function AuthSheet({
                           Boolean(forgotResetForm.formState.errors.otpCode) ||
                           undefined
                         }
+                        aria-describedby={
+                          forgotResetForm.formState.errors.otpCode
+                            ? "forgot-otp-error"
+                            : undefined
+                        }
                         {...forgotResetForm.register("otpCode")}
                         className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-center font-mono text-lg tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       />
                       {forgotResetForm.formState.errors.otpCode && (
-                        <p className="text-xs text-destructive">
+                        <p id="forgot-otp-error" className="text-xs text-destructive">
                           {forgotResetForm.formState.errors.otpCode.message}
                         </p>
                       )}
@@ -783,8 +816,13 @@ export function AuthSheet({
                                 forgotResetForm.formState.errors.newMpin
                               ) || undefined
                             }
+                            aria-describedby={
+                              forgotResetForm.formState.errors.newMpin
+                                ? "forgot-new-mpin-error"
+                                : undefined
+                            }
                             {...forgotResetForm.register("newMpin")}
-                            className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-9 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-11 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           />
                           <button
                             type="button"
@@ -795,7 +833,7 @@ export function AuthSheet({
                                 ? "Hide new 4-digit MPIN"
                                 : "Show new 4-digit MPIN"
                             }
-                            className="absolute right-2 top-2.5 rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                            className="absolute right-0.5 top-0.5 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                           >
                             {showForgotMpin ? (
                               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -805,7 +843,7 @@ export function AuthSheet({
                           </button>
                         </div>
                         {forgotResetForm.formState.errors.newMpin && (
-                          <p className="text-xs text-destructive">
+                          <p id="forgot-new-mpin-error" className="text-xs text-destructive">
                             {forgotResetForm.formState.errors.newMpin.message}
                           </p>
                         )}
@@ -839,12 +877,17 @@ export function AuthSheet({
                                 forgotResetForm.formState.errors.confirmNewMpin
                               ) || undefined
                             }
+                            aria-describedby={
+                              forgotResetForm.formState.errors.confirmNewMpin
+                                ? "forgot-confirm-mpin-error"
+                                : undefined
+                            }
                             {...forgotResetForm.register("confirmNewMpin")}
                             className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           />
                         </div>
                         {forgotResetForm.formState.errors.confirmNewMpin && (
-                          <p className="text-xs text-destructive">
+                          <p id="forgot-confirm-mpin-error" className="text-xs text-destructive">
                             {
                               forgotResetForm.formState.errors.confirmNewMpin
                                 .message
@@ -935,12 +978,17 @@ export function AuthSheet({
                         aria-invalid={
                           Boolean(loginForm.formState.errors.email) || undefined
                         }
+                        aria-describedby={
+                          loginForm.formState.errors.email
+                            ? "login-email-error"
+                            : undefined
+                        }
                         {...loginForm.register("email")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
+                        className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                       />
                     </div>
                     {loginForm.formState.errors.email && (
-                      <p className="text-xs text-destructive">
+                      <p id="login-email-error" className="text-xs text-destructive">
                         {loginForm.formState.errors.email.message}
                       </p>
                     )}
@@ -982,8 +1030,13 @@ export function AuthSheet({
                         aria-invalid={
                           Boolean(loginForm.formState.errors.mpin) || undefined
                         }
+                        aria-describedby={
+                          loginForm.formState.errors.mpin
+                            ? "login-mpin-error"
+                            : undefined
+                        }
                         {...loginForm.register("mpin")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-10 font-mono text-base tracking-[0.4em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-11 font-mono text-base tracking-[0.4em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       />
                       <button
                         type="button"
@@ -992,7 +1045,7 @@ export function AuthSheet({
                         aria-label={
                           showLoginMpin ? "Hide 4-digit MPIN" : "Show 4-digit MPIN"
                         }
-                        className="absolute right-2.5 top-2 rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        className="absolute right-0.5 top-0.5 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {showLoginMpin ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -1002,7 +1055,7 @@ export function AuthSheet({
                       </button>
                     </div>
                     {loginForm.formState.errors.mpin && (
-                      <p className="text-xs text-destructive">
+                      <p id="login-mpin-error" className="text-xs text-destructive">
                         {loginForm.formState.errors.mpin.message}
                       </p>
                     )}
@@ -1030,12 +1083,7 @@ export function AuthSheet({
                           aria-hidden="true"
                         />
                         <span>
-                          Protected by 5-attempt MPIN lockout &amp; hCaptcha
-                          (set{" "}
-                          <code className="font-mono">
-                            NEXT_PUBLIC_HCAPTCHA_SITE_KEY
-                          </code>{" "}
-                          for live challenge).
+                          Protected by 5-attempt MPIN lockout and automated bot verification.
                         </span>
                       </div>
                     )}
@@ -1095,12 +1143,21 @@ export function AuthSheet({
                         type="text"
                         autoComplete="name"
                         placeholder="Juan Dela Cruz"
+                        aria-invalid={
+                          Boolean(signUpForm.formState.errors.fullName) ||
+                          undefined
+                        }
+                        aria-describedby={
+                          signUpForm.formState.errors.fullName
+                            ? "signup-fullname-error"
+                            : undefined
+                        }
                         {...signUpForm.register("fullName")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                       />
                     </div>
                     {signUpForm.formState.errors.fullName && (
-                      <p className="text-xs text-destructive">
+                      <p id="signup-fullname-error" className="text-xs text-destructive">
                         {signUpForm.formState.errors.fullName.message}
                       </p>
                     )}
@@ -1175,12 +1232,17 @@ export function AuthSheet({
                           Boolean(signUpForm.formState.errors.email) ||
                           undefined
                         }
+                        aria-describedby={
+                          signUpForm.formState.errors.email
+                            ? "signup-email-error"
+                            : undefined
+                        }
                         {...signUpForm.register("email")}
-                        className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
+                        className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                       />
                     </div>
                     {signUpForm.formState.errors.email && (
-                      <p className="text-xs text-destructive">
+                      <p id="signup-email-error" className="text-xs text-destructive">
                         {signUpForm.formState.errors.email.message}
                       </p>
                     )}
@@ -1209,8 +1271,17 @@ export function AuthSheet({
                           autoComplete="new-password"
                           placeholder="••••"
                           onInput={sanitizeDigitsOnly}
+                          aria-invalid={
+                            Boolean(signUpForm.formState.errors.mpin) ||
+                            undefined
+                          }
+                          aria-describedby={
+                            signUpForm.formState.errors.mpin
+                              ? "signup-mpin-error"
+                              : undefined
+                          }
                           {...signUpForm.register("mpin")}
-                          className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-9 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-11 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         />
                         <button
                           type="button"
@@ -1221,7 +1292,7 @@ export function AuthSheet({
                               ? "Hide 4-digit MPIN"
                               : "Show 4-digit MPIN"
                           }
-                          className="absolute right-2 top-2 rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                          className="absolute right-0.5 top-0.5 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           {showSignUpMpin ? (
                             <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -1231,7 +1302,7 @@ export function AuthSheet({
                         </button>
                       </div>
                       {signUpForm.formState.errors.mpin && (
-                        <p className="text-xs text-destructive">
+                        <p id="signup-mpin-error" className="text-xs text-destructive">
                           {signUpForm.formState.errors.mpin.message}
                         </p>
                       )}
@@ -1258,12 +1329,21 @@ export function AuthSheet({
                           autoComplete="new-password"
                           placeholder="••••"
                           onInput={sanitizeDigitsOnly}
+                          aria-invalid={
+                            Boolean(signUpForm.formState.errors.confirmMpin) ||
+                            undefined
+                          }
+                          aria-describedby={
+                            signUpForm.formState.errors.confirmMpin
+                              ? "signup-confirm-mpin-error"
+                              : undefined
+                          }
                           {...signUpForm.register("confirmMpin")}
-                          className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="min-h-11 w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 font-mono text-base tracking-[0.35em] text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         />
                       </div>
                       {signUpForm.formState.errors.confirmMpin && (
-                        <p className="text-xs text-destructive">
+                        <p id="signup-confirm-mpin-error" className="text-xs text-destructive">
                           {signUpForm.formState.errors.confirmMpin.message}
                         </p>
                       )}
@@ -1351,12 +1431,7 @@ export function AuthSheet({
                           aria-hidden="true"
                         />
                         <span>
-                          Protected by 5-attempt MPIN lockout &amp; hCaptcha
-                          (set{" "}
-                          <code className="font-mono">
-                            NEXT_PUBLIC_HCAPTCHA_SITE_KEY
-                          </code>{" "}
-                          for live challenge).
+                          Protected by 5-attempt MPIN lockout and automated bot verification.
                         </span>
                       </div>
                     )}

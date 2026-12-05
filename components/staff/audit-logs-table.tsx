@@ -272,7 +272,7 @@ export function AuditLogsTable({
                 <caption id="audit-logs-caption" className="sr-only">
                   Parish audit logs
                 </caption>
-                <thead className="border-b border-border bg-muted text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                   <tr>
                     <th scope="col" className="px-4 py-3">
                       Timestamp (Manila)
@@ -318,7 +318,7 @@ export function AuditLogsTable({
                           <p className="font-medium text-foreground">
                             {log.actorName ?? "System / Automated"}
                           </p>
-                          <p className="text-[11px] break-all text-muted-foreground sm:break-words">
+                          <p className="text-xs break-all text-muted-foreground sm:break-words">
                             {log.actorEmail ?? "Database Trigger"}
                             {log.actorRole ? ` (${log.actorRole})` : ""}
                           </p>
@@ -335,7 +335,7 @@ export function AuditLogsTable({
                               {log.targetReferenceNo}
                             </Link>
                             {log.targetServiceType && (
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {formatServiceTypeLabel(log.targetServiceType)}
                               </p>
                             )}
@@ -346,7 +346,7 @@ export function AuditLogsTable({
                               {formatRequestStatus(log.entity)}
                             </span>
                             {log.entityId && (
-                              <p className="font-mono text-[11px] text-muted-foreground">
+                              <p className="font-mono text-xs text-muted-foreground">
                                 {log.entityId.slice(0, 8)}...
                               </p>
                             )}
@@ -362,7 +362,7 @@ export function AuditLogsTable({
                           {(log.oldStatus || log.newStatus) && (
                             <div className="flex flex-wrap items-center gap-1.5">
                               {log.oldStatus && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                                   {formatRequestStatus(log.oldStatus)}
                                 </span>
                               )}
@@ -370,7 +370,7 @@ export function AuditLogsTable({
                                 <span className="text-muted-foreground">→</span>
                               )}
                               {log.newStatus && (
-                                <span className="rounded bg-info/15 px-1.5 py-0.5 text-[11px] font-semibold text-info">
+                                <span className="rounded bg-info/15 px-1.5 py-0.5 text-xs font-semibold text-info">
                                   {formatRequestStatus(log.newStatus)}
                                 </span>
                               )}
@@ -378,13 +378,13 @@ export function AuditLogsTable({
                           )}
 
                           {log.claimDate && (
-                            <p className="text-[11px] text-success">
+                            <p className="text-xs text-success">
                               Claim Date: {formatReadableDate(log.claimDate)}
                             </p>
                           )}
 
                           {log.remarks && (
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               Remarks: {log.remarks}
                             </p>
                           )}
@@ -393,7 +393,7 @@ export function AuditLogsTable({
                             !log.newStatus &&
                             !log.claimDate &&
                             !log.remarks && (
-                              <span className="text-[11px] text-muted-foreground">
+                              <span className="text-xs text-muted-foreground">
                                 —
                               </span>
                             )}

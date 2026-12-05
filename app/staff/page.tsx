@@ -3,10 +3,8 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowRight,
-  BarChart3,
   CalendarCheck,
   CalendarClock,
-  CalendarCog,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -15,8 +13,6 @@ import {
   Megaphone,
   RotateCcw,
   ScanQrCode,
-  ShieldCheck,
-  Users,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import {
@@ -268,15 +264,10 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-8">
-      {/* Header Banner */}
-      <section className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
+      {/* Page Header */}
+      <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-            {user.role === "admin"
-              ? "Parish Admin Workspace"
-              : "Parish Staff Workspace"}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Magandang araw, {user.fullName}!
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
@@ -285,15 +276,15 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/staff/requests"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
             <span>Open Review Queue</span>
             {needsActionCount > 0 && (
-              <span className="rounded-full bg-primary-foreground/20 px-2 py-0.5 text-xs font-bold text-primary-foreground">
+              <span className="rounded-md bg-primary-foreground/20 px-2 py-0.5 text-xs font-bold tabular-nums text-primary-foreground">
                 {needsActionCount}
               </span>
             )}
@@ -301,7 +292,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
 
           <Link
             href="/staff/scanner"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ScanQrCode className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>Open QR Scanner</span>
@@ -309,75 +300,13 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
 
           <Link
             href="/staff/announcements"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>Announcements</span>
           </Link>
         </div>
-      </section>
-
-      {user.role === "admin" && (
-        <section
-          aria-labelledby="admin-tools-heading"
-          className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:px-5"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldCheck
-                className="h-4 w-4 shrink-0 text-primary"
-                aria-hidden="true"
-              />
-              <h2
-                id="admin-tools-heading"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Administration Tools
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/staff/schedules"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <CalendarCog
-                  className="h-3.5 w-3.5 text-primary"
-                  aria-hidden="true"
-                />
-                <span>Schedules & Settings</span>
-              </Link>
-              <Link
-                href="/staff/reports"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <BarChart3
-                  className="h-3.5 w-3.5 text-primary"
-                  aria-hidden="true"
-                />
-                <span>Monthly Reports</span>
-              </Link>
-              <Link
-                href="/staff/users"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>Staff & Users</span>
-              </Link>
-              <Link
-                href="/staff/audit-logs"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ShieldCheck
-                  className="h-3.5 w-3.5 text-primary"
-                  aria-hidden="true"
-                />
-                <span>Audit Logs</span>
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
+      </header>
 
       {/* Queue Metrics */}
       <section aria-labelledby="queue-metrics-heading" className="space-y-3">
@@ -391,24 +320,24 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
               <Link
                 key={metric.label}
                 href={metric.href}
-                className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group flex flex-col justify-between rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-medium text-muted-foreground">
                     {metric.label}
                   </span>
                   <span
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${metric.badgeClass}`}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md ${metric.badgeClass}`}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between gap-2">
-                  <span className="text-3xl font-bold tracking-tight text-foreground">
+                  <span className="font-mono text-3xl font-bold tracking-tight text-foreground tabular-nums">
                     {metric.count}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-primary opacity-80 transition-opacity group-hover:opacity-100">
-                    Filter <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    Filter <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs text-muted-foreground">
@@ -471,9 +400,9 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
             <Link
               href="/staff/requests"
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
-              View Queue <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              View Queue <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -492,14 +421,14 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
               {recentIncoming.map((req) => {
                 const requester = resolveRequesterInfo(req, profileMap);
                 return (
                   <Link
                     key={req.id}
                     href={`/staff/requests/${req.id}`}
-                    className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -507,12 +436,12 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                           {req.reference_no}
                         </span>
                         {requester.isWalkIn && req.queue_number && (
-                          <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold text-secondary-foreground">
+                          <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-bold text-secondary-foreground">
                             Walk-In · {req.queue_number}
                           </span>
                         )}
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${REQUEST_STATUS_BADGE[req.status]}`}
+                          className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${REQUEST_STATUS_BADGE[req.status]}`}
                         >
                           {formatRequestStatus(req.status)}
                         </span>
@@ -532,7 +461,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
                       Inspect{" "}
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </Link>
                 );
@@ -568,7 +497,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
 
           <div className="space-y-4">
             {/* Today's Claims */}
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+            <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                 <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <CalendarCheck
@@ -594,7 +523,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                       <li key={req.id}>
                         <Link
                           href={`/staff/requests/${req.id}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="group flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <div className="min-w-0">
                             <p className="font-mono font-semibold text-primary">
@@ -608,7 +537,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                             </p>
                           </div>
                           <ArrowRight
-                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
                             aria-hidden="true"
                           />
                         </Link>
@@ -620,7 +549,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
 
             {/* Upcoming Claims */}
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+            <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                 <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <CalendarClock
@@ -659,7 +588,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                               {requester.fullName}
                             </p>
                           </div>
-                          <span className="shrink-0 rounded-md bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
+                          <span className="shrink-0 rounded-md bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">
                             {isCertificateServiceType(req.service_type)
                               ? "Certificate"
                               : "Mass"}
@@ -674,33 +603,6 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
           </div>
         </section>
       </div>
-
-      {/* Admin Audit Quick Card */}
-      {user.role === "admin" && (
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                Administrator Audit Trail
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Inspect immutable status transitions, approval dates, and staff
-                remarks recorded across all parish service requests.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/staff/audit-logs"
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Open Audit Logs
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </section>
-      )}
     </PortalShell>
   );
 }

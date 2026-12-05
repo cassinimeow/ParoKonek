@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { getPortalNavItems } from "@/components/portal/portal-nav-items";
+import { getHeaderPortalNavItems } from "@/components/portal/portal-nav-items";
 import type { UserRole } from "@/types/database";
 
 export function ParishionerNav({
@@ -11,7 +11,7 @@ export function ParishionerNav({
   role?: UserRole | null;
 }): React.ReactElement {
   const pathname = usePathname();
-  const navItems = getPortalNavItems(role);
+  const navItems = getHeaderPortalNavItems(role).slice(0, 4);
 
   return (
     <nav
@@ -29,9 +29,9 @@ export function ParishionerNav({
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-center text-[11px] font-semibold leading-tight tracking-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9 sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm sm:tracking-normal ${
+              className={`inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-center text-xs font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-10 sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm ${
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-card hover:text-foreground"
               }`}
             >

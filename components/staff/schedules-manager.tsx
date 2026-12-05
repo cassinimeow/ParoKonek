@@ -427,9 +427,9 @@ export function SchedulesManager({
               tabIndex={active ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, index)}
-              className={`relative inline-flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-transparent aria-[selected=true]:after:border-primary-foreground ${
+              className={`relative inline-flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 active
-                  ? "bg-primary text-primary-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -1030,7 +1030,7 @@ export function SchedulesManager({
                     <div>
                       <label
                         htmlFor={`open-${day.dayOfWeek}`}
-                        className="mb-1 block text-[11px] font-medium text-muted-foreground"
+                        className="mb-1 block text-xs font-medium text-muted-foreground"
                       >
                         <span className="sr-only">{day.dayName} </span>Opens
                       </label>
@@ -1049,7 +1049,7 @@ export function SchedulesManager({
                     <div>
                       <label
                         htmlFor={`close-${day.dayOfWeek}`}
-                        className="mb-1 block text-[11px] font-medium text-muted-foreground"
+                        className="mb-1 block text-xs font-medium text-muted-foreground"
                       >
                         <span className="sr-only">{day.dayName} </span>Closes
                       </label>

@@ -345,7 +345,7 @@ export function StaffRequestQueue({
             {paginated.items.map((req) => (
             <article
               key={req.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary/40 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/40 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 space-y-2">
                 {/* Top Badges */}
@@ -360,7 +360,7 @@ export function StaffRequestQueue({
                   )}
                   {req.submissionChannel === "walk_in" && req.queueStatus && (
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${QUEUE_STATUS_BADGE[req.queueStatus]}`}
+                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${QUEUE_STATUS_BADGE[req.queueStatus]}`}
                     >
                       {formatQueueStatus(req.queueStatus)}
                     </span>

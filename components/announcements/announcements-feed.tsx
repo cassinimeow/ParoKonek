@@ -79,7 +79,7 @@ export function AnnouncementsFeed({
           {filtered.map((item, idx) => (
             <article
               key={item.id}
-              className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4"
+              className="space-y-4 rounded-lg border border-border bg-card p-6"
             >
               {item.image_url && (
                 <AnnouncementCoverImage
@@ -103,11 +103,11 @@ export function AnnouncementsFeed({
                   </span>
                 </div>
 
-                <h2 className="text-lg font-bold text-card-foreground sm:text-xl">
+                <h2 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
                   {item.title}
                 </h2>
 
-                <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base">
+                <p className="max-w-[68ch] whitespace-pre-line text-base leading-relaxed text-muted-foreground">
                   {item.body}
                 </p>
               </div>

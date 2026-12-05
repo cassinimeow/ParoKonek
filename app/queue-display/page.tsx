@@ -2,7 +2,7 @@ import * as React from "react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Monitor, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Monitor } from "lucide-react";
 import {
   QueueDisplayBoard,
   type PublicQueueDisplayEntry,
@@ -41,23 +41,23 @@ export default async function QueueDisplayPage(): Promise<React.ReactElement> {
           <PublicHeader user={user} />
         </Suspense>
 
-        <main className="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-12 sm:px-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-12 focus:outline-none sm:px-6"
+        >
           <section
             aria-labelledby="tv-locked-heading"
-            className="w-full space-y-5 rounded-2xl border border-border bg-card p-6 text-center shadow-xs sm:p-10"
+            className="w-full space-y-5 rounded-lg border border-border bg-card p-6 text-center sm:p-10"
           >
-            <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">
+            <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-lg bg-secondary text-primary">
               <Monitor className="h-7 w-7" aria-hidden="true" />
             </div>
 
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                Parish Office Display Only
-              </p>
               <h1
                 id="tv-locked-heading"
-                className="text-2xl font-bold tracking-tight text-foreground"
+                className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
                 Parish Office TV Display Only
               </h1>

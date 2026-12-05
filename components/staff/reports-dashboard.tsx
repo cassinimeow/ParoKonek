@@ -370,7 +370,7 @@ export function ReportsDashboard({
                 ).map((st) => (
                   <span
                     key={st}
-                    className="rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground"
+                    className="rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-foreground"
                   >
                     {formatServiceTypeLabel(st)}:{" "}
                     <strong>{summary.serviceTypeCounts[st]}</strong>

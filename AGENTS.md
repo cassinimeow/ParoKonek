@@ -29,6 +29,7 @@ Each development phase has its own branch:
 | `phase-12-announcement-images` | Optional cover image upload & display for announcements (`announcement-images` bucket) |
 | `phase-13-walkin-kiosk-queue` | Elderly Walk-In kiosk flow (no ID upload, printable queue slip, auto-logout) & `/queue-display` TV monitor |
 | `phase-14-device-sessions-uat` | Active device session list & remote sign-out on `/profile`, full v2 E2E UAT & documentation |
+| `phase-15-ui-refinement` | Impeccable-guided UI refinement: typography, layout, component polish, anti-slop & a11y audit |
 
 Rules:
 - **Check the current branch before starting any work.** Only do work that belongs to that phase. If a request belongs to another phase, warn first.

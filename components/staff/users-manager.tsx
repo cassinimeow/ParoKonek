@@ -506,7 +506,7 @@ export function UsersManager({
                         {ROLE_LABELS[userRow.role]}
                       </span>
                       {isSelf && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-gold/20 px-2 py-0.5 text-xs font-semibold text-foreground">
                           <ShieldCheck
                             className="h-3 w-3 text-primary"
                             aria-hidden="true"
@@ -521,7 +521,7 @@ export function UsersManager({
                         ? ` · ${userRow.contactNumber}`
                         : ""}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Registered {formatManilaTimestamp(userRow.createdAt)}
                     </p>
                   </div>

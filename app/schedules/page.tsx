@@ -189,11 +189,11 @@ export default async function SchedulesPage({
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground">
             <CalendarDays className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
               Mass Schedules, Office Hours &amp; Contact
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -207,10 +207,10 @@ export default async function SchedulesPage({
       {/* Mass Schedules & Office Hours */}
       <section
         aria-labelledby="schedules-heading"
-        className="grid gap-6 lg:grid-cols-3"
+        className="grid gap-8 lg:grid-cols-3"
       >
-        {/* Mass Schedules */}
-        <div className="space-y-4 lg:col-span-2">
+        {/* Mass Schedules Liturgical Timetable */}
+        <div className="space-y-5 lg:col-span-2">
           <div className="flex items-center gap-2">
             <CalendarDays
               className="h-5 w-5 text-primary"
@@ -218,35 +218,34 @@ export default async function SchedulesPage({
             />
             <h2
               id="schedules-heading"
-              className="text-xl font-bold tracking-tight"
+              className="font-display text-2xl font-bold tracking-tight"
             >
               Official Mass Schedules
             </h2>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
             {massGroups.map((group) => (
-              <div
-                key={group.groupTitle}
-                className="rounded-xl border border-border bg-card p-5 shadow-xs"
-              >
-                <h3 className="font-semibold text-primary">
-                  {group.groupTitle}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {group.daysSubtitle}
-                </p>
+              <div key={group.groupTitle} className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
+                  <h3 className="font-display text-lg font-bold text-primary">
+                    {group.groupTitle}
+                  </h3>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {group.daysSubtitle}
+                  </span>
+                </div>
 
-                <ul className="mt-4 space-y-2.5">
+                <ul className="divide-y divide-border/70 border-t border-border/70">
                   {group.slots.map((slot) => (
                     <li
                       key={slot.key}
-                      className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-muted/70 px-3 py-2 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm first:pt-3 last:pb-0"
                     >
-                      <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">
+                      <span className="font-mono text-sm font-bold tabular-nums text-foreground">
                         {slot.timeLabel}
                       </span>
-                      <span className="max-w-full whitespace-nowrap rounded-md bg-secondary px-2 py-0.5 text-right text-xs font-medium text-secondary-foreground truncate">
+                      <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
                         {slot.label}
                       </span>
                     </li>
@@ -257,7 +256,7 @@ export default async function SchedulesPage({
           </div>
 
           {scheduleData.upcomingClosedDates.length > 0 && (
-            <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+            <div className="rounded-lg border border-warning/30 bg-warning/10 p-4">
               <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <CalendarOff
                   className="h-4 w-4 text-warning"
@@ -265,16 +264,16 @@ export default async function SchedulesPage({
                 />
                 <span>Upcoming Parish Office Closures / Holidays</span>
               </div>
-              <ul className="mt-2.5 space-y-1.5 text-xs text-foreground">
+              <ul className="mt-2.5 divide-y divide-border/70 rounded-md border border-border bg-card px-3 text-sm text-foreground">
                 {scheduleData.upcomingClosedDates.map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card/80 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
                     <span className="font-semibold">
                       {formatReadableDate(item.closed_date)}
                     </span>
-                    <span className="text-muted-foreground">{item.reason}</span>
+                    <span className="text-xs text-muted-foreground">{item.reason}</span>
                   </li>
                 ))}
               </ul>
@@ -283,15 +282,15 @@ export default async function SchedulesPage({
         </div>
 
         {/* Office Hours & Contact Card */}
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h2 className="text-xl font-bold tracking-tight">
+            <h2 className="font-display text-2xl font-bold tracking-tight">
               Parish Office &amp; Contact
             </h2>
           </div>
 
-          <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs">
+          <div className="space-y-4 rounded-lg border border-border bg-card p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Office Hours
@@ -405,13 +404,17 @@ export default async function SchedulesPage({
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Suspense
         fallback={
-          <div className="h-16 border-b border-border bg-card/90" />
+          <div className="sticky top-0 z-40 h-16 border-b border-border bg-card print:hidden" />
         }
       >
         <PublicHeader user={user} />
       </Suspense>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 py-8 sm:px-6 sm:py-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="pk-page-settle relative z-0 mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 py-8 focus:outline-none sm:px-6 sm:py-12"
+      >
         {pageContent}
       </main>
 
