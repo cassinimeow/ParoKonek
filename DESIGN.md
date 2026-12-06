@@ -134,9 +134,9 @@ ParoKonek balances the warmth of a Filipino Catholic parish archive with the cla
 
 ## Typography
 
-- **Display Font (`--font-display`):** `Source Serif 4` (`500`, `600`, `700`, `normal` & `italic`), loaded via `next/font/google` in `app/layout.tsx` and applied via `.font-display`.
-- **Body & UI Font (`--font-sans`):** `Source Sans 3` (`400`, `500`, `600`, `700`), applied on `<body>`.
-- **Code & Identifier Font (`--font-mono`):** `JetBrains Mono` (`500`, `700`), paired with `tabular-nums` for `PK-YYYY-NNNNN` references, `PKT-XXXX-XXXX-XXXX` claim pass codes, `W-`/`C-` queue numbers, and KPI counters.
+- **Display Font (`--font-display`):** `Source Serif 4` (`400..700`, `normal` & `italic`), self-hosted via `next/font/local` from `app/fonts/` in `app/layout.tsx` and applied via `.font-display`.
+- **Body & UI Font (`--font-sans`):** `Source Sans 3` (`400..700`), self-hosted via `next/font/local` from `app/fonts/` and applied on `<body>`.
+- **Code & Identifier Font (`--font-mono`):** `JetBrains Mono` (`400..700`), self-hosted via `next/font/local` from `app/fonts/` and paired with `tabular-nums` for `PK-YYYY-NNNNN` references, `PKT-XXXX-XXXX-XXXX` claim pass codes, `W-`/`C-` queue numbers, and KPI counters.
 
 ## Modes, Elevation & Craft Floor
 

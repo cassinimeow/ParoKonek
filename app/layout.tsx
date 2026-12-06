@@ -1,26 +1,43 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PARISH_INFO } from "@/lib/constants/parish";
 import "./globals.css";
 
-const sourceSerif4 = Source_Serif_4({
+const sourceSerif4 = localFont({
+  src: [
+    {
+      path: "./fonts/source-serif-4-latin-normal.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "./fonts/source-serif-4-latin-italic.woff2",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+  display: "swap",
+  fallback: ["Georgia", "serif"],
 });
 
-const sourceSans3 = Source_Sans_3({
+const sourceSans3 = localFont({
+  src: "./fonts/source-sans-3-latin-normal.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  fallback: ["system-ui", "-apple-system", "sans-serif"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-normal.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["500", "700"],
+  display: "swap",
+  fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });
 
 export const metadata: Metadata = {
