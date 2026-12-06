@@ -116,7 +116,7 @@ export function ClaimedTicketsHistory({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
         No tickets have been claimed yet. Scanned claims will appear here.
       </div>
     );
@@ -137,7 +137,7 @@ export function ClaimedTicketsHistory({
   return (
     <div className="space-y-4">
       {/* Filter & Month Bar */}
-      <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
           <div className="sm:w-52">
             <label htmlFor="claimed-month-filter" className="sr-only">
@@ -241,7 +241,7 @@ export function ClaimedTicketsHistory({
 
       {/* Paginated Claimed Ticket Rows */}
       {filteredItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <ScanQrCode
             className="h-7 w-7 text-muted-foreground"
             aria-hidden="true"
@@ -264,7 +264,7 @@ export function ClaimedTicketsHistory({
       ) : (
         <>
           <div
-            className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+            className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
             data-testid="claimed-tickets-items"
           >
             {paginated.items.map((ticket) => (

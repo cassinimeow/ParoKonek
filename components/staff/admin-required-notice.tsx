@@ -12,7 +12,7 @@ export function AdminRequiredNotice({
   description,
 }: AdminRequiredNoticeProps): React.ReactElement {
   return (
-    <div className="flex flex-col items-start gap-4 rounded-2xl border border-warning/30 bg-card p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col items-start gap-4 rounded-lg border border-warning/30 bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
           <ShieldAlert className="h-5 w-5" aria-hidden="true" />
@@ -28,7 +28,7 @@ export function AdminRequiredNotice({
       </div>
       <Link
         href="/staff"
-        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="pk-press inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Staff Dashboard

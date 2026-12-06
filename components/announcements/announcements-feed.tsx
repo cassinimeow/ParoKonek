@@ -76,46 +76,57 @@ export function AnnouncementsFeed({
       {/* Announcements list or empty state */}
       {filtered.length > 0 ? (
         <div className="space-y-4">
-          {filtered.map((item, idx) => (
-            <article
-              key={item.id}
-              className="space-y-4 rounded-lg border border-border bg-card p-6"
-            >
-              {item.image_url && (
-                <AnnouncementCoverImage
-                  src={item.image_url}
-                  alt={item.image_alt ?? item.title}
-                  priority={idx === 0}
-                />
-              )}
+          {filtered.map((item, idx) => {
+            const isLead = idx === 0 && !query.trim();
+            return (
+              <article
+                key={item.id}
+                className={
+                  isLead
+                    ? "space-y-4 rounded-lg border border-border border-l-4 border-l-gold bg-card p-6"
+                    : "space-y-4 rounded-lg border border-border bg-card p-6"
+                }
+              >
+                {item.image_url && (
+                  <AnnouncementCoverImage
+                    src={item.image_url}
+                    alt={item.image_alt ?? item.title}
+                    priority={idx === 0}
+                  />
+                )}
 
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                    <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Official Parish Announcement</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    <time dateTime={item.published_at ?? item.created_at}>
-                      {formatDate(item.published_at, item.created_at)}
-                    </time>
-                  </span>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
+                      <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {isLead
+                          ? "Latest Parish Announcement"
+                          : "Official Parish Announcement"}
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      <time dateTime={item.published_at ?? item.created_at}>
+                        {formatDate(item.published_at, item.created_at)}
+                      </time>
+                    </span>
+                  </div>
+
+                  <h2 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
+                    {item.title}
+                  </h2>
+
+                  <p className="max-w-[68ch] whitespace-pre-line text-base leading-relaxed text-muted-foreground">
+                    {item.body}
+                  </p>
                 </div>
-
-                <h2 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
-                  {item.title}
-                </h2>
-
-                <p className="max-w-[68ch] whitespace-pre-line text-base leading-relaxed text-muted-foreground">
-                  {item.body}
-                </p>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-card p-8 text-center space-y-2">
+        <div className="rounded-lg border border-border bg-card p-8 text-center space-y-2">
           <Megaphone
             className="mx-auto h-8 w-8 text-muted-foreground"
             aria-hidden="true"

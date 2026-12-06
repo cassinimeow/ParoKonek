@@ -425,7 +425,16 @@ export function AuthSheet({
         </div>
 
         {/* Sheet Body */}
-        <div className="flex-1 space-y-6 p-6">
+        <div
+          key={
+            verificationEmail
+              ? "otp"
+              : forgotStep !== "idle"
+                ? `forgot-${forgotStep}`
+                : activeTab
+          }
+          className="pk-fade-in flex-1 space-y-6 p-6"
+        >
           {/* Mode Tabs */}
           <div
             role="tablist"
@@ -532,7 +541,7 @@ export function AuthSheet({
                 <button
                   type="submit"
                   disabled={isVerifyingOtp || otpCode.length < 6}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                  className="pk-press inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
                 >
                   {isVerifyingOtp && (
                     <Loader2
@@ -686,7 +695,7 @@ export function AuthSheet({
                     <button
                       type="submit"
                       disabled={forgotRequestForm.formState.isSubmitting}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                      className="pk-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
                     >
                       {forgotRequestForm.formState.isSubmitting && (
                         <Loader2
@@ -900,7 +909,7 @@ export function AuthSheet({
                     <button
                       type="submit"
                       disabled={forgotResetForm.formState.isSubmitting}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                      className="pk-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
                     >
                       {forgotResetForm.formState.isSubmitting && (
                         <Loader2
@@ -1092,7 +1101,7 @@ export function AuthSheet({
                   <button
                     type="submit"
                     disabled={loginForm.formState.isSubmitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                    className="pk-press inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
                   >
                     {loginForm.formState.isSubmitting && (
                       <Loader2
@@ -1440,7 +1449,7 @@ export function AuthSheet({
                   <button
                     type="submit"
                     disabled={signUpForm.formState.isSubmitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                    className="pk-press inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
                   >
                     {signUpForm.formState.isSubmitting && (
                       <Loader2

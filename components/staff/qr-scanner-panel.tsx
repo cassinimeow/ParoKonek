@@ -348,7 +348,7 @@ export function QrScannerPanel({
                 type="button"
                 disabled={cameraBusy}
                 onClick={() => void handleStartCamera()}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="pk-press inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {cameraBusy ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -360,8 +360,16 @@ export function QrScannerPanel({
             )}
           </div>
 
-          <div className="relative overflow-hidden rounded-xl border border-border bg-muted/40 min-h-[240px]">
+          <div className="relative overflow-hidden rounded-lg border border-border bg-muted/40 min-h-[240px]">
             <div id={QR_READER_ELEMENT_ID} className="w-full" />
+            {cameraActive && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-4 z-10 overflow-hidden rounded-md border border-gold/55"
+              >
+                <div className="pk-scan-beam" />
+              </div>
+            )}
             {!cameraActive && (
               <div className="flex min-h-[240px] flex-col items-center justify-center p-6 text-center">
                 <QrCode
@@ -486,7 +494,7 @@ export function QrScannerPanel({
       {/* Right: Ticket & Claimant Verification Details */}
       <section className="lg:col-span-7">
         {!result ? (
-          <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+          <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-8 text-center">
             <ShieldCheck
               className="h-10 w-10 text-muted-foreground"
               aria-hidden="true"

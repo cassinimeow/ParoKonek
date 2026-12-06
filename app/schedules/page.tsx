@@ -240,7 +240,7 @@ export default async function SchedulesPage({
                   {group.slots.map((slot) => (
                     <li
                       key={slot.key}
-                      className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm first:pt-3 last:pb-0"
+                      className="-mx-2 flex flex-wrap items-center justify-between gap-3 rounded-md px-2 py-2.5 text-sm transition-colors first:pt-3 last:pb-0 hover:bg-muted/35"
                     >
                       <span className="font-mono text-sm font-bold tabular-nums text-foreground">
                         {slot.timeLabel}
@@ -319,7 +319,7 @@ export default async function SchedulesPage({
                         {day.day_name}
                       </span>
                       {day.is_open ? (
-                        <div className="text-right text-muted-foreground">
+                        <div className="text-right tabular-nums text-muted-foreground">
                           <span className="whitespace-nowrap">
                             {format24hTimeTo12h(day.open_time)} –{" "}
                             {format24hTimeTo12h(day.close_time)}
@@ -352,7 +352,7 @@ export default async function SchedulesPage({
                   aria-hidden="true"
                 />
                 <span>
-                  Landline: <strong>{PARISH_INFO.contact.landline}</strong>
+                  Landline: <strong className="tabular-nums">{PARISH_INFO.contact.landline}</strong>
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
@@ -361,7 +361,7 @@ export default async function SchedulesPage({
                   aria-hidden="true"
                 />
                 <span>
-                  Mobile: <strong>{PARISH_INFO.contact.mobile}</strong>
+                  Mobile: <strong className="tabular-nums">{PARISH_INFO.contact.mobile}</strong>
                 </span>
               </div>
               <div className="flex items-center gap-2.5">

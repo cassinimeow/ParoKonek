@@ -15,7 +15,6 @@ import {
   Printer,
   QrCode,
   ShieldCheck,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { DatePickerField } from "@/components/date-picker-field";
@@ -762,7 +761,7 @@ export function WalkInKioskWizard({
             type="submit"
             disabled={submitting}
             data-testid="kiosk-claim-submit-button"
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-bold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+            className="pk-press inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
           >
             {submitting && (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -1520,12 +1519,12 @@ export function WalkInKioskWizard({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+            className="pk-press inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
           >
             {submitting ? (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             ) : (
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             )}
             <span>
               {submitting
@@ -1650,7 +1649,7 @@ export function WalkInKioskWizard({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-base font-bold text-primary-foreground shadow-xs hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="pk-press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-base font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Printer className="h-5 w-5" aria-hidden="true" />
                 <span>Print Queue Slip</span>

@@ -383,8 +383,147 @@
     color 150ms ease;
 }
 
-.pk-press:active:not(:disabled) {
+.pk-press:active:not(:disabled):not([aria-disabled="true"]) {
   transform: scale(0.98);
+}
+
+.pk-card-interactive {
+  transition:
+    transform 160ms var(--ease-out-expo),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .pk-card-interactive:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.pk-ticket-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.pk-ticket-sheen::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -45%;
+  width: 45%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    color-mix(in oklch, var(--gold) 28%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(0);
+}
+
+@keyframes pk-ticket-sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(360%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-ticket-sheen::after {
+    animation: pk-ticket-sheen-sweep 900ms var(--ease-out-expo) 180ms 1 both;
+  }
+}
+
+.pk-scan-beam {
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.9;
+}
+
+@keyframes pk-scan-sweep {
+  from {
+    transform: translateY(16px);
+  }
+  to {
+    transform: translateY(206px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-scan-beam {
+    animation: pk-scan-sweep 2.2s ease-in-out infinite alternate;
+  }
+}
+
+.pk-live-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--success);
+}
+
+.pk-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--success);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes pk-live-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-live-dot::after {
+    animation: pk-live-pulse 1.5s var(--ease-out-expo) 3;
+  }
+}
+
+@keyframes pk-scroll-reveal {
+  from {
+    opacity: 0.45;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .pk-scroll-reveal {
+      animation: pk-scroll-reveal auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 24%;
+    }
+  }
 }
 
 dialog.pk-dialog-animated {
@@ -476,6 +615,12 @@ dialog.pk-dialog-animated[open]::backdrop {
   dialog.pk-dialog-animated[open] {
     transform: none;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 @media print {
@@ -507,6 +652,10 @@ dialog.pk-dialog-animated[open]::backdrop {
     break-inside: avoid;
   }
 
+  .pk-ticket-sheen::after {
+    display: none !important;
+  }
+
   .print\:hidden {
     display: none !important;
     visibility: hidden !important;
@@ -521,4 +670,18 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background-color: color-mix(in oklch, black 50%, transparent);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }

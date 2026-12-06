@@ -14,7 +14,9 @@ import {
   ScanQrCode,
   SkipForward,
   Tablet,
+  Tv,
 } from "lucide-react";
+import { ActionBar, ActionButton } from "@/components/action-bar/action-bar";
 import {
   activateKioskDeviceAction,
   callNextWalkInAction,
@@ -120,13 +122,18 @@ export function WalkInQueuePanel({
       aria-labelledby="walkin-queue-panel-heading"
       className="space-y-4 rounded-lg border border-border bg-card p-6"
     >
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
-        <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-6 border-b border-border pb-4">
+        <div className="min-w-0 flex-[1_1_420px] max-w-[640px] space-y-1">
           <h2
             id="walkin-queue-panel-heading"
-            className="text-lg font-bold text-foreground"
+            className="inline-flex items-center gap-2 text-lg font-bold text-foreground"
           >
-            Parish Office Counter Queue
+            <span
+              key={`${nowServingItems.length}-${waitingItems.length}-${completedCount}`}
+              className="pk-live-dot"
+              aria-hidden="true"
+            />
+            <span>Parish Office Counter Queue</span>
           </h2>
           <p className="text-xs text-muted-foreground">
             {todayLabel} · First-come, first-served across Walk-In (W-) &amp; Online Claims
@@ -135,46 +142,49 @@ export function WalkInQueuePanel({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={busyKey !== null || waitingItems.length === 0}
+        <ActionBar ariaLabel="Counter queue actions">
+          <ActionButton
+            variant="primary"
             onClick={() => void handleCallNext()}
-            className="pk-press inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            disabled={busyKey !== null || waitingItems.length === 0}
+            disabledReason={
+              waitingItems.length === 0
+                ? "No one is waiting"
+                : "Calling next visitor..."
+            }
+            icon={
+              busyKey === "call-next" ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )
+            }
           >
-            {busyKey === "call-next" ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Megaphone className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>Call Next Waiting</span>
-          </button>
+            Call Next Waiting
+          </ActionButton>
 
-          <Link
+          <ActionButton
+            variant="secondary"
+            href="/walk-in"
+            icon={<Accessibility className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+          >
+            Open Walk-In Form
+          </ActionButton>
+
+          <ActionButton
+            variant="secondary"
             href="/queue-display"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            icon={<Tv className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
           >
-            <Monitor className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Open TV Display</span>
-          </Link>
-
-          <Link
-            href="/walk-in"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Accessibility
-              className="h-4 w-4 text-primary"
-              aria-hidden="true"
-            />
-            <span>Open Walk-In Form</span>
-          </Link>
-        </div>
+            Open TV Display
+          </ActionButton>
+        </ActionBar>
       </div>
 
       {/* Dedicated Parish Office Device Provisioning */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5 text-xs">
           <LockKeyhole
             className="mt-0.5 h-4 w-4 shrink-0 text-primary"

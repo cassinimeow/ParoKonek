@@ -29,7 +29,7 @@ export function ServiceBlockedNotice({
 
   return (
     <div
-      className={`space-y-4 rounded-2xl border bg-card p-6 shadow-xs ${
+      className={`space-y-4 rounded-lg border bg-card p-6 ${
         isPaused ? "border-warning/30" : "border-primary/30"
       }`}
     >
@@ -62,7 +62,7 @@ export function ServiceBlockedNotice({
         {!isPaused && (
           <Link
             href="/ticket"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="pk-press inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
             <span>View My Ticket &amp; Status</span>
@@ -72,7 +72,7 @@ export function ServiceBlockedNotice({
           href="/services"
           className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
             isPaused
-              ? "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "border border-border bg-background text-foreground hover:bg-muted"
           }`}
         >
