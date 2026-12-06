@@ -12,8 +12,9 @@ import {
   Inbox,
   Megaphone,
   RotateCcw,
-  ScanQrCode,
+  ScanLine,
 } from "lucide-react";
+import { ActionBar, ActionButton } from "@/components/action-bar/action-bar";
 import { PortalShell } from "@/components/portal/portal-shell";
 import {
   WalkInQueuePanel,
@@ -78,7 +79,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
     const user = await requireStaffPageUser("/staff");
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <p className="font-semibold">Unable to connect to parish database</p>
           <p className="mt-1">
             Supabase client configuration is unavailable. Please verify your environment settings.
@@ -172,7 +173,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
   if (dashboardData.error) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-        <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold">Could not load staff dashboard</p>
@@ -265,47 +266,44 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
   return (
     <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-8">
       {/* Page Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
-        <div className="space-y-1.5">
+      <header className="flex flex-wrap items-center justify-between gap-6 border-b border-border pb-6">
+        <div className="min-w-0 flex-[1_1_420px] max-w-[640px] space-y-1.5">
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Magandang araw, {user.fullName}!
           </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Review Parish Certificate and Mass Intention requests, verify
             uploaded identification documents, and assign parish claim dates.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
+        <ActionBar ariaLabel="Primary staff actions">
+          <ActionButton
+            variant="primary"
             href="/staff/requests"
-            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            icon={<ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            badge={needsActionCount}
           >
-            <ClipboardList className="h-4 w-4" aria-hidden="true" />
-            <span>Open Review Queue</span>
-            {needsActionCount > 0 && (
-              <span className="rounded-md bg-primary-foreground/20 px-2 py-0.5 text-xs font-bold tabular-nums text-primary-foreground">
-                {needsActionCount}
-              </span>
-            )}
-          </Link>
+            Open Review Queue
+          </ActionButton>
 
-          <Link
+          <ActionButton
+            variant="secondary"
             href="/staff/scanner"
-            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            icon={<ScanLine className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
           >
-            <ScanQrCode className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Open QR Scanner</span>
-          </Link>
+            Open QR Scanner
+          </ActionButton>
 
-          <Link
+          <ActionButton
+            variant="secondary"
             href="/staff/announcements"
-            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Announcements</span>
-          </Link>
-        </div>
+            iconOnly
+            ariaLabel="Announcements"
+            tooltip="Announcements"
+            icon={<Megaphone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+          />
+        </ActionBar>
       </header>
 
       {/* Queue Metrics */}
@@ -320,7 +318,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
               <Link
                 key={metric.label}
                 href={metric.href}
-                className="group flex flex-col justify-between rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="pk-card-interactive group flex flex-col justify-between rounded-lg border border-border bg-card p-5 hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-medium text-muted-foreground">
@@ -407,7 +405,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
           </div>
 
           {recentIncoming.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-10 text-center">
               <Inbox
                 className="h-8 w-8 text-muted-foreground"
                 aria-hidden="true"
@@ -489,15 +487,16 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
             <Link
               href="/staff/requests?status=approved"
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              All Approved
+              <span>All Approved</span>
+              <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
 
           <div className="space-y-4">
             {/* Today's Claims */}
-            <div className="rounded-lg border border-border bg-card p-4">
+            <div className="rounded-lg border border-border bg-card p-4 pb-1">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                 <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <CalendarCheck
@@ -506,24 +505,24 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                   />
                   Today&apos;s Claims
                 </span>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground">
                   {todaysClaims.length}
                 </span>
               </div>
 
               {todaysClaims.length === 0 ? (
-                <p className="pt-3 text-xs text-muted-foreground">
+                <p className="py-3 text-xs text-muted-foreground">
                   No requests scheduled for claiming today.
                 </p>
               ) : (
-                <ul className="mt-3 space-y-2.5">
+                <ul className="-mx-4 divide-y divide-border">
                   {todaysClaims.map((req) => {
                     const requester = resolveRequesterInfo(req, profileMap);
                     return (
                       <li key={req.id}>
                         <Link
                           href={`/staff/requests/${req.id}`}
-                          className="group flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="group flex items-center justify-between gap-2 px-4 py-2.5 text-xs transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <div className="min-w-0">
                             <p className="font-mono font-semibold text-primary">
@@ -549,7 +548,7 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </div>
 
             {/* Upcoming Claims */}
-            <div className="rounded-lg border border-border bg-card p-4">
+            <div className="rounded-lg border border-border bg-card p-4 pb-1">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                 <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <CalendarClock
@@ -558,24 +557,24 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
                   />
                   Upcoming Claims
                 </span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
                   {upcomingClaims.length}
                 </span>
               </div>
 
               {upcomingClaims.length === 0 ? (
-                <p className="pt-3 text-xs text-muted-foreground">
+                <p className="py-3 text-xs text-muted-foreground">
                   No upcoming claim dates scheduled yet.
                 </p>
               ) : (
-                <ul className="mt-3 space-y-2.5">
+                <ul className="-mx-4 divide-y divide-border">
                   {upcomingClaims.map((req) => {
                     const requester = resolveRequesterInfo(req, profileMap);
                     return (
                       <li key={req.id}>
                         <Link
                           href={`/staff/requests/${req.id}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="group flex items-center justify-between gap-2 px-4 py-2.5 text-xs transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">

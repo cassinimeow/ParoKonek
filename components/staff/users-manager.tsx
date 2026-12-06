@@ -179,7 +179,7 @@ export function UsersManager({
     <div className="space-y-6">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">
             Registered Accounts
           </p>
@@ -187,7 +187,7 @@ export function UsersManager({
             {counts.total}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">
             Administrators
           </p>
@@ -195,13 +195,13 @@ export function UsersManager({
             {counts.admin}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">
             Parish Staff
           </p>
           <p className="mt-1 text-2xl font-bold text-info">{counts.staff}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">
             Parishioners
           </p>
@@ -227,7 +227,7 @@ export function UsersManager({
       )}
 
       {/* Create Staff Account Section */}
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+      <section className="rounded-lg border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -244,7 +244,7 @@ export function UsersManager({
             type="button"
             disabled={!serviceRoleConfigured}
             onClick={() => setShowCreateForm((v) => !v)}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{showCreateForm ? "Close Form" : "New Staff Account"}</span>
@@ -385,7 +385,7 @@ export function UsersManager({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="pk-press inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isPending && busyId === "create-user" ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -400,7 +400,7 @@ export function UsersManager({
       </section>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div
           className="flex flex-wrap gap-1.5"
           role="group"
@@ -426,7 +426,7 @@ export function UsersManager({
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -461,7 +461,7 @@ export function UsersManager({
 
       {/* User Directory */}
       {filteredUsers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-10 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card p-10 text-center">
           <Users className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm font-semibold text-foreground">
             No matching accounts found
@@ -482,7 +482,7 @@ export function UsersManager({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
             <div className="divide-y divide-border" data-testid="users-directory-items">
               {paginated.items.map((userRow) => {
               const isSelf = userRow.id === currentAdminId;
@@ -550,7 +550,7 @@ export function UsersManager({
                       type="button"
                       disabled={isSelf || !isDirty || isPending}
                       onClick={() => handleRoleUpdate(userRow)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="pk-press inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {isUpdating && (
                         <Loader2

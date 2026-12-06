@@ -315,7 +315,7 @@ export function StaffRequestQueue({
 
       {/* Request List */}
       {filteredRows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-12 text-center">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-12 text-center">
           <Inbox className="h-9 w-9 text-muted-foreground" aria-hidden="true" />
           <h2 className="mt-3 text-base font-semibold text-foreground">
             No matching requests found
@@ -454,7 +454,7 @@ export function StaffRequestQueue({
               <div className="shrink-0">
                 <Link
                   href={`/staff/requests/${req.id}`}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="pk-press inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>
                     {req.status === "pending" || req.status === "under_review"

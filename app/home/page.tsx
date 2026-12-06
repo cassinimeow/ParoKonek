@@ -135,7 +135,7 @@ export default async function ParishionerHomePage({
         <section aria-labelledby="active-requests-heading" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 id="active-requests-heading" className="font-display text-xl font-bold tracking-tight">
-              Active Service Requests ({activeRequests.length})
+              Active Service Requests (<span className="tabular-nums">{activeRequests.length}</span>)
             </h2>
             <Link
               href="/ticket"
@@ -148,12 +148,19 @@ export default async function ParishionerHomePage({
 
           {activeRequests.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2">
-              {activeRequests.map((req) => (
-                <Link
-                  key={req.id}
-                  href={`/ticket#request-${req.id}`}
-                  className="block space-y-3 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+              {activeRequests.map((req) => {
+                const accentBorder =
+                  req.status === "approved" && ticketCodeByRequestId.has(req.id)
+                    ? "border-l-4 border-l-success"
+                    : req.status === "returned"
+                      ? "border-l-4 border-l-warning"
+                      : "";
+                return (
+                  <Link
+                    key={req.id}
+                    href={`/ticket#request-${req.id}`}
+                    className={`pk-card-interactive block space-y-3 rounded-lg border border-border bg-card p-5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${accentBorder}`}
+                  >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold text-primary">
                       {req.reference_no}
@@ -190,8 +197,9 @@ export default async function ParishionerHomePage({
                           })}`}
                     </span>
                   </div>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           ) : (
             <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center space-y-3">
@@ -224,9 +232,10 @@ export default async function ParishionerHomePage({
             </div>
             <Link
               href="/announcements?from=dashboard"
-              className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary hover:underline"
+              className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              View All
+              <span>View All</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -265,7 +274,7 @@ export default async function ParishionerHomePage({
               })}
             </div>
           ) : (
-            <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
+            <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
               No announcements at this time.
             </div>
           )}

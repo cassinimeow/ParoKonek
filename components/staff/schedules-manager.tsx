@@ -381,7 +381,7 @@ export function SchedulesManager({
       <div
         role="tablist"
         aria-label="Parish schedule and settings sections"
-        className="flex gap-1.5 overflow-x-auto snap-x snap-proximity rounded-2xl border border-border bg-card p-2 shadow-xs"
+        className="flex gap-1.5 overflow-x-auto snap-x snap-proximity rounded-lg border border-border bg-card p-2"
       >
         {(
           [
@@ -492,7 +492,7 @@ export function SchedulesManager({
             return (
               <section
                 key={setting.service_type}
-                className="flex flex-col justify-between space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs"
+                className="flex flex-col justify-between space-y-5 rounded-lg border border-border bg-card p-6"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
@@ -653,7 +653,7 @@ export function SchedulesManager({
                   type="button"
                   disabled={isPending}
                   onClick={() => handleSaveSetting(setting)}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="pk-press inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {isSavingThis ? (
                     <Loader2
@@ -681,7 +681,7 @@ export function SchedulesManager({
         <div className="space-y-6">
           <form
             onSubmit={handleSubmitMass}
-            className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+            className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -830,7 +830,7 @@ export function SchedulesManager({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="pk-press inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isPending && busyKey === "mass-form" ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -845,7 +845,7 @@ export function SchedulesManager({
           </form>
 
           {/* Day Filter + Mass List */}
-          <div className="rounded-2xl border border-border bg-card shadow-xs">
+          <div className="rounded-lg border border-border bg-card">
             <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-sm font-bold text-foreground">
                 Configured Mass Slots ({visibleMassSchedules.length})
@@ -977,7 +977,7 @@ export function SchedulesManager({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="pk-press inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {isPending && busyKey === "office-hours" ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1132,7 +1132,7 @@ export function SchedulesManager({
         <div className="space-y-6">
           <form
             onSubmit={handleSubmitClosedDate}
-            className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+            className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-foreground">
@@ -1205,7 +1205,7 @@ export function SchedulesManager({
               <button
                 type="submit"
                 disabled={isPending}
-                className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="pk-press ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isPending && busyKey === "closed-form" ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1219,7 +1219,7 @@ export function SchedulesManager({
             </div>
           </form>
 
-          <div className="rounded-2xl border border-border bg-card shadow-xs">
+          <div className="rounded-lg border border-border bg-card">
             <div className="border-b border-border px-5 py-3.5">
               <h3 className="text-sm font-bold text-foreground">
                 Parish Closed Dates ({initialClosedDates.length})

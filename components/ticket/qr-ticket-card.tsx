@@ -63,7 +63,7 @@ export function QrTicketCard({
       }`}
     >
       {/* Official Pass Masthead */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gold bg-brand px-5 py-3.5 text-brand-foreground">
+      <div className="pk-ticket-sheen flex flex-wrap items-center justify-between gap-2 border-b-2 border-gold bg-brand px-5 py-3.5 text-brand-foreground">
         <div className="flex items-center gap-2.5">
           <QrCode className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
           <div>

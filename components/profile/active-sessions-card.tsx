@@ -186,7 +186,7 @@ export function ActiveSessionsCard({
   return (
     <section
       aria-labelledby="active-devices-heading"
-      className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-xs"
+      className="space-y-4 rounded-lg border border-border bg-card p-6"
     >
       <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
@@ -329,7 +329,7 @@ export function ActiveSessionsCard({
           dialogEl.returnValue = "";
           setConfirmTarget(null);
         }}
-        className="pk-dialog-animated m-auto w-[min(calc(100vw-2rem),26rem)] rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl"
+        className="pk-dialog-animated m-auto w-[min(calc(100vw-2rem),26rem)] rounded-xl border border-border bg-card p-6 text-foreground shadow-xl"
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -370,7 +370,7 @@ export function ActiveSessionsCard({
               type="submit"
               value="confirm"
               disabled={busyAction !== null}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-destructive px-4 text-xs font-semibold text-destructive-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+              className="pk-press inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-destructive px-4 text-xs font-semibold text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>

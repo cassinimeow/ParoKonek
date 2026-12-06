@@ -176,7 +176,7 @@ export function AuditLogsTable({
       </header>
 
       {/* Filter Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
         <search aria-label="Search parish audit logs" className="relative flex-1">
           <label htmlFor="audit-search" className="sr-only">
             Search audit logs
@@ -238,7 +238,7 @@ export function AuditLogsTable({
 
       {/* Audit Entries */}
       {filteredEntries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-12 text-center">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-12 text-center">
           <History
             className="h-9 w-9 text-muted-foreground"
             aria-hidden="true"
@@ -261,7 +261,7 @@ export function AuditLogsTable({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
             <div
               tabIndex={0}
               role="region"

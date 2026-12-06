@@ -271,19 +271,19 @@ export function AnnouncementsManager({
     <div className="space-y-6">
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">Total Posts</p>
           <p className="mt-1 text-2xl font-bold text-foreground">{counts.all}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">Published</p>
           <p className="mt-1 text-2xl font-bold text-success">{counts.published}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">Drafts</p>
           <p className="mt-1 text-2xl font-bold text-warning">{counts.drafts}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">Archived</p>
           <p className="mt-1 text-2xl font-bold text-muted-foreground">
             {counts.archived}
@@ -309,7 +309,7 @@ export function AnnouncementsManager({
       {/* Composer / Editor Form */}
       <form
         onSubmit={handleSubmit}
-        className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+        className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -549,7 +549,7 @@ export function AnnouncementsManager({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {isPending && !busyId ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -568,7 +568,7 @@ export function AnnouncementsManager({
       </form>
 
       {/* Filters + Search */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div
           className="flex flex-wrap gap-1.5"
           role="group"
@@ -591,7 +591,7 @@ export function AnnouncementsManager({
                 onClick={() => setFilter(tab.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -624,7 +624,7 @@ export function AnnouncementsManager({
 
       {/* Announcements List */}
       {filteredAnnouncements.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-10 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card p-10 text-center">
           <Megaphone
             className="h-8 w-8 text-muted-foreground"
             aria-hidden="true"
@@ -645,7 +645,7 @@ export function AnnouncementsManager({
             return (
               <article
                 key={item.id}
-                className={`rounded-2xl border bg-card p-5 shadow-xs transition-colors ${
+                className={`rounded-lg border bg-card p-5 transition-colors ${
                   editingId === item.id
                     ? "border-primary ring-1 ring-primary/30"
                     : "border-border"

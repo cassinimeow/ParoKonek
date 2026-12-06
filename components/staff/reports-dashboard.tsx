@@ -126,7 +126,7 @@ export function ReportsDashboard({
   return (
     <div className="space-y-6">
       {/* Toolbar: Month + Service Filter + Actions */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <div className="space-y-1">
             <label
@@ -182,7 +182,7 @@ export function ReportsDashboard({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-semibold text-foreground shadow-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Printer className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>Print Summary</span>
@@ -191,7 +191,7 @@ export function ReportsDashboard({
           <a
             href={exportHref}
             download
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pk-press inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Download CSV Report</span>
@@ -201,7 +201,7 @@ export function ReportsDashboard({
 
       {/* Period Summary KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               Total Requests
@@ -218,7 +218,7 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               Completed Claims
@@ -236,7 +236,7 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               In Review / Returned
@@ -253,7 +253,7 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               Fees / Stipends Recorded
@@ -276,7 +276,7 @@ export function ReportsDashboard({
       {/* Breakdown Grid: Status Lifecycle + Service & Intention Mix */}
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Status Lifecycle Breakdown */}
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+        <section className="rounded-lg border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
             <h2 className="text-base font-bold text-foreground">
@@ -316,7 +316,7 @@ export function ReportsDashboard({
         </section>
 
         {/* Service Mix & Mass Intention Types */}
-        <section className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+        <section className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6">
           <div>
             <div className="flex items-center gap-2">
               <FileSpreadsheet
@@ -423,7 +423,7 @@ export function ReportsDashboard({
       </div>
 
       {/* 6-Month Parish Activity Trend */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <section className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="border-b border-border px-5 py-4">
           <h2
             id="trend-table-heading"

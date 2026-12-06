@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Ticket, FilePlus2, QrCode } from "lucide-react";
+import { Check, CheckCircle2, Ticket, FilePlus2, QrCode } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { QrTicketCard } from "@/components/ticket/qr-ticket-card";
 import {
@@ -196,7 +196,7 @@ export default async function TicketPage({
   return (
     <PortalShell user={user} contentClassName="min-w-0 flex-1 space-y-8">
       {params.submitted === "1" && (
-        <div className="print:hidden flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-sm">
+        <div className="print:hidden flex items-start gap-3 rounded-lg border border-success/40 bg-success/10 p-4 text-sm">
           <CheckCircle2
             className="mt-0.5 h-5 w-5 shrink-0 text-success"
             aria-hidden="true"
@@ -269,10 +269,9 @@ export default async function TicketPage({
                   </div>
 
                   {/* Status Timeline */}
-                  <div
-                    role="list"
+                  <ol
                     aria-label="Request progress"
-                    className="print:hidden grid grid-cols-2 gap-2 pt-1 text-center text-xs sm:grid-cols-4"
+                    className="print:hidden grid grid-cols-2 gap-2 pt-1 text-xs sm:grid-cols-4"
                   >
                     {["pending", "under_review", "approved", "completed"].map(
                       (step, idx) => {
@@ -287,30 +286,50 @@ export default async function TicketPage({
                           ? 1
                           : stepOrder.indexOf(req.status);
                         const isCurrent = currentIdx === idx;
+                        const isPast = !isReturned && currentIdx > idx;
                         const reached = currentIdx >= idx;
                         const label =
                           isReturned && idx === 1
                             ? "Returned (Action Needed)"
                             : formatStatus(step);
                         return (
-                          <div
+                          <li
                             key={step}
-                            role="listitem"
                             aria-current={isCurrent ? "step" : undefined}
-                            className={`rounded-md border px-2.5 py-2 font-semibold ${
+                            className={`flex items-center gap-2 rounded-md border px-2.5 py-2 font-semibold ${
                               isReturned && idx === 1
                                 ? "border-warning/60 bg-warning/15 text-warning"
-                                : reached
-                                ? "border-primary/40 bg-primary/10 text-primary"
-                                : "border-border bg-muted/40 text-muted-foreground"
+                                : isCurrent
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : reached
+                                    ? "border-primary/35 bg-primary/5 text-primary"
+                                    : "border-border bg-muted/40 text-muted-foreground"
                             }`}
                           >
-                            {label}
-                          </div>
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold tabular-nums ${
+                                isReturned && idx === 1
+                                  ? "bg-warning text-warning-foreground"
+                                  : isPast
+                                    ? "bg-primary text-primary-foreground"
+                                    : isCurrent
+                                      ? "bg-primary text-primary-foreground"
+                                      : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {isPast ? (
+                                <Check className="h-3 w-3" />
+                              ) : (
+                                idx + 1
+                              )}
+                            </span>
+                            <span className="truncate">{label}</span>
+                          </li>
                         );
                       }
                     )}
-                  </div>
+                  </ol>
 
                   {req.service_type === "mass_intention" && (() => {
                     const entries = readMassIntentionEntries(req.form_payload, {
@@ -450,7 +469,7 @@ export default async function TicketPage({
             })}
           </div>
         ) : (
-          <div className="print:hidden rounded-xl border border-dashed border-border bg-card p-8 text-center space-y-2">
+          <div className="print:hidden rounded-lg border border-dashed border-border bg-card p-8 text-center space-y-2">
             <Ticket
               className="mx-auto h-8 w-8 text-muted-foreground"
               aria-hidden="true"

@@ -215,9 +215,19 @@ export function QueueDisplayBoard({
               <Volume2 className="h-6 w-6" aria-hidden="true" />
               <span>Now Serving</span>
             </h2>
-            <span className="rounded-md bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground sm:text-sm">
-              Parish Office Counter
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-md border border-success/35 bg-success/10 px-2.5 py-1 text-xs font-bold text-success sm:text-sm">
+                <span
+                  key={primaryQueueKey ?? "idle"}
+                  className="pk-live-dot"
+                  aria-hidden="true"
+                />
+                <span>Live</span>
+              </span>
+              <span className="rounded-md bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground sm:text-sm">
+                Parish Office Counter
+              </span>
+            </div>
           </div>
 
           {primaryServing ? (

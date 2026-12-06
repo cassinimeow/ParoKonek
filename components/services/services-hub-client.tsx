@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   FileCheck2,
   QrCode,
-  Sparkles,
 } from "lucide-react";
 import type {
   ParishServiceCategory,
@@ -50,8 +49,8 @@ function ServiceCard({
 
   return (
     <article
-      className={`flex flex-col justify-between space-y-5 rounded-lg border bg-card p-5 sm:p-6 ${
-        featured ? "border-primary/35" : "border-border"
+      className={`pk-card-interactive flex flex-col justify-between space-y-5 rounded-lg border bg-card p-5 sm:p-6 ${
+        featured ? "border-border border-l-4 border-l-gold" : "border-border"
       }`}
     >
       <div className="space-y-3">
@@ -66,8 +65,7 @@ function ServiceCard({
               {isCertificate ? "Certificate Request" : "Service Request"}
             </span>
             {featured && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-gold/40 bg-gold/15 px-2 py-1 text-xs font-semibold text-foreground">
-                <Sparkles className="h-3 w-3 text-primary" aria-hidden="true" />
+              <span className="inline-flex items-center rounded-md border border-gold/40 bg-gold/15 px-2 py-1 text-xs font-semibold text-foreground">
                 Most Requested
               </span>
             )}
@@ -207,64 +205,66 @@ export function ServicesHubClient({
         </p>
       </div>
 
-      {/* Big 3 — Featured Parish Services */}
-      {featuredServices.length > 0 && (
-        <section aria-labelledby="featured-services-heading" className="space-y-4">
-          <div className="space-y-0.5">
-            <h2
-              id="featured-services-heading"
-              className="font-display text-xl font-bold tracking-tight text-foreground"
+      <div key={filter} className="pk-fade-in space-y-8">
+        {/* Big 3 — Featured Parish Services */}
+        {featuredServices.length > 0 && (
+          <section aria-labelledby="featured-services-heading" className="space-y-4">
+            <div className="space-y-0.5">
+              <h2
+                id="featured-services-heading"
+                className="font-display text-xl font-bold tracking-tight text-foreground"
+              >
+                Featured Parish Services
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Our most requested sacramental certificates and Mass intentions.
+              </p>
+            </div>
+
+            <div
+              className={`grid gap-5 ${
+                featuredServices.length === 1
+                  ? "md:grid-cols-1 max-w-2xl"
+                  : featuredServices.length === 2
+                  ? "md:grid-cols-2"
+                  : "md:grid-cols-2 lg:grid-cols-3"
+              }`}
             >
-              Featured Parish Services
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Our most requested sacramental certificates and Mass intentions.
-            </p>
-          </div>
+              {featuredServices.map((service) => (
+                <ServiceCard key={service.serviceType} service={service} featured />
+              ))}
+            </div>
+          </section>
+        )}
 
-          <div
-            className={`grid gap-5 ${
-              featuredServices.length === 1
-                ? "md:grid-cols-1 max-w-2xl"
-                : featuredServices.length === 2
-                ? "md:grid-cols-2"
-                : "md:grid-cols-2 lg:grid-cols-3"
-            }`}
-          >
-            {featuredServices.map((service) => (
-              <ServiceCard key={service.serviceType} service={service} featured />
-            ))}
-          </div>
-        </section>
-      )}
+        {/* Other Parish Services */}
+        {otherServices.length > 0 && (
+          <section aria-labelledby="other-services-heading" className="space-y-4">
+            <div className="space-y-0.5">
+              <h2
+                id="other-services-heading"
+                className="font-display text-xl font-bold tracking-tight text-foreground"
+              >
+                Other Services
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Additional parish certificates, permission letters, and record
+                certifications.
+              </p>
+            </div>
 
-      {/* Other Parish Services */}
-      {otherServices.length > 0 && (
-        <section aria-labelledby="other-services-heading" className="space-y-4">
-          <div className="space-y-0.5">
-            <h2
-              id="other-services-heading"
-              className="font-display text-xl font-bold tracking-tight text-foreground"
-            >
-              Other Services
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Additional parish certificates, permission letters, and record
-              certifications.
-            </p>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            {otherServices.map((service) => (
-              <ServiceCard
-                key={service.serviceType}
-                service={service}
-                featured={false}
-              />
-            ))}
-          </div>
-        </section>
-      )}
+            <div className="grid gap-5 md:grid-cols-2">
+              {otherServices.map((service) => (
+                <ServiceCard
+                  key={service.serviceType}
+                  service={service}
+                  featured={false}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

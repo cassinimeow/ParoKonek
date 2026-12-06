@@ -226,7 +226,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
         </section>
 
         {/* Parish Services Overview */}
-        <section aria-labelledby="services-heading" className="space-y-5">
+        <section aria-labelledby="services-heading" className="pk-scroll-reveal space-y-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
@@ -250,7 +250,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
             {SERVICES_OVERVIEW.map((service) => (
               <article
                 key={service.serviceType}
-                className="flex flex-col justify-between rounded-lg border border-border bg-card p-6"
+                className="flex flex-col justify-between rounded-lg border border-border bg-card p-6 transition-colors hover:border-primary/40"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -348,18 +348,18 @@ export default async function LandingPage(): Promise<React.ReactElement> {
               {user && user.role === "parishioner" ? (
                 <Link
                   href="/services"
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                  className="group pk-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span>Browse All 7 Services</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               ) : !user ? (
                 <OpenAuthButton
                   tab="login"
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                  className="group pk-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span>Sign in to View All</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                 </OpenAuthButton>
               ) : null}
             </div>
@@ -367,7 +367,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
         </section>
 
         {/* Latest Public Parish Announcements */}
-        <section aria-labelledby="announcements-heading" className="space-y-4">
+        <section aria-labelledby="announcements-heading" className="pk-scroll-reveal space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <Megaphone
@@ -390,10 +390,10 @@ export default async function LandingPage(): Promise<React.ReactElement> {
 
             <Link
               href="/announcements"
-              className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-md border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto"
+              className="group pk-press inline-flex min-h-10 items-center gap-1.5 self-start rounded-md border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto"
             >
               <span>View All Announcements</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -402,45 +402,129 @@ export default async function LandingPage(): Promise<React.ReactElement> {
               Unable to load parish announcements right now ({errorMessage}).
             </div>
           ) : announcements.length > 0 ? (
-            <div className="grid gap-5 md:grid-cols-2">
-              {announcements.map((item) => (
-                <article
-                  key={item.id}
-                  className="flex flex-col justify-between rounded-lg border border-border bg-card p-5 space-y-3"
-                >
-                  <div className="space-y-3">
-                    {item.imageUrl && (
-                      <AnnouncementCoverImage
-                        src={item.imageUrl}
-                        alt={item.imageAlt ?? item.title}
-                        compact
-                      />
-                    )}
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-                          Parish Notice
-                        </span>
-                        <time
-                          dateTime={item.published_at ?? item.created_at}
-                          className="text-xs text-muted-foreground"
-                        >
-                          {formatAnnouncementDate(
-                            item.published_at,
-                            item.created_at
-                          )}
-                        </time>
+            <div className="space-y-5">
+              {(() => {
+                const lead = announcements[0];
+                const rest = announcements.slice(1);
+
+                return (
+                  <>
+                    <article
+                      key={lead.id}
+                      className="rounded-lg border border-border border-l-4 border-l-gold bg-card p-6 transition-colors hover:border-primary/40"
+                    >
+                      {lead.imageUrl ? (
+                        <div className="grid gap-6 md:grid-cols-12 md:items-center">
+                          <div className="md:col-span-5">
+                            <AnnouncementCoverImage
+                              src={lead.imageUrl}
+                              alt={lead.imageAlt ?? lead.title}
+                              priority
+                              compact
+                            />
+                          </div>
+                          <div className="space-y-3 md:col-span-7">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="rounded-md bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                                Latest Parish Notice
+                              </span>
+                              <time
+                                dateTime={lead.published_at ?? lead.created_at}
+                                className="text-xs text-muted-foreground"
+                              >
+                                {formatAnnouncementDate(
+                                  lead.published_at,
+                                  lead.created_at
+                                )}
+                              </time>
+                            </div>
+                            <h3 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
+                              {lead.title}
+                            </h3>
+                            <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
+                              {lead.body}
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="rounded-md bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                              Latest Parish Notice
+                            </span>
+                            <time
+                              dateTime={lead.published_at ?? lead.created_at}
+                              className="text-xs text-muted-foreground"
+                            >
+                              {formatAnnouncementDate(
+                                lead.published_at,
+                                lead.created_at
+                              )}
+                            </time>
+                          </div>
+                          <h3 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
+                            {lead.title}
+                          </h3>
+                          <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
+                            {lead.body}
+                          </p>
+                        </div>
+                      )}
+                    </article>
+
+                    {rest.length > 0 && (
+                      <div
+                        className={
+                          rest.length >= 3
+                            ? "grid gap-5 md:grid-cols-3"
+                            : "grid gap-5 md:grid-cols-2"
+                        }
+                      >
+                        {rest.map((item) => (
+                          <article
+                            key={item.id}
+                            className="flex flex-col justify-between space-y-3 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/40"
+                          >
+                            <div className="space-y-3">
+                              {item.imageUrl && (
+                                <AnnouncementCoverImage
+                                  src={item.imageUrl}
+                                  alt={item.imageAlt ?? item.title}
+                                  compact
+                                />
+                              )}
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                                    Parish Notice
+                                  </span>
+                                  <time
+                                    dateTime={
+                                      item.published_at ?? item.created_at
+                                    }
+                                    className="text-xs text-muted-foreground"
+                                  >
+                                    {formatAnnouncementDate(
+                                      item.published_at,
+                                      item.created_at
+                                    )}
+                                  </time>
+                                </div>
+                                <h3 className="font-display text-lg font-bold text-card-foreground">
+                                  {item.title}
+                                </h3>
+                                <p className="text-sm leading-relaxed text-muted-foreground">
+                                  {item.body}
+                                </p>
+                              </div>
+                            </div>
+                          </article>
+                        ))}
                       </div>
-                      <h3 className="font-display text-lg font-bold text-card-foreground">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {item.body}
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                    )}
+                  </>
+                );
+              })()}
             </div>
           ) : (
             <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
@@ -450,7 +534,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
         </section>
 
         {/* Schedules & Contact Quick Link */}
-        <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
+        <section className="pk-scroll-reveal flex flex-col gap-4 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
               <CalendarDays className="h-5 w-5" aria-hidden="true" />
@@ -468,10 +552,10 @@ export default async function LandingPage(): Promise<React.ReactElement> {
 
           <Link
             href="/schedules"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="group pk-press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>View Schedules &amp; Contact</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </section>
       </main>
