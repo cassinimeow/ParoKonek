@@ -242,10 +242,9 @@ export async function loginAction(
         normalizedEmail,
         parsed.data.mpin
       );
-      const { error: upgradeError } = await adminClient.auth.admin.updateUserById(
-        data.user.id,
-        { password: upgradedPassword }
-      );
+      const { error: upgradeError } = await supabase.auth.updateUser({
+        password: upgradedPassword,
+      });
       if (!upgradeError) {
         await adminClient
           .from("profiles")
@@ -257,10 +256,14 @@ export async function loginAction(
     }
   }
 
+  const activeSessionId =
+    (await getCurrentVerifiedSessionId(supabase)) ??
+    extractSessionIdFromAccessToken(data.session?.access_token);
+
   await recordOrTouchUserSession({
     supabase,
     userId: data.user.id,
-    sessionId: extractSessionIdFromAccessToken(data.session?.access_token),
+    sessionId: activeSessionId,
     forceTouch: true,
   });
 
