@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  isStrongMpin,
+  MPIN_REGEX,
+  WEAK_MPIN_ERROR_MESSAGE,
+} from "@/lib/utils/mpin-rules";
+import {
   FULL_NAME_ERROR_MESSAGE,
   FULL_NAME_MAX_LENGTH,
   FULL_NAME_MIN_LENGTH,
@@ -243,7 +248,8 @@ export const changeMpinSchema = z
     newMpin: z
       .string()
       .trim()
-      .regex(/^\d{4}$/, "Your new MPIN must be exactly 4 digits (0–9)."),
+      .regex(MPIN_REGEX, "Your new MPIN must be exactly 4 digits (0–9).")
+      .refine(isStrongMpin, WEAK_MPIN_ERROR_MESSAGE),
     confirmNewMpin: z
       .string()
       .trim()

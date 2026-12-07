@@ -263,3 +263,48 @@ export function buildRequestCompletedEmail(params: {
     text: `Magandang araw, ${params.fullName}!\n\n${intro}\n\nReference Number: ${params.referenceNo}\nTicket Code: ${params.ticketCode}\nStatus: Completed\n\nView history: ${ticketUrl}`,
   };
 }
+
+export function buildAccountLockedSecurityEmail(params: {
+  fullName: string;
+  lockoutTier: number;
+  requiresOtpReset: boolean;
+  remainingMinutes: number;
+  deviceLabel: string;
+  ipMasked: string | null;
+  occurredAtLabel: string;
+  portalUrl: string;
+}): EmailMessageContent {
+  const resetUrl = `${params.portalUrl}/?auth=login`;
+  const lockStatusText = params.requiresOtpReset
+    ? "Email OTP verification required before next login (15 failed attempts)"
+    : `Temporarily locked for ${params.remainingMinutes} minutes (Tier ${params.lockoutTier})`;
+
+  const intro = params.requiresOtpReset
+    ? "We noticed 15 consecutive failed 4-digit MPIN attempts on your ParoKonek account. To protect your parish records, passwordless Email OTP recovery via Forgot MPIN is now required to unlock your account."
+    : `We temporarily paused logins on your ParoKonek account for ${params.remainingMinutes} minutes after repeated incorrect 4-digit MPIN attempts.`;
+
+  const detailsRows: Array<{ label: string; value: string }> = [
+    { label: "Protection Status", value: lockStatusText },
+    { label: "Detected At (Manila)", value: params.occurredAtLabel },
+    { label: "Attempt Device", value: params.deviceLabel },
+  ];
+
+  if (params.ipMasked) {
+    detailsRows.push({ label: "Network (Masked)", value: params.ipMasked });
+  }
+
+  return {
+    subject: "[ParoKonek Security] Unusual MPIN Login Attempts Detected",
+    html: wrapEmailHtml({
+      heading: "Account Security Notice",
+      greetingName: params.fullName,
+      intro,
+      detailsRows,
+      callout:
+        "If this was not you, open ParoKonek, choose Log In -> Forgot MPIN? to set a new 4-digit MPIN, and review your Active Device Sessions on your Profile page.",
+      ctaLabel: "Open ParoKonek Security",
+      ctaUrl: resetUrl,
+    }),
+    text: `Magandang araw, ${params.fullName}!\n\n${intro}\n\nStatus: ${lockStatusText}\nDetected At: ${params.occurredAtLabel}\nDevice: ${params.deviceLabel}${params.ipMasked ? `\nNetwork: ${params.ipMasked}` : ""}\n\nIf this was not you, use Forgot MPIN? at ${resetUrl} to set a new 4-digit MPIN and sign out unrecognized devices.`,
+  };
+}

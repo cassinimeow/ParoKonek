@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { recordLoginAttempt } from "@/lib/supabase/login-attempts";
 import { validateAndPrepareMassIntentionItems } from "@/lib/supabase/mass-intention-validation";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,11 @@ import {
   type ProfileUpdateInput,
   type ChangeMpinInput,
 } from "@/lib/validations/requests";
-import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
+import {
+  deriveLegacySupabasePasswordFromMpin,
+  deriveSupabasePasswordFromMpin,
+  isMpinPepperConfigured,
+} from "@/lib/utils/mpin";
 import { formatServiceTypeLabel } from "@/lib/utils/requests-display";
 import { notifyRequestSubmitted } from "@/lib/email/resend";
 import type { ServiceType } from "@/types/database";
@@ -840,10 +845,11 @@ export async function confirmMpinChangeAction(
     };
   }
 
-  const derivedPassword = deriveSupabasePasswordFromMpin(
-    user.email,
-    parsed.data.newMpin
-  );
+  const adminClient = createAdminClient();
+  const canUsePepper = isMpinPepperConfigured() && Boolean(adminClient);
+  const derivedPassword = canUsePepper
+    ? deriveSupabasePasswordFromMpin(user.email, parsed.data.newMpin)
+    : deriveLegacySupabasePasswordFromMpin(user.email, parsed.data.newMpin);
 
   const { error: updateError } = await supabase.auth.updateUser({
     password: derivedPassword,
@@ -854,6 +860,13 @@ export async function confirmMpinChangeAction(
       success: false,
       message: updateError.message || "Could not update your 4-digit MPIN.",
     };
+  }
+
+  if (adminClient) {
+    await adminClient
+      .from("profiles")
+      .update({ mpin_peppered: canUsePepper })
+      .eq("id", user.id);
   }
 
   // Clear any previous lockout count for this email

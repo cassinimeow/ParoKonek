@@ -11,7 +11,13 @@ import {
   PH_MOBILE_ERROR_MESSAGE,
 } from "@/lib/utils/phone";
 
-export const mpinRegex = /^\d{4}$/;
+import {
+  isStrongMpin,
+  MPIN_REGEX,
+  WEAK_MPIN_ERROR_MESSAGE,
+} from "@/lib/utils/mpin-rules";
+
+export const mpinRegex = MPIN_REGEX;
 
 export const loginSchema = z.object({
   email: z
@@ -58,7 +64,8 @@ export const signUpSchema = z
     mpin: z
       .string()
       .trim()
-      .regex(mpinRegex, "Your MPIN must be exactly 4 digits (0–9)."),
+      .regex(mpinRegex, "Your MPIN must be exactly 4 digits (0–9).")
+      .refine(isStrongMpin, WEAK_MPIN_ERROR_MESSAGE),
     confirmMpin: z
       .string()
       .trim()
@@ -112,7 +119,8 @@ export const forgotMpinResetSchema = z
     newMpin: z
       .string()
       .trim()
-      .regex(mpinRegex, "Your new MPIN must be exactly 4 digits (0–9)."),
+      .regex(mpinRegex, "Your new MPIN must be exactly 4 digits (0–9).")
+      .refine(isStrongMpin, WEAK_MPIN_ERROR_MESSAGE),
     confirmNewMpin: z
       .string()
       .trim()
