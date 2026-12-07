@@ -19,9 +19,9 @@ Quick architectural, security, and evaluation reference prepared for the **Polyt
 | --- | --- |
 | **Zero-PII QR Codes** | QR images encode **only** a random cryptographic token (`PKT-XXXX-XXXX-XXXX`, 12 base-32 characters / 60 bits of entropy). Scanning without a Staff/Admin session reveals nothing; personal details remain behind authenticated RLS and `/api/tickets/validate`. |
 | **Private Document Storage** | Government IDs are stored in a **private** Supabase Storage bucket (`request-documents`) keyed by `<user_id>/<request_id>/<file>` and served to owners/staff exclusively through short-lived signed URLs (`createSignedUrls`). |
-| **Row Level Security Everywhere** | All 16 Postgres tables have RLS enabled (`rls_auto_enable` trigger active). Parishioners only read/write their own rows; Staff manage queue/tickets/announcements; Admins manage schedules/settings/users/audit logs. |
-| **Hardened Postgres Helper Schema** | Internal `SECURITY DEFINER` role checks live in an unexposed `private` schema with immutable `search_path = ''`, trigger functions have `EXECUTE` revoked from `anon`/`authenticated`, and MPIN lockout RPCs require `service_role`. |
-| **4-Digit MPIN Brute-Force Guard** | Because parishioners find 4-digit MPINs far easier than complex passwords, ParoKonek protects accounts via **hCaptcha** + a database-backed **5-failed-attempts / 15-minute lockout** (`public.login_attempts`) invoked strictly server-side via `service_role`. |
+| **Row Level Security Everywhere** | All 17 Postgres tables have RLS enabled (`rls_auto_enable` trigger active). Parishioners only read/write their own rows; Staff manage queue/tickets/announcements; Admins manage schedules/settings/reports/audit logs and Staff/Parishioner accounts; **Super Admins** (technical custodians) hold exclusive database-trigger and Server Action authority to assign/modify `admin` and `super_admin` roles. |
+| **Hardened Postgres Helper Schema** | Internal `SECURITY DEFINER` role checks (`current_user_role`, `is_staff_or_admin`, `is_admin`, `is_super_admin`) live in an unexposed `private` schema with immutable `search_path = ''`, trigger functions have `EXECUTE` revoked from `anon`/`authenticated`, and MPIN lockout RPCs require `service_role`. |
+| **4-Digit MPIN Brute-Force & Pepper Guard** | Because parishioners find 4-digit MPINs far easier than complex passwords, ParoKonek protects accounts via **hCaptcha**, weak/sequential MPIN rejection, server-only **HMAC-SHA256 `MPIN_PEPPER_SECRET` v2 derivation** (with transparent v1→v2 auto-migration), **5-failed-attempts / 15-minute account lockout** (`public.login_attempts`) + hashed IP rate limiting (`public.login_ip_attempts`), and automatic lockout security alert emails. |
 | **Archive, Never Delete** | Database RLS includes **no `DELETE` policies** on operational records (`service_requests`, `announcements`, `audit_logs`), guaranteeing full institutional traceability. |
 | **CSV & HTTP Hardening** | CSV exports sanitize leading `=`, `+`, `-`, `@`, tab, and CR characters (`escapeCsvCell`); post-auth redirects use `resolveSafeInternalPath()`; responses include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and scoped `Permissions-Policy`. |
 
@@ -48,7 +48,7 @@ Business rules are enforced in **both** TypeScript (Zod + Next.js Server Actions
 
 ---
 
-## 5. Development & QA Evidence Across 14 Phases (v1 + v2)
+## 5. Development & QA Evidence Across Phases 1–15 + Post-Deployment Hardening (v1 + v2)
 
 | Phase | Milestone Delivered |
 | --- | --- |
@@ -65,3 +65,4 @@ Business rules are enforced in **both** TypeScript (Zod + Next.js Server Actions
 | **12** | Optional announcement cover image upload (`announcement-images` bucket, magic-byte validation, preview/replace/remove cleanup) across composer & public feeds |
 | **13** | Parish-Office-Only Walk-In Kiosk (`/walk-in`, zero upload, printable `W-001` slip), staff device locking + counter controls, and zero-PII TV monitor (`/queue-display`) |
 | **14** | Active Device Sessions tracking & remote device sign-out on `/profile` (`user_sessions`, `revoke_user_auth_session`, middleware enforcement), real-time role-aware In-App Notifications (`public.notifications` + `<NotificationBell />`), official `NSDSParish` Facebook link, full v2 E2E UAT & documentation |
+| **15 + Post-15** | Impeccable **"Liturgical Ledger"** UI refinement (`DESIGN.md`, `.impeccable/design.json`, self-hosted `next/font/local` fonts, WCAG AA light/dark tokens, `ActionBar`, circular dark-mode View Transition, `/staff/reports` print fix), `MPIN_PEPPER_SECRET` + IP rate-limiting security hardening, and `super_admin` Governance Separation |

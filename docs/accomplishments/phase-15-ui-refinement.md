@@ -8,7 +8,7 @@
 
 ## 1. Summary
 
-Phase 15 refines ParoKonek's entire user interface using the open-source **Impeccable** UI design skill (`pbakaus/impeccable` v4.13.1), eliminating AI-slop layout clutter, establishing a cohesive editorial-and-operational visual hierarchy (**"The Liturgical Ledger"**), upgrading light and dark typography and contrast, and passing WCAG AA automated and visual verification across desktop (`1280px`), mobile (`375px`), kiosk (`/walk-in`), TV display (`/queue-display`), parishioner, and staff surfaces.
+Phase 15 refines ParoKonek's entire user interface using the open-source **Impeccable** UI design skill (`pbakaus/impeccable` v4.13.2), eliminating AI-slop layout clutter, establishing a cohesive editorial-and-operational visual hierarchy (**"The Liturgical Ledger"**), upgrading light and dark typography and contrast, and passing WCAG AA automated and visual verification across desktop (`1280px`), mobile (`375px`), kiosk (`/walk-in`), TV display (`/queue-display`), parishioner, and staff surfaces.
 
 Every refinement preserves 100% of existing ParoKonek business rules, backend contracts, security controls (RA 10173 zero-PII QR & display behavior), and dependencies (`package.json` and `package-lock.json` remain completely untouched).
 
@@ -21,7 +21,7 @@ Every refinement preserves 100% of existing ParoKonek business rules, backend co
   - Installed `pbakaus/impeccable` v4.13.1 locally into `.agents/skills/impeccable/` (`skills-lock.json`) without adding any npm packages.
   - Defined `PRODUCT.md` (`<!-- impeccable:product-schema 1 -->`), updated root `DESIGN.md`, and created `.impeccable/design.json` (`schemaVersion: 2`) covering light/dark palettes, typography, tonal ramps, self-contained `ds-` component specs, and craft-floor rules.
 - **Typography & Sanctuary Light/Dark Color Tokens (`app/layout.tsx`, `app/globals.css`):**
-  - Switched fonts via `next/font/google` to `Source Serif 4` (`--font-display`), `Source Sans 3` (`--font-sans`), and `JetBrains Mono` (`--font-mono`).
+  - Switched fonts via `next/font/local` (self-hosted `.woff2` variable files in `app/fonts/`) to `Source Serif 4` (`--font-display`), `Source Sans 3` (`--font-sans`), and `JetBrains Mono` (`--font-mono`).
   - Added semantic `--brand` / `--brand-foreground` tokens (`#7b1e2b` light / `#8b2131` dark) and replaced dark-mode pastel pink (`#e9b8bf`) buttons with high-contrast **Sanctuary Gold** (`--primary: #e5b747` on `#201500`).
   - Added `.skip-to-content` link targeting `#main-content`, tightened `--radius` to archival `0.5rem`, added zero-dependency GPU-composited CSS animations eased with `--ease-out-expo` (`pk-hero-enter`, `pk-folio-step`, universal `180ms` `pk-page-settle` across `PortalFrame` and standalone routes, `pk-step-in`, `pk-sheet-right-in`, `pk-popover-in`, `pk-tv-callout`, `pk-badge-pop`, `pk-press`, `@starting-style` `.pk-dialog-animated`, and directional `ArrowRight` nudges), collapsed spatial movement to `150ms` `opacity` fades (`pk-fade-in`) under `@media (prefers-reduced-motion: reduce)`, and isolated `.printable-ticket-pass` alongside `#walk-in-queue-slip` in `@media print` with `animation: none !important`.
 - **Shared Navigation, Footer, Notifications & Calendar Accessibility (`components/public-header.tsx`, `components/parishioner-nav.tsx`, `components/portal/*`, `components/date-picker-field.tsx`, `components/site-footer.tsx`, `components/pagination-controls.tsx`, `components/notifications/notification-bell.tsx`, `components/theme-toggle.tsx`):**

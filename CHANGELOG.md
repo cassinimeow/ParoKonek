@@ -2,6 +2,17 @@
 
 All notable changes to **ParoKonek** are documented in this file by development phase.
 
+## [Post-Phase 15 — Security Hardening, Reporting Print & Governance Updates] - 2026-12-08
+
+### Added
+- **`super_admin` Role & Governance Separation (`supabase/migrations/20261208000002_add_super_admin_role_enum.sql`, `supabase/migrations/20261208000003_super_admin_rls_and_governance.sql`, `lib/utils/roles.ts`, `types/database.ts`, `lib/validations/admin.ts`, `lib/actions/admin.ts`, `components/staff/users-manager.tsx`, and route/action guards):** Added `'super_admin'` to `public.user_role` with full operational parity to `admin`, plus database-trigger (`protect_profile_privileged_fields`), Server Action, and UI enforcement restricting creation and modification of `admin` and `super_admin` accounts exclusively to `super_admin` users.
+- **MPIN Pepper, Weak-PIN Rules, IP Rate Limiting & Lockout Alerts (`supabase/migrations/20261208000001_mpin_security_hardening.sql`, `lib/utils/mpin.ts`, `lib/utils/mpin-rules.ts`, `lib/supabase/login-attempts.ts`, `lib/actions/auth.ts`, `lib/email/resend.ts`, `lib/email/templates.ts`, `.env.example`):** Added server-only `MPIN_PEPPER_SECRET` HMAC-SHA256 v2 credential derivation with transparent v1-to-v2 auto-migration (`mpin_peppered` flag, preserving active sessions), weak/sequential/repeated MPIN rejection across Sign Up, Reset, Change MPIN, and Staff creation, privacy-safe hashed IP brute-force rate limiting (`public.login_ip_attempts`), and automatic security alert emails when an account locks out.
+- **Reusable `ActionBar` & Additional UI Polish (`components/action-bar/action-bar.tsx`, `app/staff/page.tsx`, `components/staff/walk-in-queue-panel.tsx`, `components/theme-toggle.tsx`, `app/globals.css`, `app/page.tsx`, `app/home/page.tsx`, `app/ticket/page.tsx`, `app/schedules/page.tsx`, `components/announcements/announcements-feed.tsx`, `components/ticket/qr-ticket-card.tsx`, `components/staff/qr-scanner-panel.tsx`, `components/kiosk/queue-display-board.tsx`):** Added unified `ActionBar` / `ActionButton` clusters (`40px` height, `14px` text, `aria-disabled` tooltips) on `/staff` header and Counter Queue card, featured lead announcement layout, circular View Transition dark-mode reveal in `ThemeToggle`, `.pk-ticket-sheen`, `.pk-scan-beam`, 3-cycle `.pk-live-dot`, progressive `.pk-scroll-reveal`, and resting `rounded-lg` / shadow cleanup across staff & profile panels.
+
+### Fixed
+- **Self-Hosted Typography (`app/layout.tsx`, `app/fonts/*.woff2`, `DESIGN.md`):** Switched `Source Serif 4`, `Source Sans 3`, and `JetBrains Mono` from `next/font/google` to self-hosted `.woff2` variable fonts via `next/font/local`, eliminating intermittent Turbopack Google Fonts build failures.
+- **Monthly Parish Summary Print Blank Pages (`app/globals.css`, `app/staff/reports/page.tsx`, `components/staff/reports-dashboard.tsx`):** Scoped `@media print` element isolation with `body:has(#walk-in-queue-slip, .printable-ticket-pass)` so `/staff/reports` prints cleanly with a formal parish summary masthead, 4-column KPI row, and full multi-column trend table.
+
 ## [Phase 15 — Impeccable UI Refinement & Accessibility Audit] - 2026-12-04 (`phase-15-ui-refinement`)
 
 ### Added

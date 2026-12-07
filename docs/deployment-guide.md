@@ -12,7 +12,7 @@ This runbook documents everything needed to deploy, configure, verify, and opera
 | Component | Service | Purpose |
 | --- | --- | --- |
 | **Web App & API Routes** | Vercel (Next.js 15) | Server Components, Server Actions, `/api/tickets/validate`, `/api/staff/reports/export`, `/api/cron/expire-tickets`, `/api/health` |
-| **Database, Auth & Storage** | Supabase (`Postgres 17`) | 16 RLS-protected tables, `private` RLS helper schema, Auth email verification + OTP, private `request-documents` & public `announcement-images` storage buckets, Realtime publications |
+| **Database, Auth & Storage** | Supabase (`Postgres 17`) | 17 RLS-protected tables, `private` RLS helper schema, Auth email verification + OTP, private `request-documents` & public `announcement-images` storage buckets, Realtime publications |
 | **Bot Protection** | hCaptcha | Embedded in Sign Up and Login forms; verified natively by Supabase Auth |
 | **Transactional Email & Alerts** | Resend + Supabase Realtime | Status update emails on submission, approval (with QR code), return, decline, and completion, complemented by real-time in-app notifications (`public.notifications`) |
 | **Scheduled Expiration** | Vercel Cron | Daily call to `GET /api/cron/expire-tickets` at `0 16 * * *` (`16:00 UTC` = `00:00 Asia/Manila`) |
@@ -33,6 +33,7 @@ Configure these variables in **Vercel Project Settings -> Environment Variables*
 | `RESEND_API_KEY` | Server-only | Optional / Prod Yes | Resend API key for parishioner status notification emails (`sk_...`). Degrades gracefully in dev when unset. |
 | `RESEND_FROM_EMAIL` | Server-only | Optional | Sender display + verified Resend domain address (e.g., `ParoKonek · Nuestra Señora de Salvacion Parish <noreply@parokonek.me>`; defaults to `<onboarding@resend.dev>` in local dev). |
 | `CRON_SECRET` | Server-only | Production Yes | High-entropy bearer secret Vercel automatically sends as `Authorization: Bearer <CRON_SECRET>` to protect `GET /api/cron/expire-tickets`. |
+| `MPIN_PEPPER_SECRET` | Server-only | Production Yes | Secret pepper (`>= 16` chars, e.g. `openssl rand -hex 32`) used for HMAC-SHA256 v2 4-digit MPIN credential derivation and v2 hashed client IP rate-limiting (`login_ip_attempts`). |
 | `KIOSK_TOKEN_SECRET` | Server-only | Recommended | Long random HMAC-SHA256 secret used to sign `parokonek_kiosk_device` HttpOnly cookies for office Walk-In / TV devices (falls back to derived `SUPABASE_SERVICE_ROLE_KEY` if unset). |
 | `KIOSK_ALLOWED_HOSTS` | Server-only | Optional | Comma-separated hostnames permitted to serve `/walk-in` and `/queue-display` in production (e.g., `kiosk.parokonek.me`), returning `404` on the public apex domain. |
 
