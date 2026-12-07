@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  isStrongMpin,
+  MPIN_REGEX,
+  WEAK_MPIN_ERROR_MESSAGE,
+} from "@/lib/utils/mpin-rules";
 import { MAX_ANNOUNCEMENT_IMAGE_ALT_CHARS } from "@/lib/utils/announcements";
 import {
   isValidOptionalPhMobile,
@@ -220,7 +225,8 @@ export const createStaffAccountSchema = z.object({
   mpin: z
     .string()
     .trim()
-    .regex(/^\d{4}$/, "MPIN must be exactly 4 digits."),
+    .regex(MPIN_REGEX, "MPIN must be exactly 4 digits.")
+    .refine(isStrongMpin, WEAK_MPIN_ERROR_MESSAGE),
 });
 
 export type CreateStaffAccountInput = z.infer<typeof createStaffAccountSchema>;

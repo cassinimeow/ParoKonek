@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
+  buildAccountLockedSecurityEmail,
   buildRequestApprovedEmail,
   buildRequestCompletedEmail,
   buildRequestDeclinedEmail,
@@ -166,6 +167,39 @@ export async function notifyRequestCompleted(params: {
       serviceLabel: params.serviceLabel,
       ticketCode: params.ticketCode,
       amountReceived: params.amountReceived,
+      portalUrl: getSiteBaseUrl(),
+    }),
+  });
+}
+
+export async function notifyAccountLockedSecurityAlert(params: {
+  to: string;
+  fullName: string;
+  lockoutTier: number;
+  requiresOtpReset: boolean;
+  remainingMinutes: number;
+  deviceLabel: string;
+  ipMasked: string | null;
+}): Promise<EmailSendResult> {
+  const occurredAtLabel = new Date().toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  return sendTransactionalEmail({
+    to: params.to,
+    content: buildAccountLockedSecurityEmail({
+      fullName: params.fullName,
+      lockoutTier: params.lockoutTier,
+      requiresOtpReset: params.requiresOtpReset,
+      remainingMinutes: params.remainingMinutes,
+      deviceLabel: params.deviceLabel,
+      ipMasked: params.ipMasked,
+      occurredAtLabel,
       portalUrl: getSiteBaseUrl(),
     }),
   });

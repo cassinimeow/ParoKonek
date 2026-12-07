@@ -1,9 +1,14 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { notifyAccountLockedSecurityAlert } from "@/lib/email/resend";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  checkIpLoginLimit,
   checkLoginLockout,
+  recordIpLoginFailure,
   recordLoginAttempt,
 } from "@/lib/supabase/login-attempts";
 import { createClient } from "@/lib/supabase/server";
@@ -11,10 +16,16 @@ import {
   getCurrentVerifiedSessionId,
   markOtherSessionsRevoked,
   markSessionRevoked,
+  readRequestDeviceContext,
   recordOrTouchUserSession,
 } from "@/lib/supabase/user-sessions";
 import { extractSessionIdFromAccessToken } from "@/lib/utils/device-sessions";
-import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
+import {
+  deriveLegacySupabasePasswordFromMpin,
+  deriveSupabasePasswordFromMpin,
+  hashClientIp,
+  isMpinPepperConfigured,
+} from "@/lib/utils/mpin";
 import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
   forgotMpinRequestSchema,
@@ -65,9 +76,43 @@ export async function loginAction(
   }
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const headerStore = await headers().catch(() => null);
+  const rawForwardedIp =
+    headerStore?.get("x-forwarded-for") ?? headerStore?.get("x-real-ip") ?? null;
+  const ipHash = hashClientIp(rawForwardedIp);
 
-  // 1. Check 5-attempt / 15-minute brute-force lockout in the database
-  const lockout = await checkLoginLockout(normalizedEmail);
+  // 1. Check IP rate limit & progressive per-account MPIN lockout in the database
+  const [ipLimit, lockout] = await Promise.all([
+    checkIpLoginLimit(ipHash),
+    checkLoginLockout(normalizedEmail),
+  ]);
+
+  if (ipLimit.serviceUnavailable || lockout.serviceUnavailable) {
+    return {
+      success: false,
+      message:
+        "Security verification is temporarily unavailable. Please try again in a few moments.",
+    };
+  }
+
+  if (ipLimit.limited) {
+    const mins = ipLimit.remainingMinutes || 15;
+    return {
+      success: false,
+      message: `Too many failed sign-in attempts from this network. Please wait ${mins} more ${
+        mins === 1 ? "minute" : "minutes"
+      } before trying again.`,
+    };
+  }
+
+  if (lockout.requiresOtpReset) {
+    return {
+      success: false,
+      message:
+        "This account has been locked after 15 failed MPIN attempts. Please click 'Forgot MPIN?' below to verify via email OTP and set a new 4-digit MPIN.",
+    };
+  }
+
   if (lockout.locked) {
     const mins = lockout.remainingMinutes || 15;
     return {
@@ -78,11 +123,31 @@ export async function loginAction(
     };
   }
 
-  // 2. Attempt sign-in with derived MPIN credential
-  const derivedPassword = deriveSupabasePasswordFromMpin(
-    normalizedEmail,
-    parsed.data.mpin
-  );
+  // 2. Determine whether this account uses HMAC-peppered (v2) or legacy SHA-256 (v1)
+  const adminClient = createAdminClient();
+  const pepperEnabled = isMpinPepperConfigured();
+  let targetProfile: {
+    id: string;
+    full_name: string;
+    role: string;
+    mpin_peppered: boolean;
+  } | null = null;
+
+  if (adminClient) {
+    const { data: lookupProfile } = await adminClient
+      .from("profiles")
+      .select("id, full_name, role, mpin_peppered")
+      .ilike("email", normalizedEmail)
+      .maybeSingle();
+    targetProfile = lookupProfile ?? null;
+  }
+
+  const useLegacyDerived =
+    !pepperEnabled || (targetProfile !== null && !targetProfile.mpin_peppered);
+
+  const derivedPassword = useLegacyDerived
+    ? deriveLegacySupabasePasswordFromMpin(normalizedEmail, parsed.data.mpin)
+    : deriveSupabasePasswordFromMpin(normalizedEmail, parsed.data.mpin);
 
   const { data, error } = await supabase.auth.signInWithPassword({
     email: normalizedEmail,
@@ -106,14 +171,56 @@ export async function loginAction(
       };
     }
 
-    // Record failed MPIN attempt
-    const attempt = await recordLoginAttempt(normalizedEmail, false);
+    // Record failed MPIN attempt against both account & hashed caller IP
+    const [attempt] = await Promise.all([
+      recordLoginAttempt(normalizedEmail, false),
+      recordIpLoginFailure(ipHash),
+    ]);
 
-    if (attempt.locked) {
+    if (attempt.justLocked && targetProfile && adminClient) {
+      const deviceContext = await readRequestDeviceContext();
+      void Promise.allSettled([
+        notifyAccountLockedSecurityAlert({
+          to: normalizedEmail,
+          fullName: targetProfile.full_name || "Parishioner",
+          lockoutTier: attempt.lockoutTier,
+          requiresOtpReset: attempt.requiresOtpReset,
+          remainingMinutes: attempt.remainingMinutes || 15,
+          deviceLabel: deviceContext.deviceLabel,
+          ipMasked: deviceContext.ipMasked,
+        }),
+        adminClient.from("audit_logs").insert({
+          actor_id: targetProfile.id,
+          action: "mpin_account_locked",
+          entity: "login_attempts",
+          entity_id: targetProfile.id,
+          metadata: {
+            lockout_tier: attempt.lockoutTier,
+            requires_otp_reset: attempt.requiresOtpReset,
+            failed_count: attempt.failedCount,
+            remaining_minutes: attempt.remainingMinutes,
+            ip_masked: deviceContext.ipMasked,
+            device_label: deviceContext.deviceLabel,
+          },
+        }),
+      ]);
+    }
+
+    if (attempt.requiresOtpReset) {
       return {
         success: false,
         message:
-          "You have reached 5 failed MPIN attempts. Your account is temporarily locked for 15 minutes.",
+          "You have reached 15 failed MPIN attempts. For your security, please click 'Forgot MPIN?' to verify via email OTP and set a new 4-digit MPIN.",
+      };
+    }
+
+    if (attempt.locked) {
+      const mins = attempt.remainingMinutes || 15;
+      return {
+        success: false,
+        message: `You have reached ${attempt.failedCount} failed MPIN attempts. Your account is temporarily locked for ${
+          mins >= 60 ? "1 hour" : `${mins} minutes`
+        }.`,
       };
     }
 
@@ -122,12 +229,33 @@ export async function loginAction(
       success: false,
       message: `Invalid email or 4-digit MPIN. (${attemptsLeft} ${
         attemptsLeft === 1 ? "attempt" : "attempts"
-      } remaining before a 15-minute security cooldown.)`,
+      } remaining before a temporary security cooldown.)`,
     };
   }
 
-  // Reset failed attempt counter on successful login
+  // 3. Reset failed attempt counter and silently upgrade legacy v1 -> v2 HMAC MPIN
   await recordLoginAttempt(normalizedEmail, true);
+
+  if (pepperEnabled && adminClient && (!targetProfile || !targetProfile.mpin_peppered)) {
+    try {
+      const upgradedPassword = deriveSupabasePasswordFromMpin(
+        normalizedEmail,
+        parsed.data.mpin
+      );
+      const { error: upgradeError } = await adminClient.auth.admin.updateUserById(
+        data.user.id,
+        { password: upgradedPassword }
+      );
+      if (!upgradeError) {
+        await adminClient
+          .from("profiles")
+          .update({ mpin_peppered: true })
+          .eq("id", data.user.id);
+      }
+    } catch (upgradeErr) {
+      console.warn("[ParoKonek Auth] MPIN v1->v2 migration warning:", upgradeErr);
+    }
+  }
 
   await recordOrTouchUserSession({
     supabase,
@@ -185,10 +313,11 @@ export async function signUpAction(
   const siteUrl = getSiteBaseUrl();
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
-  const derivedPassword = deriveSupabasePasswordFromMpin(
-    normalizedEmail,
-    parsed.data.mpin
-  );
+  const adminClient = createAdminClient();
+  const canUsePepper = isMpinPepperConfigured() && Boolean(adminClient);
+  const derivedPassword = canUsePepper
+    ? deriveSupabasePasswordFromMpin(normalizedEmail, parsed.data.mpin)
+    : deriveLegacySupabasePasswordFromMpin(normalizedEmail, parsed.data.mpin);
 
   const { data, error } = await supabase.auth.signUp({
     email: normalizedEmail,
@@ -222,6 +351,13 @@ export async function signUpAction(
       message:
         "An account with this email address already exists. Please log in with your 4-digit MPIN instead.",
     };
+  }
+
+  if (canUsePepper && adminClient && data.user) {
+    await adminClient
+      .from("profiles")
+      .update({ mpin_peppered: true })
+      .eq("id", data.user.id);
   }
 
   revalidatePath("/", "layout");
@@ -452,10 +588,11 @@ export async function resetForgottenMpinAction(
     };
   }
 
-  const derivedPassword = deriveSupabasePasswordFromMpin(
-    normalizedEmail,
-    parsed.data.newMpin
-  );
+  const adminClient = createAdminClient();
+  const canUsePepper = isMpinPepperConfigured() && Boolean(adminClient);
+  const derivedPassword = canUsePepper
+    ? deriveSupabasePasswordFromMpin(normalizedEmail, parsed.data.newMpin)
+    : deriveLegacySupabasePasswordFromMpin(normalizedEmail, parsed.data.newMpin);
 
   const { error: updateError } = await supabase.auth.updateUser({
     password: derivedPassword,
@@ -468,6 +605,13 @@ export async function resetForgottenMpinAction(
         updateError.message ||
         "Could not save your new 4-digit MPIN. Please try again.",
     };
+  }
+
+  if (adminClient) {
+    await adminClient
+      .from("profiles")
+      .update({ mpin_peppered: canUsePepper })
+      .eq("id", verifyData.user.id);
   }
 
   // Clear any prior failed MPIN attempt lockouts once verified by email OTP

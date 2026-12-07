@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { deriveSupabasePasswordFromMpin } from "@/lib/utils/mpin";
+import {
+  deriveSupabasePasswordFromMpin,
+  isMpinPepperConfigured,
+} from "@/lib/utils/mpin";
 import {
   ANNOUNCEMENT_IMAGES_BUCKET,
   getAnnouncementImageExtension,
@@ -1075,6 +1078,7 @@ export async function createStaffUserAction(
       full_name: parsed.data.fullName,
       contact_number: parsed.data.contactNumber || null,
       role: parsed.data.role,
+      mpin_peppered: isMpinPepperConfigured(),
     })
     .eq("id", createdAuth.user.id);
 

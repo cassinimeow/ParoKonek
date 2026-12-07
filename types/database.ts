@@ -65,6 +65,7 @@ export interface Database {
           full_name: string;
           contact_number: string | null;
           role: UserRole;
+          mpin_peppered: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -74,6 +75,7 @@ export interface Database {
           full_name?: string;
           contact_number?: string | null;
           role?: UserRole;
+          mpin_peppered?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -83,6 +85,7 @@ export interface Database {
           full_name?: string;
           contact_number?: string | null;
           role?: UserRole;
+          mpin_peppered?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -506,18 +509,48 @@ export interface Database {
         Row: {
           email: string;
           failed_count: number;
+          lockout_tier: number;
           locked_until: string | null;
+          requires_otp_reset: boolean;
           updated_at: string;
         };
         Insert: {
           email: string;
           failed_count?: number;
+          lockout_tier?: number;
           locked_until?: string | null;
+          requires_otp_reset?: boolean;
           updated_at?: string;
         };
         Update: {
           email?: string;
           failed_count?: number;
+          lockout_tier?: number;
+          locked_until?: string | null;
+          requires_otp_reset?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      login_ip_attempts: {
+        Row: {
+          ip_hash: string;
+          failed_count: number;
+          window_started_at: string;
+          locked_until: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          ip_hash: string;
+          failed_count?: number;
+          window_started_at?: string;
+          locked_until?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          ip_hash?: string;
+          failed_count?: number;
+          window_started_at?: string;
           locked_until?: string | null;
           updated_at?: string;
         };
@@ -652,6 +685,14 @@ export interface Database {
       };
       record_login_attempt: {
         Args: { p_email: string; p_success: boolean };
+        Returns: Json;
+      };
+      check_ip_login_limit: {
+        Args: { p_ip_hash: string };
+        Returns: Json;
+      };
+      record_ip_login_failure: {
+        Args: { p_ip_hash: string };
         Returns: Json;
       };
       revoke_user_auth_session: {
