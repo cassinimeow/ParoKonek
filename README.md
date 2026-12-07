@@ -1,13 +1,14 @@
 # ParoKonek
 
 **A Web-Based Parish Ticketing and Scheduling System for Parish Services with QR Code Ticket Claiming**  
-Prepared for **Nuestra Señora de Salvacion Parish** · Capstone Project (Polytechnic University of the Philippines – Manila)
+Prepared for **Nuestra Señora de Salvacion Parish** · Capstone Project (Polytechnic University of the Philippines – Manila)  
+[Live Portal (`parokonek.me`)](https://parokonek.me) · [MIT License](LICENSE) · [Design System (`DESIGN.md`)](DESIGN.md)
 
 ---
 
 ## Overview
 
-ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, and No Record Certificates** or submit single/multi-slot **Mass Intentions** online, upload supporting requirements ahead of their office visit, receive real-time **In-App Notifications** alongside email alerts, manage active signed-in devices (`/profile`), and claim their request on a scheduled date using a **single-use QR code ticket**. Parish staff and administrators use the office portal to review requests (up to 5 per page with filters), call & settle **Parish-Office Walk-In Kiosk (`/walk-in`)** queue numbers shown on the zero-PII **Office TV Monitor (`/queue-display`)**, scan QR tickets, manage schedules, and publish announcements with optional cover images.
+ParoKonek is an open-source, RA 10173–conscious web portal and queueing blueprint designed for parishes and resource-constrained local community offices. Parishioners can request **Baptismal, 1st Communion, Confirmation (Kumpil), Good Moral, Parish Permission Letter, and No Record Certificates** or submit single/multi-slot **Mass Intentions** online, upload supporting requirements ahead of their office visit, receive real-time **In-App Notifications** alongside email alerts, manage active signed-in devices (`/profile`), and claim their request on a scheduled date using a **single-use QR code ticket**. Parish staff and administrators use the office portal to review requests (up to 5 per page with filters), call & settle **Parish-Office Walk-In Kiosk (`/walk-in`)** queue numbers shown on the zero-PII **Office TV Monitor (`/queue-display`)**, scan QR tickets, manage schedules, and publish announcements with optional cover images.
 
 ## Tech Stack
 
@@ -55,6 +56,9 @@ ParoKonek allows parishioners to request **Baptismal, 1st Communion, Confirmatio
    npm run dev
    ```
    Open `http://localhost:3000` in your browser.
+
+### Adapting for Your Parish or Community Office
+To self-host ParoKonek for another parish or local office, customize the parish identity, office hours, and contact metadata in [`lib/constants/parish.ts`](lib/constants/parish.ts) and update the initial database seed defaults in [`supabase/migrations/20261112000003_seed_parish_data.sql`](supabase/migrations/20261112000003_seed_parish_data.sql) before running `npm run db:push`.
 
 ## Production Deployment (Vercel)
 
@@ -135,3 +139,16 @@ All 26 screenshots below showcase the live ParoKonek v2 portal design using repr
 | `npm run typecheck` | Run TypeScript `tsc --noEmit` strict type checks |
 | `npm run db:push` | Push SQL migrations in `supabase/migrations/` to the linked remote Supabase project |
 | `npm run db:types` | Regenerate TypeScript types from the linked Supabase database |
+
+## Contributing
+
+Contributions, bug reports, and self-hosting improvements are welcome!
+
+1. Fork the repository and create a focused feature or fix branch off `main`.
+2. Make sure TypeScript strict checks (`npm run typecheck`) and ESLint (`npm run lint`) pass cleanly.
+3. Follow strict security & privacy hygiene: never commit `.env.local`, API keys, service-role tokens, or screenshots containing real personal data.
+4. Open a pull request describing what changed and how it was verified.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright © 2026 Elizander Aguila and ParoKonek Contributors.
