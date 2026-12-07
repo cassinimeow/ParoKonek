@@ -72,12 +72,12 @@ Use keyboard-accessible tabs to manage:
 ### 2. Monthly Reports & CSV Export (`/staff/reports`)
 - Filter by month (`Asia/Manila` timezone) and service type.
 - Review KPI cards, status distribution bars, Mass Intention category breakdown, counter stipend totals, and the 6-month trend table.
-- Click **Print Summary** for paper filing or **Export CSV** for formula-injection-safe UTF-8 spreadsheets.
+- Click **Print Summary** for a formatted print layout (including reporting period & service scope masthead) or **Export CSV** for formula-injection-safe UTF-8 spreadsheets.
 
 ### 3. Staff & User Role Directory (`/staff/users`)
-- Browse **5 accounts per page**, search accounts, and filter by `All`, `Parishioners`, `Staff`, or `Admins`.
-- Update account roles (`parishioner`, `staff`, `admin`) — built-in guards block self-demotion and demoting the last active Administrator.
-- Provision new Staff or Admin accounts directly (requires `SUPABASE_SERVICE_ROLE_KEY`).
+- Browse **5 accounts per page**, search accounts, and filter by `All`, `Super Admin`, `Admin`, `Staff`, or `Parishioner`.
+- Update account roles (`parishioner`, `staff`, `admin`, `super_admin`) — built-in governance guards block self-role changes, restrict `admin` and `super_admin` assignments/edits exclusively to **Super Admins**, and prevent demoting the last active Super Admin or Administrator.
+- Provision new Staff accounts directly (or Administrator / Super Admin accounts when signed in as a Super Admin; requires `SUPABASE_SERVICE_ROLE_KEY`).
 
 ### 4. Immutable Audit Logs (`/staff/audit-logs`)
 - Paginated at **5 entries per page**; filter activity by entity, action, or keyword across request creations, status transitions, schedule updates, announcements, kiosk/TV device activations, remote session revocations, and role changes.
