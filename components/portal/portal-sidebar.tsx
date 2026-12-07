@@ -10,6 +10,7 @@ import {
   PARISHIONER_NAV_ITEMS,
   STAFF_NAV_ITEMS,
   getParishPageLinks,
+  isAdminRole,
   isStaffOrAdminRole,
 } from "@/components/portal/portal-nav-items";
 import { PARISH_INFO } from "@/lib/constants/parish";
@@ -90,7 +91,7 @@ export function PortalSidebar({
   }, [isOpen, onClose]);
 
   const isStaffOrAdmin = isStaffOrAdminRole(userRole);
-  const isAdmin = userRole === "admin";
+  const isAdmin = isAdminRole(userRole);
   const parishPageLinks = getParishPageLinks(userRole);
 
   return (

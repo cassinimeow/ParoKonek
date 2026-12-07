@@ -8,6 +8,7 @@ import {
   isTicketPastValidUntil,
 } from "@/lib/utils/requests-display";
 import { getManilaTodayIso } from "@/lib/utils/scheduling";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import {
   ticketValidateRequestSchema,
   type TicketEligibility,
@@ -77,10 +78,7 @@ export async function POST(
     .eq("id", user.id)
     .maybeSingle();
 
-  if (
-    !actorProfile ||
-    (actorProfile.role !== "staff" && actorProfile.role !== "admin")
-  ) {
+  if (!actorProfile || !isStaffOrAdminRole(actorProfile.role)) {
     return NextResponse.json(
       {
         success: false,

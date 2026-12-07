@@ -9,13 +9,14 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaffPageUser } from "@/lib/supabase/staff-queries";
+import { isAdminRole } from "@/lib/utils/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function StaffUsersPage(): Promise<React.ReactElement> {
   const user = await requireStaffPageUser("/staff/users");
 
-  if (user.role !== "admin") {
+  if (!isAdminRole(user.role)) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <AdminRequiredNotice
@@ -30,7 +31,7 @@ export default async function StaffUsersPage(): Promise<React.ReactElement> {
   if (!supabase) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mr-2 inline h-4 w-4" aria-hidden="true" />
           Database connection is not configured.
         </div>
@@ -45,9 +46,10 @@ export default async function StaffUsersPage(): Promise<React.ReactElement> {
     .limit(500);
 
   const roleOrder: Record<DirectoryUserRow["role"], number> = {
-    admin: 0,
-    staff: 1,
-    parishioner: 2,
+    super_admin: 0,
+    admin: 1,
+    staff: 2,
+    parishioner: 3,
   };
 
   const directoryRows: DirectoryUserRow[] = (profiles ?? [])
@@ -65,7 +67,7 @@ export default async function StaffUsersPage(): Promise<React.ReactElement> {
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+      <div className="rounded-lg border border-border bg-card p-6">
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
           <Users className="h-3.5 w-3.5" aria-hidden="true" />
           Administration
@@ -80,7 +82,7 @@ export default async function StaffUsersPage(): Promise<React.ReactElement> {
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mr-2 inline h-4 w-4" aria-hidden="true" />
           Could not load user directory right now.
         </div>
@@ -88,6 +90,7 @@ export default async function StaffUsersPage(): Promise<React.ReactElement> {
         <UsersManager
           initialUsers={directoryRows}
           currentAdminId={user.id}
+          currentUserRole={user.role}
           serviceRoleConfigured={serviceRoleConfigured}
         />
       )}

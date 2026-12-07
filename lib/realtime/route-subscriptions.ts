@@ -1,3 +1,4 @@
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import type { UserRole } from "@/types/database";
 
 export type RealtimeTableName =
@@ -80,7 +81,7 @@ export function getRouteRealtimeConfig({
     return null;
   }
 
-  const isStaff = userRole === "staff" || userRole === "admin";
+  const isStaff = isStaffOrAdminRole(userRole);
 
   if (normalizedPath === "/home") {
     return {

@@ -11,6 +11,7 @@ import {
   Inbox,
   Printer,
 } from "lucide-react";
+import { PARISH_INFO } from "@/lib/constants/parish";
 import {
   ALL_REPORT_SERVICE_TYPES,
   buildMonthlyReportSummary,
@@ -119,14 +120,47 @@ export function ReportsDashboard({
     summary.massIntentionCount
   );
 
+  const serviceScopeLabel =
+    serviceFilter === "all"
+      ? "All Parish Services"
+      : serviceFilter === "certificates"
+        ? "All Certificate Requests"
+        : formatServiceTypeLabel(serviceFilter);
+
+  const generatedAtManila = React.useMemo(
+    () =>
+      new Date().toLocaleDateString("en-PH", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }),
+    []
+  );
+
   const exportHref = `/api/staff/reports/export?month=${encodeURIComponent(
     selectedMonth
   )}&service=${encodeURIComponent(serviceFilter)}`;
 
   return (
-    <div className="space-y-6">
+    <div className="printable-report space-y-6">
+      {/* Formal Print Masthead */}
+      <header className="hidden border-b-2 border-foreground pb-3 print:block">
+        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          {PARISH_INFO.systemName} · {PARISH_INFO.name}
+        </p>
+        <h1 className="font-display text-2xl font-bold text-foreground">
+          Monthly Parish Activity Summary
+        </h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Reporting Period: <strong className="text-foreground">{summary.periodLabel}</strong>{" "}
+          · Service Scope: <strong className="text-foreground">{serviceScopeLabel}</strong>{" "}
+          · Printed: {generatedAtManila}
+        </p>
+      </header>
+
       {/* Toolbar: Month + Service Filter + Actions */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <div className="space-y-1">
             <label
@@ -200,8 +234,8 @@ export function ReportsDashboard({
       </div>
 
       {/* Period Summary KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card p-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+        <div className="report-kpi-card rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               Total Requests
@@ -210,7 +244,7 @@ export function ReportsDashboard({
               <Inbox className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+          <p className="mt-3 font-mono text-3xl font-bold tracking-tight tabular-nums text-foreground">
             {summary.totalRequests}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -218,7 +252,7 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-5">
+        <div className="report-kpi-card rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               Completed Claims
@@ -227,7 +261,7 @@ export function ReportsDashboard({
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+          <p className="mt-3 font-mono text-3xl font-bold tracking-tight tabular-nums text-foreground">
             {summary.completedCount}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -236,7 +270,7 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-5">
+        <div className="report-kpi-card rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               In Review / Returned
@@ -245,7 +279,7 @@ export function ReportsDashboard({
               <Clock className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+          <p className="mt-3 font-mono text-3xl font-bold tracking-tight tabular-nums text-foreground">
             {summary.inProgressCount}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -253,7 +287,7 @@ export function ReportsDashboard({
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-5">
+        <div className="report-kpi-card rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
               Fees / Stipends Recorded
@@ -262,7 +296,7 @@ export function ReportsDashboard({
               <Banknote className="h-4 w-4 text-primary" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-foreground">
+          <p className="mt-3 font-mono text-2xl font-bold tracking-tight tabular-nums text-foreground">
             {PHP_FORMATTER.format(summary.totalAmountCollected)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -492,31 +526,31 @@ export function ReportsDashboard({
                     </th>
                     <td
                       data-label="Certificates"
-                      className="px-4 py-3 text-muted-foreground"
+                      className="px-4 py-3 tabular-nums text-muted-foreground"
                     >
                       {point.certificateCount}
                     </td>
                     <td
                       data-label="Mass Intention"
-                      className="px-4 py-3 text-muted-foreground"
+                      className="px-4 py-3 tabular-nums text-muted-foreground"
                     >
                       {point.massIntentionCount}
                     </td>
                     <td
                       data-label="Completed"
-                      className="px-4 py-3 font-medium text-success"
+                      className="px-4 py-3 font-medium tabular-nums text-success"
                     >
                       {point.completedCount}
                     </td>
                     <td
                       data-label="Fees Recorded"
-                      className="px-4 py-3 text-muted-foreground"
+                      className="px-4 py-3 tabular-nums text-muted-foreground"
                     >
                       {PHP_FORMATTER.format(point.amountCollected)}
                     </td>
                     <td data-label="Total Requests" className="px-5 py-3">
                       <div className="flex min-w-[140px] flex-1 items-center justify-end gap-3 sm:min-w-0 sm:justify-start">
-                        <span className="font-bold text-foreground sm:w-8">
+                        <span className="font-bold tabular-nums text-foreground sm:w-8">
                           {point.totalRequests}
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">

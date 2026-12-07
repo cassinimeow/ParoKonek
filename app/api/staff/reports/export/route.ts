@@ -10,6 +10,7 @@ import {
   type ReportTicketRecord,
 } from "@/lib/utils/reports";
 import { REPORT_MONTH_REGEX } from "@/lib/validations/admin";
+import { isAdminRole } from "@/lib/utils/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function GET(request: Request): Promise<Response> {
     .eq("id", user.id)
     .single();
 
-  if (!profile || profile.role !== "admin") {
+  if (!profile || !isAdminRole(profile.role)) {
     return NextResponse.json(
       { error: "Forbidden: Administrator access required." },
       { status: 403 }

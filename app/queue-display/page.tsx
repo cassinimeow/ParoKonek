@@ -18,6 +18,7 @@ import {
   isRequestHostAllowedForKiosk,
 } from "@/lib/utils/kiosk-device";
 import { formatReadableDate, getManilaTodayIso } from "@/lib/utils/scheduling";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function QueueDisplayPage(): Promise<React.ReactElement> {
     getCurrentHeaderUser(),
   ]);
 
-  const isStaff = user?.role === "staff" || user?.role === "admin";
+  const isStaff = isStaffOrAdminRole(user?.role);
   if (!device && !isStaff) {
     return (
       <div className="flex min-h-screen flex-col bg-background text-foreground">

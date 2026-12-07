@@ -9,6 +9,12 @@ import {
   isMpinPepperConfigured,
 } from "@/lib/utils/mpin";
 import {
+  ADMIN_ROLES,
+  STAFF_AND_ADMIN_ROLES,
+  isAdminRole,
+  isSuperAdminRole,
+} from "@/lib/utils/roles";
+import {
   ANNOUNCEMENT_IMAGES_BUCKET,
   getAnnouncementImageExtension,
   hasValidImageMagicBytes,
@@ -220,7 +226,7 @@ async function removeAnnouncementImageQuietly(
 export async function createAnnouncementAction(
   rawInput: AnnouncementInput | FormData
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["staff", "admin"]);
+  const actor = await requireActor(STAFF_AND_ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const isFormData = rawInput instanceof FormData;
@@ -303,7 +309,7 @@ export async function createAnnouncementAction(
 export async function updateAnnouncementAction(
   rawInput: AnnouncementUpdateInput | FormData
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["staff", "admin"]);
+  const actor = await requireActor(STAFF_AND_ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const isFormData = rawInput instanceof FormData;
@@ -408,7 +414,7 @@ export async function toggleAnnouncementPublishAction(rawInput: {
   id: string;
   isPublished: boolean;
 }): Promise<AdminActionResult> {
-  const actor = await requireActor(["staff", "admin"]);
+  const actor = await requireActor(STAFF_AND_ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = idBooleanSchema.safeParse({
@@ -477,7 +483,7 @@ export async function archiveAnnouncementAction(rawInput: {
   id: string;
   restore: boolean;
 }): Promise<AdminActionResult> {
-  const actor = await requireActor(["staff", "admin"]);
+  const actor = await requireActor(STAFF_AND_ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = idBooleanSchema.safeParse({
@@ -531,7 +537,7 @@ export async function archiveAnnouncementAction(rawInput: {
 export async function createMassScheduleAction(
   rawInput: MassScheduleInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = massScheduleInputSchema.safeParse(rawInput);
@@ -587,7 +593,7 @@ export async function createMassScheduleAction(
 export async function updateMassScheduleAction(
   rawInput: MassScheduleUpdateInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = massScheduleUpdateSchema.safeParse(rawInput);
@@ -643,7 +649,7 @@ export async function toggleMassScheduleActiveAction(rawInput: {
   id: string;
   isActive: boolean;
 }): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = idBooleanSchema.safeParse({
@@ -692,7 +698,7 @@ export async function toggleMassScheduleActiveAction(rawInput: {
 export async function saveOfficeHoursAction(rawInput: {
   days: OfficeHourDayInput[];
 }): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = officeHoursBatchSchema.safeParse(rawInput);
@@ -754,7 +760,7 @@ export async function saveOfficeHoursAction(rawInput: {
 export async function addClosedDateAction(
   rawInput: ClosedDateInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = closedDateInputSchema.safeParse(rawInput);
@@ -803,7 +809,7 @@ export async function addClosedDateAction(
 export async function updateClosedDateAction(
   rawInput: ClosedDateUpdateInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = closedDateUpdateSchema.safeParse(rawInput);
@@ -839,7 +845,7 @@ export async function updateClosedDateAction(
 export async function removeClosedDateAction(rawInput: {
   id: string;
 }): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = idOnlySchema.safeParse(rawInput);
@@ -886,7 +892,7 @@ export async function removeClosedDateAction(rawInput: {
 export async function updateServiceSettingAction(
   rawInput: ServiceSettingInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = serviceSettingInputSchema.safeParse(rawInput);
@@ -946,7 +952,7 @@ export async function updateServiceSettingAction(
 export async function updateUserRoleAction(
   rawInput: UpdateUserRoleInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = updateUserRoleSchema.safeParse(rawInput);
@@ -957,11 +963,10 @@ export async function updateUserRoleAction(
     };
   }
 
-  if (parsed.data.userId === actor.userId && parsed.data.role !== "admin") {
+  if (parsed.data.userId === actor.userId && parsed.data.role !== actor.role) {
     return {
       success: false,
-      message:
-        "You cannot remove your own Administrator role while signed in.",
+      message: "You cannot modify your own role while signed in.",
     };
   }
 
@@ -982,13 +987,44 @@ export async function updateUserRoleAction(
     };
   }
 
-  if (targetProfile.role === "admin" && parsed.data.role !== "admin") {
-    const { count: adminCount } = await actor.supabase
+  if (
+    !isSuperAdminRole(actor.role) &&
+    (isAdminRole(targetProfile.role) || isAdminRole(parsed.data.role))
+  ) {
+    return {
+      success: false,
+      message:
+        "Only Super Administrators can assign or modify Administrator and Super Administrator roles.",
+    };
+  }
+
+  if (
+    targetProfile.role === "super_admin" &&
+    parsed.data.role !== "super_admin"
+  ) {
+    const { count: superAdminCount } = await actor.supabase
       .from("profiles")
       .select("id", { count: "exact", head: true })
-      .eq("role", "admin");
+      .eq("role", "super_admin");
 
-    if ((adminCount ?? 0) <= 1) {
+    if ((superAdminCount ?? 0) <= 1) {
+      return {
+        success: false,
+        message: "At least one Super Administrator account must remain active.",
+      };
+    }
+  }
+
+  if (
+    targetProfile.role === "admin" &&
+    !isAdminRole(parsed.data.role)
+  ) {
+    const { count: adminTierCount } = await actor.supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .in("role", [...ADMIN_ROLES]);
+
+    if ((adminTierCount ?? 0) <= 1) {
       return {
         success: false,
         message: "At least one Administrator account must remain active.",
@@ -1027,7 +1063,7 @@ export async function updateUserRoleAction(
 export async function createStaffUserAction(
   rawInput: CreateStaffAccountInput
 ): Promise<AdminActionResult> {
-  const actor = await requireActor(["admin"]);
+  const actor = await requireActor(ADMIN_ROLES);
   if (!actor.ok) return { success: false, message: actor.message };
 
   const parsed = createStaffAccountSchema.safeParse(rawInput);
@@ -1036,6 +1072,14 @@ export async function createStaffUserAction(
       success: false,
       message:
         parsed.error.issues[0]?.message ?? "Please verify account details.",
+    };
+  }
+
+  if (!isSuperAdminRole(actor.role) && isAdminRole(parsed.data.role)) {
+    return {
+      success: false,
+      message:
+        "Only Super Administrators can create Administrator or Super Administrator accounts.",
     };
   }
 

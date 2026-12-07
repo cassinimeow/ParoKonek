@@ -26,6 +26,7 @@ import {
   hashClientIp,
   isMpinPepperConfigured,
 } from "@/lib/utils/mpin";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import { getSiteBaseUrl } from "@/lib/utils/site-url";
 import {
   forgotMpinRequestSchema,
@@ -273,8 +274,7 @@ export async function loginAction(
     .eq("id", data.user.id)
     .single();
 
-  const destination =
-    profile?.role === "staff" || profile?.role === "admin" ? "/staff" : "/home";
+  const destination = isStaffOrAdminRole(profile?.role) ? "/staff" : "/home";
 
   revalidatePath("/", "layout");
 
@@ -431,8 +431,7 @@ export async function verifySignUpOtpAction(
     .eq("id", data.user.id)
     .single();
 
-  const destination =
-    profile?.role === "staff" || profile?.role === "admin" ? "/staff" : "/home";
+  const destination = isStaffOrAdminRole(profile?.role) ? "/staff" : "/home";
 
   revalidatePath("/", "layout");
 
@@ -649,8 +648,7 @@ export async function resetForgottenMpinAction(
     .eq("id", verifyData.user.id)
     .single();
 
-  const destination =
-    profile?.role === "staff" || profile?.role === "admin" ? "/staff" : "/home";
+  const destination = isStaffOrAdminRole(profile?.role) ? "/staff" : "/home";
 
   revalidatePath("/", "layout");
 

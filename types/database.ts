@@ -6,7 +6,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-export type UserRole = "parishioner" | "staff" | "admin";
+export type UserRole = "parishioner" | "staff" | "admin" | "super_admin";
 
 export type ServiceType =
   | "baptismal_cert"
