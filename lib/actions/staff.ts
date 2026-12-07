@@ -25,6 +25,7 @@ import {
   isCertificateServiceType,
 } from "@/lib/utils/requests-display";
 import { generateRandomTicketCode } from "@/lib/utils/tickets";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import {
   notifyRequestApproved,
   notifyRequestDeclined,
@@ -65,11 +66,7 @@ async function requireStaffActor(): Promise<
     .eq("id", user.id)
     .single();
 
-  if (
-    error ||
-    !profile ||
-    (profile.role !== "staff" && profile.role !== "admin")
-  ) {
+  if (error || !profile || !isStaffOrAdminRole(profile.role)) {
     return {
       ok: false,
       message: "Unauthorized: Parish staff or administrator access required.",

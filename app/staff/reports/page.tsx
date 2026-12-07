@@ -6,13 +6,14 @@ import { ReportsDashboard } from "@/components/staff/reports-dashboard";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaffPageUser } from "@/lib/supabase/staff-queries";
 import { getManilaCurrentMonthKey } from "@/lib/utils/reports";
+import { isAdminRole } from "@/lib/utils/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function StaffReportsPage(): Promise<React.ReactElement> {
   const user = await requireStaffPageUser("/staff/reports");
 
-  if (user.role !== "admin") {
+  if (!isAdminRole(user.role)) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <AdminRequiredNotice
@@ -27,7 +28,7 @@ export default async function StaffReportsPage(): Promise<React.ReactElement> {
   if (!supabase) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mr-2 inline h-4 w-4" aria-hidden="true" />
           Database connection is not configured.
         </div>
@@ -55,7 +56,7 @@ export default async function StaffReportsPage(): Promise<React.ReactElement> {
 
   return (
     <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+      <div className="rounded-lg border border-border bg-card p-6 print:hidden">
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
           <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
           Administration
@@ -70,7 +71,7 @@ export default async function StaffReportsPage(): Promise<React.ReactElement> {
       </div>
 
       {requestsRes.error || ticketsRes.error ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
           <AlertCircle className="mr-2 inline h-4 w-4" aria-hidden="true" />
           Could not load report records right now. Please refresh and try again.
         </div>

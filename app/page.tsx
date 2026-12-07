@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { getAnnouncementImagePublicUrl } from "@/lib/utils/announcements";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -86,8 +87,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
     fetchLatestAnnouncements(),
   ]);
 
-  const portalHref =
-    user?.role === "staff" || user?.role === "admin" ? "/staff" : "/home";
+  const portalHref = isStaffOrAdminRole(user?.role) ? "/staff" : "/home";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -301,7 +301,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                   {user ? (
                     <Link
                       href={
-                        user.role === "staff" || user.role === "admin"
+                        isStaffOrAdminRole(user.role)
                           ? portalHref
                           : service.href
                       }

@@ -32,6 +32,7 @@ import {
   requireStaffPageUser,
 } from "@/lib/supabase/staff-queries";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminRole } from "@/lib/utils/roles";
 import {
   format24hTimeTo12h,
   formatIntentionTypeLabel,
@@ -250,7 +251,7 @@ export default async function StaffRequestDetailPage({
   const schedulingCtx = detailPayload.schedulingCtx;
   const scheduleMap = detailPayload.scheduleMap;
   const ticketRow = detailPayload.ticketRow;
-  const auditLogs = user.role === "admin" ? detailPayload.auditLogs : [];
+  const auditLogs = isAdminRole(user.role) ? detailPayload.auditLogs : [];
   const profileMap = detailPayload.profileMap;
 
   const resolvedIntentionEntries: PayloadMassIntentionEntry[] =
@@ -780,7 +781,7 @@ export default async function StaffRequestDetailPage({
                 <History className="h-4 w-4 text-primary" aria-hidden="true" />
                 Request Audit History
               </h2>
-              {user.role === "admin" && (
+              {isAdminRole(user.role) && (
                 <Link
                   href={`/staff/audit-logs?q=${encodeURIComponent(request.reference_no)}`}
                   className="text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
@@ -790,7 +791,7 @@ export default async function StaffRequestDetailPage({
               )}
             </div>
 
-            {user.role !== "admin" ? (
+            {!isAdminRole(user.role) ? (
               <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-xs text-muted-foreground">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 shrink-0 text-primary"

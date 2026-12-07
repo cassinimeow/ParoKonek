@@ -13,11 +13,10 @@ import {
   User,
   Users,
 } from "lucide-react";
+import { isAdminRole, isStaffOrAdminRole } from "@/lib/utils/roles";
 import type { UserRole } from "@/types/database";
 
-export function isStaffOrAdminRole(role?: UserRole | null): boolean {
-  return role === "staff" || role === "admin";
-}
+export { isAdminRole, isStaffOrAdminRole, isSuperAdminRole } from "@/lib/utils/roles";
 
 export const PARISH_PAGE_LINKS = [
   {
@@ -134,7 +133,7 @@ export const ADMIN_NAV_ITEMS = [
 ] as const;
 
 export function getPortalNavItems(role?: UserRole | null) {
-  if (role === "admin") return ADMIN_NAV_ITEMS;
+  if (isAdminRole(role)) return ADMIN_NAV_ITEMS;
   if (role === "staff") return STAFF_NAV_ITEMS;
   return PARISHIONER_NAV_ITEMS;
 }

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { recordOrTouchUserSession } from "@/lib/supabase/user-sessions";
 import { extractSessionIdFromAccessToken } from "@/lib/utils/device-sessions";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import { resolveSafeInternalPath } from "@/lib/utils/safe-redirect";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -32,10 +33,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           .eq("id", data.user.id)
           .single();
 
-        const targetPath =
-          profile?.role === "staff" || profile?.role === "admin"
-            ? "/staff"
-            : safeNext;
+        const targetPath = isStaffOrAdminRole(profile?.role)
+          ? "/staff"
+          : safeNext;
 
         const redirectUrl = new URL(targetPath, requestUrl.origin);
         redirectUrl.searchParams.set("verified", "1");

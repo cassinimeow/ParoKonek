@@ -12,6 +12,7 @@ import {
 } from "@/lib/supabase/staff-queries";
 import { createClient } from "@/lib/supabase/server";
 import { chunkArray, parsePositivePageParam } from "@/lib/utils/pagination";
+import { isAdminRole } from "@/lib/utils/roles";
 import type { Database, Json, ServiceType } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -64,10 +65,10 @@ export default async function StaffAuditLogsPage({
   const searchQuery = (rawParams.q ?? "").trim();
   const currentPage = parsePositivePageParam(rawParams.page);
 
-  if (user.role !== "admin") {
+  if (!isAdminRole(user.role)) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
-        <div className="flex flex-col items-start gap-4 rounded-2xl border border-warning/30 bg-card p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-4 rounded-lg border border-warning/30 bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
               <ShieldAlert className="h-5 w-5" aria-hidden="true" />

@@ -20,6 +20,7 @@ import {
   updateUserRoleAction,
 } from "@/lib/actions/admin";
 import { formatManilaTimestamp } from "@/lib/utils/requests-display";
+import { isAdminRole, isSuperAdminRole } from "@/lib/utils/roles";
 import type { UserRole } from "@/types/database";
 
 export interface DirectoryUserRow {
@@ -34,16 +35,19 @@ export interface DirectoryUserRow {
 interface UsersManagerProps {
   initialUsers: DirectoryUserRow[];
   currentAdminId: string;
+  currentUserRole: UserRole;
   serviceRoleConfigured: boolean;
 }
 
 const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
+  super_admin: "border border-gold/50 bg-gold/25 text-foreground",
   admin: "bg-primary/15 text-primary",
   staff: "bg-info/15 text-info",
   parishioner: "bg-muted text-muted-foreground",
 };
 
 const ROLE_LABELS: Record<UserRole, string> = {
+  super_admin: "Super Admin",
   admin: "Administrator",
   staff: "Parish Staff",
   parishioner: "Parishioner",
@@ -52,8 +56,10 @@ const ROLE_LABELS: Record<UserRole, string> = {
 export function UsersManager({
   initialUsers,
   currentAdminId,
+  currentUserRole,
   serviceRoleConfigured,
 }: UsersManagerProps): React.ReactElement {
+  const isSuperAdmin = isSuperAdminRole(currentUserRole);
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -82,20 +88,23 @@ export function UsersManager({
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [contactNumber, setContactNumber] = React.useState("");
-  const [newRole, setNewRole] = React.useState<"staff" | "admin">("staff");
+  const [newRole, setNewRole] = React.useState<"staff" | "admin" | "super_admin">("staff");
   const [mpin, setMpin] = React.useState("");
 
   const counts = React.useMemo(() => {
+    let superAdmin = 0;
     let admin = 0;
     let staff = 0;
     let parishioner = 0;
     for (const u of initialUsers) {
-      if (u.role === "admin") admin += 1;
+      if (u.role === "super_admin") superAdmin += 1;
+      else if (u.role === "admin") admin += 1;
       else if (u.role === "staff") staff += 1;
       else parishioner += 1;
     }
     return {
       total: initialUsers.length,
+      superAdmin,
       admin,
       staff,
       parishioner,
@@ -189,10 +198,10 @@ export function UsersManager({
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">
-            Administrators
+            Super Admin &amp; Admins
           </p>
-          <p className="mt-1 text-2xl font-bold text-primary">
-            {counts.admin}
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary">
+            {counts.superAdmin + counts.admin}
           </p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
@@ -329,14 +338,27 @@ export function UsersManager({
                 id="staff-role"
                 name="role"
                 value={newRole}
-                onChange={(e) =>
-                  setNewRole(e.target.value === "admin" ? "admin" : "staff")
-                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNewRole(
+                    val === "super_admin"
+                      ? "super_admin"
+                      : val === "admin"
+                        ? "admin"
+                        : "staff"
+                  );
+                }}
                 className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="staff">Parish Staff</option>
-                <option value="admin">Administrator</option>
+                {isSuperAdmin && <option value="admin">Administrator</option>}
+                {isSuperAdmin && <option value="super_admin">Super Admin</option>}
               </select>
+              {!isSuperAdmin && (
+                <p className="text-xs text-muted-foreground">
+                  Administrator and Super Admin accounts are managed exclusively by Super Administrators.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5 lg:col-span-2">
@@ -409,6 +431,7 @@ export function UsersManager({
           {(
             [
               { id: "all", label: `All (${counts.total})` },
+              { id: "super_admin", label: `Super Admin (${counts.superAdmin})` },
               { id: "admin", label: `Admin (${counts.admin})` },
               { id: "staff", label: `Staff (${counts.staff})` },
               { id: "parishioner", label: `Parishioner (${counts.parishioner})` },
@@ -486,6 +509,9 @@ export function UsersManager({
             <div className="divide-y divide-border" data-testid="users-directory-items">
               {paginated.items.map((userRow) => {
               const isSelf = userRow.id === currentAdminId;
+              const isLockedByGovernance =
+                !isSuperAdmin && isAdminRole(userRow.role);
+              const isRowDisabled = isSelf || isLockedByGovernance || isPending;
               const selectedRole = pendingRoles[userRow.id] ?? userRow.role;
               const isDirty = selectedRole !== userRow.role;
               const isUpdating = isPending && busyId === `role-${userRow.id}`;
@@ -531,7 +557,12 @@ export function UsersManager({
                       id={`user-role-${userRow.id}`}
                       name={`role-${userRow.id}`}
                       aria-label={`Change role for ${userRow.fullName || userRow.email}`}
-                      disabled={isSelf || isPending}
+                      title={
+                        isLockedByGovernance
+                          ? "Only Super Administrators can modify Administrator or Super Admin roles."
+                          : undefined
+                      }
+                      disabled={isRowDisabled}
                       value={selectedRole}
                       onChange={(e) =>
                         setPendingRoles((prev) => ({
@@ -543,12 +574,17 @@ export function UsersManager({
                     >
                       <option value="parishioner">Parishioner</option>
                       <option value="staff">Parish Staff</option>
-                      <option value="admin">Administrator</option>
+                      {(isSuperAdmin || userRow.role === "admin") && (
+                        <option value="admin">Administrator</option>
+                      )}
+                      {(isSuperAdmin || userRow.role === "super_admin") && (
+                        <option value="super_admin">Super Admin</option>
+                      )}
                     </select>
 
                     <button
                       type="button"
-                      disabled={isSelf || !isDirty || isPending}
+                      disabled={isRowDisabled || !isDirty}
                       onClick={() => handleRoleUpdate(userRow)}
                       className="pk-press inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >

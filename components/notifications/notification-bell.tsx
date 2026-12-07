@@ -32,6 +32,7 @@ import {
   type NotificationTone,
 } from "@/lib/utils/notifications";
 import { DEFAULT_PAGE_SIZE, paginateItems } from "@/lib/utils/pagination";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import { resolveSafeInternalPath } from "@/lib/utils/safe-redirect";
 import type { NotificationType, UserRole } from "@/types/database";
 
@@ -151,8 +152,9 @@ export function NotificationBell({
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = React.useState("");
 
-  const fallbackPath =
-    userRole === "staff" || userRole === "admin" ? "/staff/requests" : "/ticket";
+  const fallbackPath = isStaffOrAdminRole(userRole)
+    ? "/staff/requests"
+    : "/ticket";
 
   React.useEffect(() => {
     setMounted(true);
@@ -598,7 +600,7 @@ export function NotificationBell({
                     You&apos;re all caught up
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {userRole === "staff" || userRole === "admin"
+                    {isStaffOrAdminRole(userRole)
                       ? "New parish requests and resubmissions will appear here right away."
                       : "Updates when your request is submitted, returned, approved, or completed appear here."}
                   </p>

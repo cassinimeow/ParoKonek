@@ -23,6 +23,7 @@ import {
   isTicketPastValidUntil,
 } from "@/lib/utils/requests-display";
 import { getManilaTodayIso } from "@/lib/utils/scheduling";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import { parseCertificateDetailsPayload } from "@/lib/validations/requests";
 import {
   onlineClaimCheckInSchema,
@@ -116,11 +117,7 @@ async function requireStaffActor(): Promise<
     .eq("id", user.id)
     .single();
 
-  if (
-    error ||
-    !profile ||
-    (profile.role !== "staff" && profile.role !== "admin")
-  ) {
+  if (error || !profile || !isStaffOrAdminRole(profile.role)) {
     return {
       ok: false,
       message: "Unauthorized: Parish staff or administrator access required.",
@@ -751,7 +748,7 @@ export async function clearKioskGuestSessionAction(): Promise<{ cleared: boolean
       .maybeSingle();
 
     // Never terminate an active staff/admin session sharing the workstation browser
-    if (profile?.role === "staff" || profile?.role === "admin") {
+    if (isStaffOrAdminRole(profile?.role)) {
       return { cleared: false };
     }
 

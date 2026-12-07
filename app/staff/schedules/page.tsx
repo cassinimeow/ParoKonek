@@ -8,6 +8,7 @@ import { ALL_PARISH_SERVICES } from "@/lib/constants/parish";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaffPageUser } from "@/lib/supabase/staff-queries";
+import { isAdminRole } from "@/lib/utils/roles";
 import { getManilaTodayIso } from "@/lib/utils/scheduling";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function StaffSchedulesPage(): Promise<React.ReactElement> {
   const user = await requireStaffPageUser("/staff/schedules");
 
-  if (user.role !== "admin") {
+  if (!isAdminRole(user.role)) {
     return (
       <PortalShell user={user} contentClassName="min-w-0 w-full flex-1 space-y-6">
         <AdminRequiredNotice

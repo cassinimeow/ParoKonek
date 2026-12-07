@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { chunkArray } from "@/lib/utils/pagination";
+import { isStaffOrAdminRole } from "@/lib/utils/roles";
 import type { PublicHeaderUser } from "@/components/public-header";
 import type { ClosedDateRule, OfficeHourRule } from "@/lib/utils/scheduling";
 import type { ServiceType, UserRole } from "@/types/database";
@@ -41,7 +42,7 @@ export async function requireStaffPageUser(
     redirect(`/?auth=login&next=${encodeURIComponent(nextPath)}`);
   }
 
-  if (user.role !== "staff" && user.role !== "admin") {
+  if (!isStaffOrAdminRole(user.role)) {
     redirect("/home");
   }
 

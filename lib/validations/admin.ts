@@ -201,7 +201,7 @@ export type ServiceSettingInput = z.infer<typeof serviceSettingInputSchema>;
 
 export const updateUserRoleSchema = z.object({
   userId: z.string().uuid("Invalid user identifier."),
-  role: z.enum(["parishioner", "staff", "admin"]),
+  role: z.enum(["parishioner", "staff", "admin", "super_admin"]),
 });
 
 export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>;
@@ -221,7 +221,7 @@ export const createStaffAccountSchema = z.object({
     .string()
     .trim()
     .refine(isValidOptionalPhMobile, PH_MOBILE_ERROR_MESSAGE),
-  role: z.enum(["staff", "admin"]),
+  role: z.enum(["staff", "admin", "super_admin"]),
   mpin: z
     .string()
     .trim()

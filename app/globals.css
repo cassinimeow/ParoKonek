@@ -624,7 +624,15 @@ dialog.pk-dialog-animated[open]::backdrop {
 }
 
 @media print {
-  body * {
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body:has(#walk-in-queue-slip, .printable-ticket-pass) * {
     visibility: hidden;
   }
 
@@ -654,6 +662,19 @@ dialog.pk-dialog-animated[open]::backdrop {
 
   .pk-ticket-sheen::after {
     display: none !important;
+  }
+
+  .printable-report .report-kpi-card,
+  .printable-report section {
+    background: white !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .printable-report .responsive-table-wrapper {
+    overflow: visible !important;
+    container-type: normal !important;
   }
 
   .print\:hidden {
