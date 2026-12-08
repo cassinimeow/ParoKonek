@@ -404,8 +404,8 @@ export function AnnouncementsManager({
                 <span>Cover Image (Optional)</span>
               </label>
               <p className="text-xs text-muted-foreground">
-                Upload a parish poster or banner image (JPG, PNG, or WebP · max
-                5 MB).
+                Recommended: 16:9 landscape poster (1600 &times; 900 px or 1280
+                &times; 720 px) · JPG, PNG, or WebP · max 5 MB.
               </p>
             </div>
 

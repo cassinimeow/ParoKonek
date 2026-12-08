@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
+import { ExpandableAnnouncementBody } from "@/components/announcements/expandable-announcement-body";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { createClient } from "@/lib/supabase/server";
 import { PARISH_INFO } from "@/lib/constants/parish";
@@ -266,9 +267,11 @@ export default async function ParishionerHomePage({
                     <h3 className="font-display text-base font-bold text-card-foreground">
                       {item.title}
                     </h3>
-                    <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
+                    <ExpandableAnnouncementBody
+                      body={item.body}
+                      clampLines={3}
+                      className="text-sm leading-relaxed text-muted-foreground"
+                    />
                   </article>
                 );
               })}

@@ -9,13 +9,16 @@ import {
   ClipboardList,
   Clock,
   FileCheck2,
-  Inbox,
   Megaphone,
   RotateCcw,
   ScanLine,
 } from "lucide-react";
 import { ActionBar, ActionButton } from "@/components/action-bar/action-bar";
 import { PortalShell } from "@/components/portal/portal-shell";
+import {
+  IncomingReviewQueue,
+  type IncomingReviewQueueItem,
+} from "@/components/staff/incoming-review-queue";
 import {
   WalkInQueuePanel,
   type StaffWalkInQueueItem,
@@ -30,12 +33,10 @@ import {
   format24hTimeTo12h,
   formatIntentionTypeLabel,
   formatManilaTimestamp,
-  formatRequestStatus,
   formatServiceTypeLabel,
   isCertificateServiceType,
   readCertificateSubjectName,
   readMassIntentionEntries,
-  REQUEST_STATUS_BADGE,
   resolveRequesterInfo,
 } from "@/lib/utils/requests-display";
 import { formatReadableDate, getManilaTodayIso } from "@/lib/utils/scheduling";
@@ -114,9 +115,9 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
       }
 
       const allRequests = (requestsData ?? []) as DashboardRequestRow[];
-      const recentIncoming = allRequests
-        .filter((r) => r.status === "pending" || r.status === "under_review")
-        .slice(0, 5);
+      const recentIncoming = allRequests.filter(
+        (r) => r.status === "pending" || r.status === "under_review"
+      );
 
       const todaysClaims = allRequests
         .filter((r) => r.status === "approved" && r.claim_date === todayIso)
@@ -404,68 +405,22 @@ export default async function StaffDashboardPage(): Promise<React.ReactElement> 
             </Link>
           </div>
 
-          {recentIncoming.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-10 text-center">
-              <Inbox
-                className="h-8 w-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <p className="mt-3 text-sm font-semibold text-foreground">
-                All caught up!
-              </p>
-              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                There are no pending or under-review parishioner requests right
-                now.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-              {recentIncoming.map((req) => {
-                const requester = resolveRequesterInfo(req, profileMap);
-                return (
-                  <Link
-                    key={req.id}
-                    href={`/staff/requests/${req.id}`}
-                    className="group flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-primary">
-                          {req.reference_no}
-                        </span>
-                        {requester.isWalkIn && req.queue_number && (
-                          <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-bold text-secondary-foreground">
-                            Walk-In · {req.queue_number}
-                          </span>
-                        )}
-                        <span
-                          className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${REQUEST_STATUS_BADGE[req.status]}`}
-                        >
-                          {formatRequestStatus(req.status)}
-                        </span>
-                        <span className="text-xs font-medium text-foreground">
-                          {formatServiceTypeLabel(req.service_type)}
-                        </span>
-                      </div>
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {requester.fullName}{" "}
-                        <span className="font-normal text-muted-foreground">
-                          — {renderRequestSubtitle(req)}
-                        </span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Submitted {formatManilaTimestamp(req.created_at)}
-                      </p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
-                      Inspect{" "}
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <IncomingReviewQueue
+            items={recentIncoming.map((req): IncomingReviewQueueItem => {
+              const requester = resolveRequesterInfo(req, profileMap);
+              return {
+                id: req.id,
+                referenceNo: req.reference_no,
+                status: req.status,
+                serviceType: req.service_type,
+                requesterName: requester.fullName,
+                isWalkIn: requester.isWalkIn,
+                queueNumber: req.queue_number,
+                subtitle: renderRequestSubtitle(req),
+                createdAtLabel: formatManilaTimestamp(req.created_at),
+              };
+            })}
+          />
         </section>
 
         {/* Today's & Upcoming Scheduled Claims */}
