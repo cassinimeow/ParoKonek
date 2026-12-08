@@ -82,12 +82,19 @@ const exactDateField = (label: string) =>
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, `Please select a valid ${label} from the calendar.`);
 
+const optionalIdTypeField = z
+  .string()
+  .trim()
+  .max(100, "ID type must not exceed 100 characters.")
+  .optional();
+
 export const baptismalRequestSchema = z.object({
   baptizedFullName: fullNameField("the full name of the baptized person"),
   approximateBaptismDate: historicalDateField("the date or approximate year of baptism"),
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type BaptismalRequestInput = z.infer<typeof baptismalRequestSchema>;
@@ -103,6 +110,7 @@ export const firstCommunionRequestSchema = z.object({
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type FirstCommunionRequestInput = z.infer<
@@ -127,6 +135,7 @@ export const confirmationRequestSchema = z.object({
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type ConfirmationRequestInput = z.infer<
@@ -147,6 +156,7 @@ export const goodMoralRequestSchema = z.object({
     .max(40, "Residency duration must not exceed 40 characters.")
     .optional(),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type GoodMoralRequestInput = z.infer<typeof goodMoralRequestSchema>;
@@ -165,6 +175,7 @@ export const permissionRequestSchema = z.object({
     .max(160, "Parish name must not exceed 160 characters."),
   targetDate: exactDateField("target sacrament date"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type PermissionRequestInput = z.infer<typeof permissionRequestSchema>;
@@ -180,6 +191,7 @@ export const noRecordRequestSchema = z.object({
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type NoRecordRequestInput = z.infer<typeof noRecordRequestSchema>;
@@ -338,6 +350,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -354,6 +367,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -365,6 +379,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -381,6 +396,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -392,6 +408,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -408,6 +425,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -418,6 +436,7 @@ export function parseCertificateDetailsPayload(
         parishAddress: readInputString(source, "parishAddress"),
         yearsInParish: readInputOptionalString(source, "yearsInParish"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -433,6 +452,7 @@ export function parseCertificateDetailsPayload(
           parish_address: parsed.data.parishAddress,
           years_in_parish: parsed.data.yearsInParish ?? "",
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -443,6 +463,7 @@ export function parseCertificateDetailsPayload(
         receivingParish: readInputString(source, "receivingParish"),
         targetDate: readInputString(source, "targetDate"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -458,6 +479,7 @@ export function parseCertificateDetailsPayload(
           receiving_parish: parsed.data.receivingParish,
           target_date: parsed.data.targetDate,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -469,6 +491,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -485,6 +508,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -508,6 +532,43 @@ export function validateDocumentFile(file: File): string | null {
   return null;
 }
 
+export const uploadedCertificateDocumentSchema = z.object({
+  entryIndex: z
+    .number()
+    .int()
+    .min(0, "Invalid certificate entry index.")
+    .max(MAX_CERTIFICATE_ITEMS - 1, "Invalid certificate entry index."),
+  idType: z
+    .string()
+    .trim()
+    .min(2, "Please select or specify the valid ID type.")
+    .max(100, "ID type must not exceed 100 characters."),
+  storagePath: z
+    .string()
+    .trim()
+    .min(5, "Invalid uploaded document path.")
+    .max(400, "Uploaded document path is too long.")
+    .refine(
+      (path) => !path.includes("..") && !path.startsWith("/"),
+      "Invalid uploaded document path."
+    ),
+  fileName: z
+    .string()
+    .trim()
+    .min(1, "Uploaded file name is missing.")
+    .max(200, "File name must not exceed 200 characters."),
+  mimeType: z.enum(ALLOWED_DOCUMENT_MIME_TYPES),
+  sizeBytes: z
+    .number()
+    .int()
+    .min(1, "Uploaded file cannot be empty.")
+    .max(MAX_DOCUMENT_BYTES, "File size must not exceed 5 MB."),
+});
+
+export type UploadedCertificateDocumentInput = z.infer<
+  typeof uploadedCertificateDocumentSchema
+>;
+
 export interface CertificateFormEntry {
   baptizedFullName: string;
   approximateBaptismDate: string;
@@ -525,6 +586,7 @@ export interface CertificateFormEntry {
   fatherName: string;
   motherName: string;
   purpose: string;
+  idType: string;
 }
 
 export function createDefaultCertificateEntry(): CertificateFormEntry {
@@ -545,6 +607,7 @@ export function createDefaultCertificateEntry(): CertificateFormEntry {
     fatherName: "",
     motherName: "",
     purpose: "",
+    idType: "",
   };
 }
 
@@ -642,6 +705,7 @@ export function validateAndBuildCertificateBatchPayload(
       fatherName: readRecordString(rawRecord, "fatherName"),
       motherName: readRecordString(rawRecord, "motherName"),
       purpose: readRecordString(rawRecord, "purpose"),
+      idType: readRecordString(rawRecord, "idType"),
     };
 
     const parsed = parseCertificateDetailsPayload(serviceType, normalizedSource);
@@ -704,6 +768,7 @@ function payloadObjectToFormEntry(
     fatherName: readJsonString(record, "father_name"),
     motherName: readJsonString(record, "mother_name"),
     purpose: readJsonString(record, "purpose"),
+    idType: readJsonString(record, "id_type"),
   };
 }
 

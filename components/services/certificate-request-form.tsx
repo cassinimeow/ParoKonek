@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFieldArray, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import {
   AlertCircle,
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { IdTypeSelectField } from "@/components/id-type-select-field";
 import {
   CertificateEntryFields,
   createCertificateBatchResolver,
@@ -24,6 +25,10 @@ import {
   type CertificateServiceType,
 } from "@/lib/actions/requests";
 import { getParishServiceByType } from "@/lib/constants/parish";
+import {
+  uploadCertificateFilesToStorage,
+  type PendingCertificateFileUpload,
+} from "@/lib/supabase/client-document-upload";
 import {
   createDefaultCertificateEntry,
   MAX_CERTIFICATE_ITEMS,
@@ -40,7 +45,11 @@ function getTodayManilaIsoClient(): string {
   }).format(new Date());
 }
 
-function hasTypedEntryContent(entry: CertificateFormEntry | undefined): boolean {
+function hasTypedEntryContent(
+  entry: CertificateFormEntry | undefined,
+  hasFile: boolean
+): boolean {
+  if (hasFile) return true;
   if (!entry) return false;
   return Boolean(
     entry.baptizedFullName.trim() ||
@@ -56,7 +65,8 @@ function hasTypedEntryContent(entry: CertificateFormEntry | undefined): boolean 
       entry.targetDate.trim() ||
       entry.fatherName.trim() ||
       entry.motherName.trim() ||
-      entry.purpose.trim()
+      entry.purpose.trim() ||
+      entry.idType.trim()
   );
 }
 
@@ -70,15 +80,22 @@ export function CertificateRequestForm({
   displayName,
 }: CertificateRequestFormProps): React.ReactElement {
   const router = useRouter();
-  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
-  const [fileError, setFileError] = React.useState<string | null>(null);
+  const [filesByFieldId, setFilesByFieldId] = React.useState<
+    Record<string, File | null>
+  >({});
+  const [fileErrorsByFieldId, setFileErrorsByFieldId] = React.useState<
+    Record<string, string | null>
+  >({});
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [isUploadingFiles, setIsUploadingFiles] = React.useState(false);
   const [isRedirecting, setIsRedirecting] = React.useState(false);
   const [confirmRemoveIdx, setConfirmRemoveIdx] = React.useState<number | null>(
     null
   );
   const redirectTimerRef = React.useRef<number | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const fileInputRefs = React.useRef<Record<string, HTMLInputElement | null>>(
+    {}
+  );
 
   React.useEffect(() => {
     return () => {
@@ -116,37 +133,119 @@ export function CertificateRequestForm({
     append(createDefaultCertificateEntry());
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleRemoveCertificate = (index: number, fieldId: string) => {
+    remove(index);
+    setConfirmRemoveIdx(null);
+    setFilesByFieldId((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+    setFileErrorsByFieldId((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+    delete fileInputRefs.current[fieldId];
+  };
+
+  const handleFileChange = (
+    fieldId: string,
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0] ?? null;
     if (!file) {
-      setSelectedFile(null);
-      setFileError(null);
+      setFilesByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+      setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: null }));
       return;
     }
 
     const err = validateDocumentFile(file);
     if (err) {
-      setSelectedFile(null);
-      setFileError(err);
+      setFilesByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+      setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: err }));
       return;
     }
 
-    setFileError(null);
-    setSelectedFile(file);
+    setFilesByFieldId((prev) => ({ ...prev, [fieldId]: file }));
+    setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+  };
+
+  const clearEntryFile = (fieldId: string) => {
+    setFilesByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+    setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+    const input = fileInputRefs.current[fieldId];
+    if (input) input.value = "";
   };
 
   const onSubmit = async (values: CertificateBatchFormValues) => {
     setServerError(null);
-    if (!selectedFile) {
-      setFileError("Please attach a valid government ID (JPG, PNG, or PDF).");
+
+    const nextFileErrors: Record<string, string | null> = {};
+    const uploadsToRun: PendingCertificateFileUpload[] = [];
+    let hasValidationError = false;
+
+    fields.forEach((field, index) => {
+      const entry = values.entries[index];
+      const file = filesByFieldId[field.id] ?? null;
+      const trimmedIdType = (entry?.idType ?? "").trim();
+
+      if (index === 0 && !file) {
+        nextFileErrors[field.id] =
+          "Please attach a valid government ID for Certificate #1 (JPG, PNG, or PDF).";
+        hasValidationError = true;
+      }
+
+      if (index === 0 || Boolean(file)) {
+        if (trimmedIdType.length < 2) {
+          form.setError(`entries.${index}.idType`, {
+            type: "manual",
+            message:
+              index === 0
+                ? "Please select or specify the valid ID type."
+                : `Please select or specify the ID type for Certificate #${index + 1}.`,
+          });
+          hasValidationError = true;
+        }
+      }
+
+      if (file) {
+        const fileErr = validateDocumentFile(file);
+        if (fileErr) {
+          nextFileErrors[field.id] = fileErr;
+          hasValidationError = true;
+        } else if (trimmedIdType.length >= 2) {
+          uploadsToRun.push({
+            entryIndex: index,
+            idType: trimmedIdType,
+            file,
+          });
+        }
+      }
+    });
+
+    if (hasValidationError) {
+      setFileErrorsByFieldId((prev) => ({ ...prev, ...nextFileErrors }));
       return;
     }
 
-    const formData = new FormData();
-    formData.set("entriesJson", JSON.stringify(values.entries));
-    formData.set("document", selectedFile);
-
     try {
+      setIsUploadingFiles(true);
+      const uploadResult = await uploadCertificateFilesToStorage(uploadsToRun);
+      setIsUploadingFiles(false);
+
+      if (!uploadResult.ok) {
+        setServerError(uploadResult.message);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.set("entriesJson", JSON.stringify(values.entries));
+      formData.set(
+        "uploadedDocumentsJson",
+        JSON.stringify(uploadResult.documents)
+      );
+
       const result = await submitCertificateRequestAction(serviceType, formData);
       if (!result.success) {
         setServerError(result.message);
@@ -164,14 +263,17 @@ export function CertificateRequestForm({
         }
       }, 1500);
     } catch {
+      setIsUploadingFiles(false);
       setIsRedirecting(false);
       setServerError(
-        "Upload failed before reaching the server. Please make sure your ID file is 5 MB or smaller and try again."
+        "Upload failed before reaching the server. Please make sure each ID file is 5 MB or smaller and try again."
       );
     }
   };
 
-  const isBusy = form.formState.isSubmitting || isRedirecting;
+  const isBusy =
+    form.formState.isSubmitting || isUploadingFiles || isRedirecting;
+  const attachedCount = fields.filter((f) => Boolean(filesByFieldId[f.id])).length;
   const rootEntriesError =
     form.formState.errors.entries && "message" in form.formState.errors.entries
       ? form.formState.errors.entries.message
@@ -227,11 +329,16 @@ export function CertificateRequestForm({
       <div className="space-y-4">
         {fields.map((field, index) => {
           const entryErrors = form.formState.errors.entries?.[index];
+          const selectedFile = filesByFieldId[field.id] ?? null;
+          const fileError = fileErrorsByFieldId[field.id] ?? null;
+          const isFirst = index === 0;
+          const idRequired = isFirst || Boolean(selectedFile);
+
           return (
             <section
               key={field.id}
               aria-label={`Certificate Entry ${index + 1}`}
-              className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
+              className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
@@ -250,10 +357,7 @@ export function CertificateRequestForm({
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => {
-                          remove(index);
-                          setConfirmRemoveIdx(null);
-                        }}
+                        onClick={() => handleRemoveCertificate(index, field.id)}
                         className="inline-flex min-h-8 items-center rounded-md bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         Confirm Remove
@@ -270,10 +374,15 @@ export function CertificateRequestForm({
                     <button
                       type="button"
                       onClick={() => {
-                        if (hasTypedEntryContent(watchedEntries[index])) {
+                        if (
+                          hasTypedEntryContent(
+                            watchedEntries[index],
+                            Boolean(selectedFile)
+                          )
+                        ) {
                           setConfirmRemoveIdx(index);
                         } else {
-                          remove(index);
+                          handleRemoveCertificate(index, field.id);
                         }
                       }}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
@@ -291,7 +400,138 @@ export function CertificateRequestForm({
                 todayIso={todayIso}
                 idPrefix="cert-entry"
                 errors={entryErrors}
+                disabled={isBusy}
               />
+
+              {/* Per-Entry Valid ID Type Dropdown & File Upload */}
+              <div className="space-y-4 border-t border-border pt-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`cert-entry-${index}-idType`}
+                    className="block text-xs font-semibold"
+                  >
+                    Valid Government ID Type{" "}
+                    {idRequired ? (
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
+                    ) : (
+                      <span className="font-normal text-muted-foreground">
+                        (Required if uploading a separate ID for #{index + 1})
+                      </span>
+                    )}
+                  </label>
+                  <Controller
+                    control={form.control}
+                    name={`entries.${index}.idType`}
+                    render={({ field: idField }) => (
+                      <IdTypeSelectField
+                        id={`cert-entry-${index}-idType`}
+                        value={idField.value}
+                        onChange={(nextVal) => {
+                          idField.onChange(nextVal);
+                          form.clearErrors(`entries.${index}.idType`);
+                        }}
+                        onBlur={idField.onBlur}
+                        disabled={isBusy}
+                        required={idRequired}
+                        ariaInvalid={Boolean(entryErrors?.idType)}
+                        ariaDescribedBy={
+                          entryErrors?.idType
+                            ? `cert-entry-${index}-idType-error`
+                            : undefined
+                        }
+                      />
+                    )}
+                  />
+                  {entryErrors?.idType && (
+                    <p
+                      id={`cert-entry-${index}-idType-error`}
+                      className="text-xs text-destructive"
+                    >
+                      {entryErrors.idType.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor={`cert-entry-${index}-document`}
+                    className="block text-xs font-semibold"
+                  >
+                    {isFirst
+                      ? "Valid Government ID Upload (JPG, PNG, or PDF · Max 5 MB)"
+                      : `Supporting Government ID for Certificate #${index + 1}`}{" "}
+                    {isFirst ? (
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
+                    ) : (
+                      <span className="font-normal text-muted-foreground">
+                        (Optional — upload a separate ID or leave blank to share
+                        ID #1)
+                      </span>
+                    )}
+                  </label>
+                  <div className="rounded-lg border border-dashed border-input bg-muted/40 p-4">
+                    <input
+                      ref={(el) => {
+                        fileInputRefs.current[field.id] = el;
+                      }}
+                      id={`cert-entry-${index}-document`}
+                      type="file"
+                      disabled={isBusy}
+                      accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                      aria-invalid={Boolean(fileError) || undefined}
+                      aria-describedby={
+                        fileError ? `cert-entry-${index}-doc-error` : undefined
+                      }
+                      onChange={(e) => handleFileChange(field.id, e)}
+                      className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground hover:file:opacity-90 disabled:opacity-60"
+                    />
+                    {selectedFile ? (
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-success">
+                        <div className="flex items-center gap-2">
+                          <FileText
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Selected: <strong>{selectedFile.name}</strong> (
+                            {(selectedFile.size / 1024).toFixed(0)} KB)
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => clearEntryFile(field.id)}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Clear File</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          Uploaded files are stored in a private bucket visible
+                          only to you and parish staff.
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  {fileError && (
+                    <p
+                      id={`cert-entry-${index}-doc-error`}
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
+                      {fileError}
+                    </p>
+                  )}
+                </div>
+              </div>
             </section>
           );
         })}
@@ -304,8 +544,9 @@ export function CertificateRequestForm({
             Requesting certificates for multiple people or family members?
           </p>
           <p className="text-muted-foreground">
-            Add up to {MAX_CERTIFICATE_ITEMS} certificate entries under this
-            single request &amp; QR pass (1 requester ID required).
+            Add up to {MAX_CERTIFICATE_ITEMS} certificate entries under one
+            request &amp; QR pass. Attach up to 1 supporting ID per entry (
+            {attachedCount} / {fields.length} uploaded).
           </p>
         </div>
 
@@ -322,68 +563,6 @@ export function CertificateRequestForm({
         </button>
       </div>
 
-      {/* Document Upload */}
-      <div className="space-y-2 rounded-lg border border-border bg-card p-5 sm:p-6">
-        <label htmlFor="document-upload" className="block text-xs font-semibold">
-          Valid Government ID of Requester (JPG, PNG, or PDF · Max 5 MB){" "}
-          <span className="text-destructive" aria-hidden="true">
-            *
-          </span>
-        </label>
-        <div className="rounded-lg border border-dashed border-input bg-muted/40 p-4">
-          <input
-            ref={fileInputRef}
-            id="document-upload"
-            type="file"
-            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-            aria-invalid={Boolean(fileError) || undefined}
-            aria-describedby={fileError ? "document-upload-error" : undefined}
-            onChange={handleFileChange}
-            className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground hover:file:opacity-90"
-          />
-          {selectedFile ? (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-success">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Selected: <strong>{selectedFile.name}</strong> (
-                  {(selectedFile.size / 1024).toFixed(0)} KB)
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedFile(null);
-                  setFileError(null);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
-                className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Clear File</span>
-              </button>
-            </div>
-          ) : (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                Uploaded files are stored in a private bucket visible only to
-                you and parish staff.
-              </span>
-            </p>
-          )}
-        </div>
-        {fileError && (
-          <p
-            id="document-upload-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {fileError}
-          </p>
-        )}
-      </div>
-
       <button
         type="submit"
         disabled={isBusy}
@@ -393,7 +572,9 @@ export function CertificateRequestForm({
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         )}
         <span>
-          {isRedirecting
+          {isUploadingFiles
+            ? `Uploading Document${uploadsCountLabel(attachedCount)}...`
+            : isRedirecting
             ? "Redirecting to My Ticket..."
             : form.formState.isSubmitting
             ? "Submitting Request..."
@@ -404,4 +585,8 @@ export function CertificateRequestForm({
       </button>
     </form>
   );
+}
+
+function uploadsCountLabel(count: number): string {
+  return count === 1 ? "" : "s";
 }

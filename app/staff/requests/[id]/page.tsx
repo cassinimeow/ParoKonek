@@ -34,6 +34,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/utils/roles";
 import {
+  extractDocumentSlotKey,
   format24hTimeTo12h,
   formatIntentionTypeLabel,
   formatManilaTimestamp,
@@ -620,17 +621,33 @@ export default async function StaffRequestDetailPage({
                   : "No uploaded files attached to this request."}
               </div>
             ) : (
-              <div className="space-y-4">
-                {documentItems.map((doc, idx) => (
-                  <DocumentReviewCard
-                    key={doc.id}
-                    doc={doc}
-                    canReview={canReview}
-                    isLatest={idx === documentItems.length - 1}
-                    showUploadOrderBadge={documentItems.length > 1}
-                  />
-                ))}
-              </div>
+              (() => {
+                const slotDocIds = new Map<string, string[]>();
+                for (const doc of documentItems) {
+                  const slotKey = extractDocumentSlotKey(doc.label);
+                  const list = slotDocIds.get(slotKey) ?? [];
+                  list.push(doc.id);
+                  slotDocIds.set(slotKey, list);
+                }
+
+                return (
+                  <div className="space-y-4">
+                    {documentItems.map((doc) => {
+                      const idsForSlot =
+                        slotDocIds.get(extractDocumentSlotKey(doc.label)) ?? [];
+                      return (
+                        <DocumentReviewCard
+                          key={doc.id}
+                          doc={doc}
+                          canReview={canReview}
+                          isLatest={idsForSlot[idsForSlot.length - 1] === doc.id}
+                          showUploadOrderBadge={idsForSlot.length > 1}
+                        />
+                      );
+                    })}
+                  </div>
+                );
+              })()
             )}
           </section>
         </div>

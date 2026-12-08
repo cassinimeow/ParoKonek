@@ -113,28 +113,58 @@ export function isCertificateServiceType(serviceType: ServiceType): boolean {
   return serviceType !== "mass_intention";
 }
 
+export function extractDocumentSlotKey(label: string): string {
+  const match = label.match(/^Certificate #(\d+)\b/i);
+  if (match?.[1]) {
+    return `cert-${match[1]}`;
+  }
+  return "default";
+}
+
 /**
  * Determines whether uploaded requirement documents block staff approval.
- * Rejecting the latest uploaded document blocks approval until reversed back to
- * Accepted or Pending, or until a newly uploaded replacement document is Accepted.
+ * Evaluates per certificate slot (e.g. `Certificate #1`, `Certificate #2`, or
+ * default) so rejecting any slot blocks approval until reversed back to
+ * Accepted or Pending, or until a replacement document for that slot is Accepted.
  */
 export function getDocumentApprovalBlockReason(
-  docs: ReadonlyArray<{ review_status: DocumentReviewStatus; uploaded_at: string }>
+  docs: ReadonlyArray<{
+    label?: string;
+    review_status: DocumentReviewStatus;
+    uploaded_at: string;
+  }>
 ): string | null {
   if (docs.length === 0) return null;
 
-  const sorted = [...docs].sort((a, b) =>
-    a.uploaded_at.localeCompare(b.uploaded_at)
-  );
-  const latestDoc = sorted[sorted.length - 1];
-  const hasAnyRejected = sorted.some((d) => d.review_status === "rejected");
+  const bySlot = new Map<
+    string,
+    Array<{ review_status: DocumentReviewStatus; uploaded_at: string }>
+  >();
 
-  if (latestDoc.review_status === "rejected") {
-    return "Approval is disabled because the uploaded document is marked Rejected. Choose Return or Decline, or reverse the document status to Accepted or Pending if rejected by mistake.";
+  for (const doc of docs) {
+    const slotKey = extractDocumentSlotKey(doc.label ?? "");
+    const list = bySlot.get(slotKey) ?? [];
+    list.push({
+      review_status: doc.review_status,
+      uploaded_at: doc.uploaded_at,
+    });
+    bySlot.set(slotKey, list);
   }
 
-  if (hasAnyRejected && latestDoc.review_status !== "accepted") {
-    return "A previous document was rejected. Review and Accept the latest re-uploaded document before approving, or choose Return or Decline.";
+  for (const [, slotDocs] of bySlot) {
+    const sorted = [...slotDocs].sort((a, b) =>
+      a.uploaded_at.localeCompare(b.uploaded_at)
+    );
+    const latestDoc = sorted[sorted.length - 1];
+    const hasAnyRejected = sorted.some((d) => d.review_status === "rejected");
+
+    if (latestDoc.review_status === "rejected") {
+      return "Approval is disabled because an uploaded document is marked Rejected. Choose Return or Decline, or reverse the document status to Accepted or Pending if rejected by mistake.";
+    }
+
+    if (hasAnyRejected && latestDoc.review_status !== "accepted") {
+      return "A previously rejected document has a replacement upload that is not Accepted yet. Review and Accept the latest replacement document before approving, or choose Return or Decline.";
+    }
   }
 
   return null;
@@ -270,6 +300,9 @@ export function getCertificateDetailPairs(
   payload: Json
 ): { label: string; value: string; fullWidth?: boolean }[] {
   const purpose = readPayloadString(payload, "purpose");
+  const idType = readPayloadString(payload, "id_type", "");
+  const idTypePair = idType ? [{ label: "Valid ID Type", value: idType }] : [];
+
   switch (serviceType) {
     case "baptismal_cert":
       return [
@@ -290,12 +323,13 @@ export function getCertificateDetailPairs(
           value: readPayloadString(payload, "mother_name"),
         },
         { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
       ];
     case "first_communion_cert":
       return [
         {
           label: "Communicant's Full Name",
-          value: readCertificateSubjectName(payload),
+          value: readSingleCertificateSubjectName(payload),
         },
         {
           label: "Date of 1st Communion",
@@ -319,12 +353,13 @@ export function getCertificateDetailPairs(
             ]
           : []),
         { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
       ];
     case "confirmation_cert":
       return [
         {
           label: "Confirmed Person's Full Name",
-          value: readCertificateSubjectName(payload),
+          value: readSingleCertificateSubjectName(payload),
         },
         {
           label: "Date of Confirmation (Kumpil)",
@@ -348,12 +383,13 @@ export function getCertificateDetailPairs(
             ]
           : []),
         { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
       ];
     case "good_moral_cert":
       return [
         {
           label: "Full Name",
-          value: readCertificateSubjectName(payload),
+          value: readSingleCertificateSubjectName(payload),
         },
         {
           label: "Date of Birth",
@@ -373,12 +409,13 @@ export function getCertificateDetailPairs(
             ]
           : []),
         { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
       ];
     case "permission_cert":
       return [
         {
           label: "Recipient's Full Name",
-          value: readCertificateSubjectName(payload),
+          value: readSingleCertificateSubjectName(payload),
         },
         {
           label: "Sacrament Being Permitted",
@@ -393,12 +430,13 @@ export function getCertificateDetailPairs(
           value: readPayloadString(payload, "target_date"),
         },
         { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
       ];
     case "no_record_cert":
       return [
         {
           label: "Full Name to Certify",
-          value: readCertificateSubjectName(payload),
+          value: readSingleCertificateSubjectName(payload),
         },
         {
           label: "Record Scope",
@@ -417,9 +455,13 @@ export function getCertificateDetailPairs(
           value: readPayloadString(payload, "mother_name"),
         },
         { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
       ];
     default:
-      return [{ label: "Purpose of Request", value: purpose, fullWidth: true }];
+      return [
+        { label: "Purpose of Request", value: purpose, fullWidth: true },
+        ...idTypePair,
+      ];
   }
 }
 
