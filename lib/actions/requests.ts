@@ -13,9 +13,9 @@ import {
 } from "@/lib/supabase/user-sessions";
 import {
   massIntentionBatchSchema,
-  parseCertificateDetailsPayload,
   profileUpdateSchema,
   changeMpinSchema,
+  validateAndBuildCertificateBatchPayload,
   validateDocumentFile,
   type MassIntentionBatchInput,
   type MassIntentionInput,
@@ -53,6 +53,60 @@ function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
 }
 
+function formDataToRawCertificateEntry(
+  formData: FormData
+): Record<string, string | undefined> {
+  const keys = [
+    "baptizedFullName",
+    "approximateBaptismDate",
+    "subjectFullName",
+    "sacramentDate",
+    "schoolOrProgram",
+    "sponsorNames",
+    "birthDate",
+    "parishAddress",
+    "yearsInParish",
+    "targetSacrament",
+    "receivingParish",
+    "targetDate",
+    "recordScope",
+    "fatherName",
+    "motherName",
+    "purpose",
+  ] as const;
+  const entry: Record<string, string | undefined> = {};
+  for (const key of keys) {
+    const val = formData.get(key);
+    if (typeof val === "string") {
+      entry[key] = val;
+    }
+  }
+  return entry;
+}
+
+function parseCertificateEntriesFromFormData(
+  serviceType: CertificateServiceType,
+  formData: FormData
+) {
+  const entriesJson = formData.get("entriesJson");
+  if (typeof entriesJson === "string" && entriesJson.trim().length > 0) {
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(entriesJson);
+    } catch {
+      return {
+        success: false as const,
+        message: "Invalid certificate entries payload.",
+      };
+    }
+    return validateAndBuildCertificateBatchPayload(serviceType, parsedJson);
+  }
+
+  return validateAndBuildCertificateBatchPayload(serviceType, [
+    formDataToRawCertificateEntry(formData),
+  ]);
+}
+
 export async function submitCertificateRequestAction(
   serviceType: CertificateServiceType,
   formData: FormData
@@ -74,7 +128,10 @@ export async function submitCertificateRequestAction(
     return { success: false, message: "Please sign in to submit a request." };
   }
 
-  const payloadResult = parseCertificateDetailsPayload(serviceType, formData);
+  const payloadResult = parseCertificateEntriesFromFormData(
+    serviceType,
+    formData
+  );
   if (!payloadResult.success) {
     return { success: false, message: payloadResult.message };
   }
@@ -205,7 +262,10 @@ export async function submitCertificateRequestAction(
   return {
     success: true,
     requestId: insertedRequest.id,
-    message: `${serviceLabel} request ${insertedRequest.reference_no} submitted! Parish staff will review your documents shortly.`,
+    message:
+      payloadResult.entryCount > 1
+        ? `${serviceLabel} batch (${payloadResult.entryCount} entries) ${insertedRequest.reference_no} submitted! Parish staff will review your documents shortly.`
+        : `${serviceLabel} request ${insertedRequest.reference_no} submitted! Parish staff will review your documents shortly.`,
   };
 }
 

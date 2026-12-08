@@ -90,7 +90,10 @@ export function PurposeSelectField({
             htmlFor={`${id}-other`}
             className="block text-xs font-semibold text-foreground"
           >
-            Specify Purpose of Request
+            Specify Purpose of Request{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <input
             ref={customInputRef}

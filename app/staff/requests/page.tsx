@@ -14,6 +14,9 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { parsePositivePageParam } from "@/lib/utils/pagination";
 import {
+  isCertificateServiceType,
+  readCertificateAllSubjectNames,
+  readCertificateEntryCount,
   readCertificateSubjectName,
   readMassIntentionEntries,
   readPayloadString,
@@ -213,6 +216,12 @@ export default async function StaffRequestsPage({
       requesterEmail: requester.email,
       requesterContact: requester.contactNumber,
       subjectName: readCertificateSubjectName(req.form_payload),
+      allSubjectNames: isCertificateServiceType(req.service_type)
+        ? readCertificateAllSubjectNames(req.form_payload)
+        : "",
+      certificateCount: isCertificateServiceType(req.service_type)
+        ? readCertificateEntryCount(req.form_payload)
+        : 0,
       purpose: readPayloadString(req.form_payload, "purpose"),
       intentionType:
         entries[0]?.intentionType ??

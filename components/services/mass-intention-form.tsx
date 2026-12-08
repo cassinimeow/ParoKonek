@@ -21,7 +21,10 @@ import {
   type MassIntentionBatchInput,
   type MassIntentionItemInput,
 } from "@/lib/validations/requests";
-import { submitMassIntentionAction } from "@/lib/actions/requests";
+import {
+  submitMassIntentionAction,
+} from "@/lib/actions/requests";
+import { sanitizeMultiPersonNameInput } from "@/lib/utils/name";
 import { addCalendarDaysIso, getIsoDayOfWeek } from "@/lib/utils/scheduling";
 
 export interface MassScheduleOption {
@@ -190,7 +193,10 @@ export function MassIntentionForm({
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Services</span>
         </Link>
-        <span>Applicable Mass offerings are settled at the parish office counter.</span>
+        <span>
+          Fields marked <span className="text-destructive">*</span> are required
+          {" · "}Applicable Mass offerings are settled at the counter
+        </span>
       </div>
       {serverError && (
         <div
@@ -297,10 +303,14 @@ export function MassIntentionForm({
                     htmlFor={`items-${index}-intentionType`}
                     className="block text-xs font-semibold"
                   >
-                    Intention Type
+                    Intention Type{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <select
                     id={`items-${index}-intentionType`}
+                    required
                     {...form.register(`items.${index}.intentionType`)}
                     className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
                   >
@@ -320,24 +330,40 @@ export function MassIntentionForm({
                     Name(s) to Include in this Mass Intention{" "}
                     <span className="text-destructive" aria-hidden="true">*</span>
                   </label>
-                  <textarea
-                    id={`items-${index}-intentionNames`}
-                    rows={2}
-                    required
-                    placeholder="e.g., + Juan Dela Cruz, + Maria Dela Cruz (for departed souls) or Thanksgiving of Santos Family"
-                    {...form.register(`items.${index}.intentionNames`)}
-                    aria-invalid={Boolean(itemErrors?.intentionNames) || undefined}
-                    aria-describedby={
-                      itemErrors?.intentionNames
-                        ? `items-${index}-intentionNames-error`
-                        : undefined
-                    }
-                    className={`w-full rounded-lg border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
-                      itemErrors?.intentionNames
-                        ? "border-destructive"
-                        : "border-input"
-                    }`}
-                  />
+                  {(() => {
+                    const reg = form.register(`items.${index}.intentionNames`);
+                    return (
+                      <textarea
+                        id={`items-${index}-intentionNames`}
+                        rows={2}
+                        required
+                        placeholder="e.g., + Juan Dela Cruz, + Maria Dela Cruz (for departed souls) or Thanksgiving of Santos Family"
+                        {...reg}
+                        onChange={(event) => {
+                          const cleaned = sanitizeMultiPersonNameInput(
+                            event.target.value
+                          );
+                          if (cleaned !== event.target.value) {
+                            event.target.value = cleaned;
+                          }
+                          return reg.onChange(event);
+                        }}
+                        aria-invalid={
+                          Boolean(itemErrors?.intentionNames) || undefined
+                        }
+                        aria-describedby={
+                          itemErrors?.intentionNames
+                            ? `items-${index}-intentionNames-error`
+                            : undefined
+                        }
+                        className={`w-full rounded-lg border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
+                          itemErrors?.intentionNames
+                            ? "border-destructive"
+                            : "border-input"
+                        }`}
+                      />
+                    );
+                  })()}
                   {itemErrors?.intentionNames && (
                     <p
                       id={`items-${index}-intentionNames-error`}
@@ -354,7 +380,10 @@ export function MassIntentionForm({
                     className="block text-xs font-semibold"
                   >
                     Preferred Mass Date (At least {leadDays} day
-                    {leadDays === 1 ? "" : "s"} ahead)
+                    {leadDays === 1 ? "" : "s"} ahead){" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <Controller
                     control={form.control}
@@ -412,10 +441,14 @@ export function MassIntentionForm({
                     htmlFor={`items-${index}-massScheduleId`}
                     className="block text-xs font-semibold"
                   >
-                    Mass Schedule
+                    Mass Schedule{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <select
                     id={`items-${index}-massScheduleId`}
+                    required
                     {...form.register(`items.${index}.massScheduleId`)}
                     aria-invalid={Boolean(itemErrors?.massScheduleId) || undefined}
                     className={`min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${

@@ -9,6 +9,7 @@ import { DatePickerField } from "@/components/date-picker-field";
 import type { MassScheduleOption } from "@/components/services/mass-intention-form";
 import { resubmitReturnedMassIntentionAction } from "@/lib/actions/requests";
 import { format24hTimeTo12h } from "@/lib/utils/requests-display";
+import { sanitizeMultiPersonNameInput } from "@/lib/utils/name";
 import { addCalendarDaysIso, getIsoDayOfWeek } from "@/lib/utils/scheduling";
 import {
   INTENTION_TYPES,
@@ -256,10 +257,14 @@ export function ResubmitMassIntentionForm({
                     htmlFor={`${prefixId}-intentionType`}
                     className="block text-xs font-semibold text-foreground"
                   >
-                    Intention Type
+                    Intention Type{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <select
                     id={`${prefixId}-intentionType`}
+                    required
                     {...form.register(`items.${index}.intentionType`)}
                     className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
@@ -276,19 +281,39 @@ export function ResubmitMassIntentionForm({
                     htmlFor={`${prefixId}-intentionNames`}
                     className="block text-xs font-semibold text-foreground"
                   >
-                    Name(s) to Include in this Mass Intention
+                    Name(s) to Include in this Mass Intention{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
-                  <textarea
-                    id={`${prefixId}-intentionNames`}
-                    rows={2}
-                    aria-invalid={Boolean(itemErrors?.intentionNames) || undefined}
-                    {...form.register(`items.${index}.intentionNames`)}
-                    className={`w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                      itemErrors?.intentionNames
-                        ? "border-destructive"
-                        : "border-input"
-                    }`}
-                  />
+                  {(() => {
+                    const reg = form.register(`items.${index}.intentionNames`);
+                    return (
+                      <textarea
+                        id={`${prefixId}-intentionNames`}
+                        rows={2}
+                        required
+                        aria-invalid={
+                          Boolean(itemErrors?.intentionNames) || undefined
+                        }
+                        {...reg}
+                        onChange={(event) => {
+                          const cleaned = sanitizeMultiPersonNameInput(
+                            event.target.value
+                          );
+                          if (cleaned !== event.target.value) {
+                            event.target.value = cleaned;
+                          }
+                          return reg.onChange(event);
+                        }}
+                        className={`w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                          itemErrors?.intentionNames
+                            ? "border-destructive"
+                            : "border-input"
+                        }`}
+                      />
+                    );
+                  })()}
                   {itemErrors?.intentionNames && (
                     <p className="text-xs text-destructive">
                       {itemErrors.intentionNames.message}
@@ -302,7 +327,10 @@ export function ResubmitMassIntentionForm({
                     className="block text-xs font-semibold text-foreground"
                   >
                     Preferred Mass Date (At least {leadDays} day
-                    {leadDays === 1 ? "" : "s"} ahead)
+                    {leadDays === 1 ? "" : "s"} ahead){" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <Controller
                     control={form.control}
@@ -360,10 +388,14 @@ export function ResubmitMassIntentionForm({
                     htmlFor={`${prefixId}-massScheduleId`}
                     className="block text-xs font-semibold text-foreground"
                   >
-                    Mass Schedule
+                    Mass Schedule{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <select
                     id={`${prefixId}-massScheduleId`}
+                    required
                     aria-invalid={Boolean(itemErrors?.massScheduleId) || undefined}
                     {...form.register(`items.${index}.massScheduleId`)}
                     className={`min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${

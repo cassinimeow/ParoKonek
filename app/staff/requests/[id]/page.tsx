@@ -40,10 +40,10 @@ import {
   formatQueueStatus,
   formatRequestStatus,
   formatServiceTypeLabel,
-  getCertificateDetailPairs,
   getDocumentApprovalBlockReason,
   isCertificateServiceType,
   QUEUE_STATUS_BADGE,
+  readCertificateEntries,
   readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
   resolveRequesterInfo,
@@ -270,8 +270,8 @@ export default async function StaffRequestDetailPage({
           })
       : [];
 
-  const certificateDetails = isCertificateServiceType(request.service_type)
-    ? getCertificateDetailPairs(request.service_type, request.form_payload)
+  const certificateEntries = isCertificateServiceType(request.service_type)
+    ? readCertificateEntries(request.service_type, request.form_payload)
     : [];
 
   const documentItems: StaffDocumentItem[] = rawDocs.map((doc) => ({
@@ -452,21 +452,59 @@ export default async function StaffRequestDetailPage({
             </div>
 
             {isCertificateServiceType(request.service_type) ? (
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                {certificateDetails.map((pair) => (
-                  <div
-                    key={pair.label}
-                    className={pair.fullWidth ? "sm:col-span-2" : undefined}
-                  >
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      {pair.label}
-                    </dt>
-                    <dd className="mt-0.5 text-sm font-medium text-foreground">
-                      {pair.value}
-                    </dd>
+              <div className="mt-4 space-y-4">
+                {certificateEntries.length > 1 && (
+                  <div className="inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                    <span>
+                      {certificateEntries.length} Certificates (Grouped Request)
+                    </span>
                   </div>
-                ))}
-              </dl>
+                )}
+
+                {certificateEntries.length > 1 ? (
+                  certificateEntries.map((entry, idx) => (
+                    <div
+                      key={`${request.id}-cert-detail-${idx}`}
+                      className="rounded-xl border border-border bg-muted/20 p-4"
+                    >
+                      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-primary">
+                        Certificate #{idx + 1} — {entry.subjectName}
+                      </p>
+                      <dl className="grid gap-4 sm:grid-cols-2">
+                        {entry.pairs.map((pair) => (
+                          <div
+                            key={`${idx}-${pair.label}`}
+                            className={pair.fullWidth ? "sm:col-span-2" : undefined}
+                          >
+                            <dt className="text-xs font-medium text-muted-foreground">
+                              {pair.label}
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-medium text-foreground">
+                              {pair.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))
+                ) : (
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    {(certificateEntries[0]?.pairs ?? []).map((pair) => (
+                      <div
+                        key={pair.label}
+                        className={pair.fullWidth ? "sm:col-span-2" : undefined}
+                      >
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          {pair.label}
+                        </dt>
+                        <dd className="mt-0.5 text-sm font-medium text-foreground">
+                          {pair.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
             ) : (
               <div className="mt-4 space-y-4">
                 {resolvedIntentionEntries.length > 1 && (

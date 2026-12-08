@@ -205,10 +205,64 @@ export function readMassIntentionEntries(
   return [];
 }
 
-export function readCertificateSubjectName(payload: Json): string {
+export interface CertificateDisplayEntry {
+  subjectName: string;
+  purpose: string;
+  pairs: { label: string; value: string; fullWidth?: boolean }[];
+}
+
+function readSingleCertificateSubjectName(payload: Json): string {
   const subject = readPayloadString(payload, "subject_full_name", "");
   if (subject) return subject;
   return readPayloadString(payload, "baptized_full_name", "—");
+}
+
+function getRawCertificateEntryObjects(payload: Json): Json[] {
+  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    const record = payload as Record<string, Json | undefined>;
+    const rawEntries = record.entries;
+    if (Array.isArray(rawEntries) && rawEntries.length > 0) {
+      const validEntries = rawEntries.filter(
+        (item): item is Record<string, Json | undefined> =>
+          Boolean(item && typeof item === "object" && !Array.isArray(item))
+      );
+      if (validEntries.length > 0) {
+        return validEntries;
+      }
+    }
+  }
+  return [payload];
+}
+
+export function readCertificateEntryCount(payload: Json): number {
+  return getRawCertificateEntryObjects(payload).length;
+}
+
+export function readCertificateEntries(
+  serviceType: ServiceType,
+  payload: Json
+): CertificateDisplayEntry[] {
+  return getRawCertificateEntryObjects(payload).map((entryPayload) => ({
+    subjectName: readSingleCertificateSubjectName(entryPayload),
+    purpose: readPayloadString(entryPayload, "purpose"),
+    pairs: getCertificateDetailPairs(serviceType, entryPayload),
+  }));
+}
+
+export function readCertificateAllSubjectNames(payload: Json): string {
+  return getRawCertificateEntryObjects(payload)
+    .map((entryPayload) => readSingleCertificateSubjectName(entryPayload))
+    .filter((name) => name !== "—")
+    .join(", ");
+}
+
+export function readCertificateSubjectName(payload: Json): string {
+  const entries = getRawCertificateEntryObjects(payload);
+  const firstName = readSingleCertificateSubjectName(entries[0] ?? payload);
+  if (entries.length > 1) {
+    return `${firstName} (+${entries.length - 1} more)`;
+  }
+  return firstName;
 }
 
 export function getCertificateDetailPairs(
