@@ -100,6 +100,7 @@ export interface Database {
           language: string;
           intention_capacity: number;
           is_active: boolean;
+          archived_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -111,6 +112,7 @@ export interface Database {
           language?: string;
           intention_capacity?: number;
           is_active?: boolean;
+          archived_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -122,6 +124,7 @@ export interface Database {
           language?: string;
           intention_capacity?: number;
           is_active?: boolean;
+          archived_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
