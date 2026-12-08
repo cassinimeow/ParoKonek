@@ -23,6 +23,7 @@ import {
 import {
   announcementInputSchema,
   announcementUpdateSchema,
+  archiveMassScheduleSchema,
   closedDateInputSchema,
   closedDateUpdateSchema,
   createStaffAccountSchema,
@@ -34,6 +35,7 @@ import {
   updateUserRoleSchema,
   type AnnouncementInput,
   type AnnouncementUpdateInput,
+  type ArchiveMassScheduleInput,
   type ClosedDateInput,
   type ClosedDateUpdateInput,
   type CreateStaffAccountInput,
@@ -43,6 +45,7 @@ import {
   type ServiceSettingInput,
   type UpdateUserRoleInput,
 } from "@/lib/validations/admin";
+import { format24hTimeTo12h } from "@/lib/utils/requests-display";
 import type { Json, UserRole } from "@/types/database";
 
 export interface AdminActionResult {
@@ -134,6 +137,8 @@ function revalidatePhase6Paths(): void {
   revalidatePath("/services");
   revalidatePath("/services/baptismal");
   revalidatePath("/services/mass-intention");
+  revalidatePath("/ticket");
+  revalidatePath("/walk-in");
   revalidatePath("/staff");
   revalidatePath("/staff/announcements");
   revalidatePath("/staff/schedules");
@@ -534,6 +539,25 @@ export async function archiveAnnouncementAction(rawInput: {
 // MASS SCHEDULES (Admin only)
 // ============================================================================
 
+const MASS_DAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+function formatMassSlotConflictMessage(
+  dayOfWeek: number,
+  normalizedTime: string
+): string {
+  const dayLabel = MASS_DAY_NAMES[dayOfWeek] ?? `Day ${dayOfWeek}`;
+  const timeLabel = format24hTimeTo12h(normalizedTime);
+  return `A Mass schedule already exists for ${dayLabel} at ${timeLabel}. Please edit or archive the existing slot instead.`;
+}
+
 export async function createMassScheduleAction(
   rawInput: MassScheduleInput
 ): Promise<AdminActionResult> {
@@ -550,6 +574,24 @@ export async function createMassScheduleAction(
   }
 
   const normalizedTime = normalizeTimeWithSeconds(parsed.data.massTime);
+  const { data: existingSlot } = await actor.supabase
+    .from("mass_schedules")
+    .select("id")
+    .eq("day_of_week", parsed.data.dayOfWeek)
+    .eq("mass_time", normalizedTime)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (existingSlot) {
+    return {
+      success: false,
+      message: formatMassSlotConflictMessage(
+        parsed.data.dayOfWeek,
+        normalizedTime
+      ),
+    };
+  }
+
   const { data: created, error } = await actor.supabase
     .from("mass_schedules")
     .insert({
@@ -568,7 +610,7 @@ export async function createMassScheduleAction(
     return {
       success: false,
       message: duplicate
-        ? "A mass schedule with this day, time, and label already exists."
+        ? formatMassSlotConflictMessage(parsed.data.dayOfWeek, normalizedTime)
         : error?.message ?? "Could not add mass schedule.",
     };
   }
@@ -605,7 +647,43 @@ export async function updateMassScheduleAction(
     };
   }
 
+  const { data: targetRow } = await actor.supabase
+    .from("mass_schedules")
+    .select("id, archived_at")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+
+  if (!targetRow) {
+    return { success: false, message: "Mass schedule record not found." };
+  }
+
+  if (targetRow.archived_at) {
+    return {
+      success: false,
+      message: "Restore this archived Mass schedule before editing it.",
+    };
+  }
+
   const normalizedTime = normalizeTimeWithSeconds(parsed.data.massTime);
+  const { data: conflictingSlot } = await actor.supabase
+    .from("mass_schedules")
+    .select("id")
+    .eq("day_of_week", parsed.data.dayOfWeek)
+    .eq("mass_time", normalizedTime)
+    .is("archived_at", null)
+    .neq("id", parsed.data.id)
+    .maybeSingle();
+
+  if (conflictingSlot) {
+    return {
+      success: false,
+      message: formatMassSlotConflictMessage(
+        parsed.data.dayOfWeek,
+        normalizedTime
+      ),
+    };
+  }
+
   const { error } = await actor.supabase
     .from("mass_schedules")
     .update({
@@ -616,14 +694,15 @@ export async function updateMassScheduleAction(
       intention_capacity: parsed.data.intentionCapacity,
       is_active: parsed.data.isActive,
     })
-    .eq("id", parsed.data.id);
+    .eq("id", parsed.data.id)
+    .is("archived_at", null);
 
   if (error) {
     const duplicate = error.code === "23505";
     return {
       success: false,
       message: duplicate
-        ? "Another mass schedule already uses this day, time, and label."
+        ? formatMassSlotConflictMessage(parsed.data.dayOfWeek, normalizedTime)
         : error.message || "Could not update mass schedule.",
     };
   }
@@ -660,10 +739,28 @@ export async function toggleMassScheduleActiveAction(rawInput: {
     return { success: false, message: "Invalid mass schedule identifier." };
   }
 
+  const { data: targetRow } = await actor.supabase
+    .from("mass_schedules")
+    .select("id, archived_at")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+
+  if (!targetRow) {
+    return { success: false, message: "Mass schedule record not found." };
+  }
+
+  if (targetRow.archived_at) {
+    return {
+      success: false,
+      message: "Restore this archived Mass schedule before changing its status.",
+    };
+  }
+
   const { error } = await actor.supabase
     .from("mass_schedules")
     .update({ is_active: parsed.data.value })
-    .eq("id", parsed.data.id);
+    .eq("id", parsed.data.id)
+    .is("archived_at", null);
 
   if (error) {
     return {
@@ -688,6 +785,136 @@ export async function toggleMassScheduleActiveAction(rawInput: {
     message: parsed.data.value
       ? "Mass schedule activated and visible to parishioners."
       : "Mass schedule paused.",
+  };
+}
+
+export async function archiveMassScheduleAction(
+  rawInput: ArchiveMassScheduleInput
+): Promise<AdminActionResult> {
+  const actor = await requireActor(ADMIN_ROLES);
+  if (!actor.ok) return { success: false, message: actor.message };
+
+  const parsed = archiveMassScheduleSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { success: false, message: "Invalid mass schedule identifier." };
+  }
+
+  const { data: targetRow } = await actor.supabase
+    .from("mass_schedules")
+    .select("id, day_of_week, mass_time, label, archived_at, is_active")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+
+  if (!targetRow) {
+    return { success: false, message: "Mass schedule record not found." };
+  }
+
+  if (parsed.data.archive) {
+    if (targetRow.archived_at) {
+      return { success: true, message: "Mass schedule is already archived." };
+    }
+
+    const { error } = await actor.supabase
+      .from("mass_schedules")
+      .update({
+        archived_at: new Date().toISOString(),
+        is_active: false,
+      })
+      .eq("id", parsed.data.id);
+
+    if (error) {
+      return {
+        success: false,
+        message: error.message || "Could not archive mass schedule.",
+      };
+    }
+
+    await tryWriteAdminAuditLog({
+      actorId: actor.userId,
+      action: "mass_schedule_archived",
+      entity: "mass_schedules",
+      entityId: parsed.data.id,
+      oldStatus: targetRow.is_active ? "active" : "inactive",
+      newStatus: "archived",
+      metadata: {
+        day_of_week: targetRow.day_of_week,
+        mass_time: targetRow.mass_time,
+        label: targetRow.label,
+      },
+    });
+
+    revalidatePhase6Paths();
+    return {
+      success: true,
+      message:
+        "Mass schedule archived and removed from parishioner scheduling.",
+    };
+  }
+
+  // Restore path: verify no active/paused slot occupies (day_of_week, mass_time)
+  if (!targetRow.archived_at) {
+    return { success: true, message: "Mass schedule is already active." };
+  }
+
+  const { data: conflict } = await actor.supabase
+    .from("mass_schedules")
+    .select("id")
+    .eq("day_of_week", targetRow.day_of_week)
+    .eq("mass_time", targetRow.mass_time)
+    .is("archived_at", null)
+    .neq("id", targetRow.id)
+    .maybeSingle();
+
+  if (conflict) {
+    const dayLabel =
+      MASS_DAY_NAMES[targetRow.day_of_week] ?? `Day ${targetRow.day_of_week}`;
+    const timeLabel = format24hTimeTo12h(targetRow.mass_time);
+    return {
+      success: false,
+      message: `Cannot restore: another Mass schedule already exists for ${dayLabel} at ${timeLabel}.`,
+    };
+  }
+
+  const { error } = await actor.supabase
+    .from("mass_schedules")
+    .update({
+      archived_at: null,
+      is_active: false,
+    })
+    .eq("id", parsed.data.id);
+
+  if (error) {
+    const duplicate = error.code === "23505";
+    return {
+      success: false,
+      message: duplicate
+        ? formatMassSlotConflictMessage(
+            targetRow.day_of_week,
+            targetRow.mass_time
+          )
+        : error.message || "Could not restore mass schedule.",
+    };
+  }
+
+  await tryWriteAdminAuditLog({
+    actorId: actor.userId,
+    action: "mass_schedule_restored",
+    entity: "mass_schedules",
+    entityId: parsed.data.id,
+    oldStatus: "archived",
+    newStatus: "inactive",
+    metadata: {
+      day_of_week: targetRow.day_of_week,
+      mass_time: targetRow.mass_time,
+      label: targetRow.label,
+    },
+  });
+
+  revalidatePhase6Paths();
+  return {
+    success: true,
+    message:
+      "Mass schedule restored as Paused. Click Activate when ready for parishioners.",
   };
 }
 

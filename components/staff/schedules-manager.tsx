@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   CalendarCog,
   CalendarOff,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   PauseCircle,
   PlayCircle,
   Plus,
+  RotateCcw,
   Save,
   SlidersHorizontal,
   Trash2,
@@ -20,6 +22,7 @@ import {
 import { DatePickerField } from "@/components/date-picker-field";
 import {
   addClosedDateAction,
+  archiveMassScheduleAction,
   createMassScheduleAction,
   removeClosedDateAction,
   saveOfficeHoursAction,
@@ -179,6 +182,12 @@ export function SchedulesManager({
   const [massCapacity, setMassCapacity] = React.useState<number>(15);
   const [massActive, setMassActive] = React.useState<boolean>(true);
   const [dayFilter, setDayFilter] = React.useState<string>("all");
+  const [massViewMode, setMassViewMode] = React.useState<"current" | "archived">(
+    "current"
+  );
+  const [confirmArchiveMassId, setConfirmArchiveMassId] = React.useState<
+    string | null
+  >(null);
 
   const resetMassForm = () => {
     setEditingMassId(null);
@@ -204,6 +213,24 @@ export function SchedulesManager({
   const handleSubmitMass = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFeedback(null);
+
+    const normalizedInputTime =
+      massTime.trim().length === 5 ? `${massTime.trim()}:00` : massTime.trim();
+    const duplicateLocal = initialMassSchedules.find(
+      (row) =>
+        !row.archived_at &&
+        row.day_of_week === massDay &&
+        row.mass_time === normalizedInputTime &&
+        row.id !== editingMassId
+    );
+    if (duplicateLocal) {
+      setFeedback({
+        type: "error",
+        text: `A Mass schedule already exists for ${DAY_NAMES[massDay]} at ${format24hTimeTo12h(normalizedInputTime)}. Please edit or archive the existing slot instead.`,
+      });
+      return;
+    }
+
     setBusyKey("mass-form");
 
     startTransition(async () => {
@@ -254,11 +281,49 @@ export function SchedulesManager({
     });
   };
 
+  const handleArchiveMass = (row: MassScheduleRow, archive: boolean) => {
+    setFeedback(null);
+    setBusyKey(`mass-archive-${row.id}`);
+    startTransition(async () => {
+      const result = await archiveMassScheduleAction({
+        id: row.id,
+        archive,
+      });
+      setBusyKey(null);
+      setConfirmArchiveMassId(null);
+      setFeedback({
+        type: result.success ? "success" : "error",
+        text: result.message,
+      });
+      if (result.success) {
+        if (archive && editingMassId === row.id) {
+          resetMassForm();
+        }
+        router.refresh();
+      }
+    });
+  };
+
+  const nonArchivedMassCount = React.useMemo(
+    () => initialMassSchedules.filter((row) => !row.archived_at).length,
+    [initialMassSchedules]
+  );
+
+  const archivedMassCount = React.useMemo(
+    () => initialMassSchedules.filter((row) => Boolean(row.archived_at)).length,
+    [initialMassSchedules]
+  );
+
   const visibleMassSchedules = React.useMemo(() => {
-    if (dayFilter === "all") return initialMassSchedules;
+    const viewFiltered = initialMassSchedules.filter((row) =>
+      massViewMode === "archived"
+        ? Boolean(row.archived_at)
+        : !row.archived_at
+    );
+    if (dayFilter === "all") return viewFiltered;
     const dayNum = Number(dayFilter);
-    return initialMassSchedules.filter((row) => row.day_of_week === dayNum);
-  }, [initialMassSchedules, dayFilter]);
+    return viewFiltered.filter((row) => row.day_of_week === dayNum);
+  }, [initialMassSchedules, dayFilter, massViewMode]);
 
   // ---------------- Office Hours State ----------------
   const buildOfficeState = React.useCallback(
@@ -395,7 +460,9 @@ export function SchedulesManager({
               id: "masses",
               label: "Mass Schedules",
               icon: CalendarCog,
-              count: initialMassSchedules.filter((m) => m.is_active).length,
+              count: initialMassSchedules.filter(
+                (m) => !m.archived_at && m.is_active
+              ).length,
             },
             {
               id: "hours",
@@ -715,11 +782,15 @@ export function SchedulesManager({
                   htmlFor="mass-day"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Day of Week
+                  Day of Week{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <select
                   id="mass-day"
                   name="massDay"
+                  required
                   value={massDay}
                   onChange={(e) => setMassDay(Number(e.target.value))}
                   className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -737,7 +808,10 @@ export function SchedulesManager({
                   htmlFor="mass-time"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Mass Time
+                  Mass Time{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   id="mass-time"
@@ -755,16 +829,21 @@ export function SchedulesManager({
                   htmlFor="mass-label"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Schedule Label
+                  Schedule Label{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   id="mass-label"
                   name="massLabel"
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={80}
                   value={massLabel}
                   onChange={(e) => setMassLabel(e.target.value)}
-                  placeholder="e.g. 6:00 AM - Tagalog Mass"
+                  placeholder="e.g. Tagalog Mass"
                   className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
@@ -774,13 +853,18 @@ export function SchedulesManager({
                   htmlFor="mass-lang"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Language
+                  Language{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   id="mass-lang"
                   name="massLanguage"
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={40}
                   value={massLanguage}
                   onChange={(e) => setMassLanguage(e.target.value)}
                   placeholder="Tagalog / English"
@@ -796,7 +880,11 @@ export function SchedulesManager({
                     htmlFor="mass-capacity"
                     className="text-xs font-semibold text-foreground"
                   >
-                    Intention Capacity:
+                    Intention Capacity{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                    :
                   </label>
                   <input
                     id="mass-capacity"
@@ -844,12 +932,50 @@ export function SchedulesManager({
             </div>
           </form>
 
-          {/* Day Filter + Mass List */}
+          {/* Day Filter + Archive Toggle + Mass List */}
           <div className="rounded-lg border border-border bg-card">
             <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="text-sm font-bold text-foreground">
-                Configured Mass Slots ({visibleMassSchedules.length})
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-foreground">
+                  {massViewMode === "archived"
+                    ? `Archived Mass Slots (${visibleMassSchedules.length})`
+                    : `Configured Mass Slots (${visibleMassSchedules.length})`}
+                </h3>
+                <div
+                  role="group"
+                  aria-label="Filter active vs archived mass slots"
+                  className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMassViewMode("current");
+                      setConfirmArchiveMassId(null);
+                    }}
+                    className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                      massViewMode === "current"
+                        ? "bg-card text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Active &amp; Paused ({nonArchivedMassCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMassViewMode("archived");
+                      setConfirmArchiveMassId(null);
+                    }}
+                    className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                      massViewMode === "archived"
+                        ? "bg-card text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Archived ({archivedMassCount})
+                  </button>
+                </div>
+              </div>
               <div>
                 <label htmlFor="mass-day-filter" className="sr-only">
                   Filter mass schedules by day
@@ -873,80 +999,157 @@ export function SchedulesManager({
 
             {visibleMassSchedules.length === 0 ? (
               <p className="p-8 text-center text-sm text-muted-foreground">
-                No mass schedules found for this selection.
+                {massViewMode === "archived"
+                  ? "No archived mass schedules found for this selection."
+                  : "No mass schedules found for this selection."}
               </p>
             ) : (
               <div className="divide-y divide-border">
-                {visibleMassSchedules.map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
-                          {DAY_NAMES[row.day_of_week] ?? `Day ${row.day_of_week}`}
-                        </span>
-                        <span className="font-mono text-sm font-bold text-primary">
-                          {format24hTimeTo12h(row.mass_time)}
-                        </span>
-                        <span className="text-sm font-semibold text-foreground">
-                          {row.label}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                            row.is_active
-                              ? "bg-success/15 text-success"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {row.is_active ? "Active" : "Paused"}
-                        </span>
+                {visibleMassSchedules.map((row) => {
+                  const isArchivedRow = Boolean(row.archived_at);
+                  const isArchivingThis =
+                    isPending && busyKey === `mass-archive-${row.id}`;
+                  return (
+                    <div
+                      key={row.id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                            {DAY_NAMES[row.day_of_week] ?? `Day ${row.day_of_week}`}
+                          </span>
+                          <span className="font-mono text-sm font-bold text-primary">
+                            {format24hTimeTo12h(row.mass_time)}
+                          </span>
+                          <span className="text-sm font-semibold text-foreground">
+                            {row.label}
+                          </span>
+                          {isArchivedRow ? (
+                            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                              Archived
+                            </span>
+                          ) : (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                row.is_active
+                                  ? "bg-success/15 text-success"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {row.is_active ? "Active" : "Paused"}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Language: {row.language} · Max Intentions:{" "}
+                          {row.intention_capacity}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        Language: {row.language} · Max Intentions:{" "}
-                        {row.intention_capacity}
-                      </p>
-                    </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => startEditMass(row)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Edit</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleToggleMassActive(row)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {isPending && busyKey === `mass-toggle-${row.id}` ? (
-                          <Loader2
-                            className="h-3.5 w-3.5 animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : row.is_active ? (
-                          <PauseCircle
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        {isArchivedRow ? (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleArchiveMass(row, false)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-primary hover:bg-accent disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {isArchivingThis ? (
+                              <Loader2
+                                className="h-3.5 w-3.5 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <RotateCcw
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>Restore</span>
+                          </button>
                         ) : (
-                          <PlayCircle
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
+                          <>
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => startEditMass(row)}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Edit</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => handleToggleMassActive(row)}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {isPending && busyKey === `mass-toggle-${row.id}` ? (
+                                <Loader2
+                                  className="h-3.5 w-3.5 animate-spin"
+                                  aria-hidden="true"
+                                />
+                              ) : row.is_active ? (
+                                <PauseCircle
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <PlayCircle
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{row.is_active ? "Pause" : "Activate"}</span>
+                            </button>
+
+                            {confirmArchiveMassId === row.id ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() => handleArchiveMass(row, true)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-destructive px-2.5 text-xs font-semibold text-destructive-foreground hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  {isArchivingThis && (
+                                    <Loader2
+                                      className="h-3 w-3 animate-spin"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span>Confirm Archive</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() => setConfirmArchiveMassId(null)}
+                                  className="inline-flex h-8 items-center rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => setConfirmArchiveMassId(row.id)}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 text-xs font-semibold text-destructive hover:bg-destructive/15 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <Archive
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Archive</span>
+                              </button>
+                            )}
+                          </>
                         )}
-                        <span>{row.is_active ? "Pause" : "Activate"}</span>
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

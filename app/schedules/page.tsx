@@ -254,34 +254,9 @@ export default async function SchedulesPage({
               </div>
             ))}
           </div>
-
-          {scheduleData.upcomingClosedDates.length > 0 && (
-            <div className="rounded-lg border border-warning/30 bg-warning/10 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <CalendarOff
-                  className="h-4 w-4 text-warning"
-                  aria-hidden="true"
-                />
-                <span>Upcoming Parish Office Closures / Holidays</span>
-              </div>
-              <ul className="mt-2.5 divide-y divide-border/70 rounded-md border border-border bg-card px-3 text-sm text-foreground">
-                {scheduleData.upcomingClosedDates.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  >
-                    <span className="font-semibold">
-                      {formatReadableDate(item.closed_date)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{item.reason}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
 
-        {/* Office Hours & Contact Card */}
+        {/* Office Hours, Contact & Upcoming Closed Dates Card */}
         <div className="space-y-5">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
@@ -378,6 +353,53 @@ export default async function SchedulesPage({
               </div>
             </div>
           </div>
+
+          {/* Upcoming Parish Office Closed Dates */}
+          <section
+            aria-labelledby="closed-dates-heading"
+            className={`rounded-lg border p-5 space-y-3 ${
+              scheduleData.upcomingClosedDates.length > 0
+                ? "border-warning/30 bg-warning/10"
+                : "border-border bg-card"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <CalendarOff
+                className={`h-4 w-4 shrink-0 ${
+                  scheduleData.upcomingClosedDates.length > 0
+                    ? "text-warning"
+                    : "text-primary"
+                }`}
+                aria-hidden="true"
+              />
+              <h3
+                id="closed-dates-heading"
+                className="font-display text-base font-bold text-foreground"
+              >
+                Upcoming Parish Office Closures / Holidays
+              </h3>
+            </div>
+
+            {scheduleData.upcomingClosedDates.length > 0 ? (
+              <ul className="divide-y divide-border/70 rounded-md border border-border bg-card px-3 text-xs text-foreground">
+                {scheduleData.upcomingClosedDates.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                  >
+                    <span className="font-semibold">
+                      {formatReadableDate(item.closed_date)}
+                    </span>
+                    <span className="text-muted-foreground">{item.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-md border border-dashed border-border bg-muted/35 p-3.5 text-xs leading-relaxed text-muted-foreground">
+                No upcoming office closures or holiday advisories are scheduled right now. Our parish office follows regular hours daily — we look forward to serving you!
+              </p>
+            )}
+          </section>
         </div>
       </section>
     </>

@@ -27,6 +27,7 @@ export const fetchPublicParishScheduleData = cache(
         .from("mass_schedules")
         .select("*")
         .eq("is_active", true)
+        .is("archived_at", null)
         .order("day_of_week")
         .order("mass_time"),
       supabase.from("office_hours").select("*").order("day_of_week"),

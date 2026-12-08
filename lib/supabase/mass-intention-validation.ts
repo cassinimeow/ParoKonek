@@ -73,7 +73,7 @@ export async function validateAndPrepareMassIntentionItems(
   const [schedulesRes, closedDatesRes] = await Promise.all([
     supabase
       .from("mass_schedules")
-      .select("id, day_of_week, is_active, mass_time, label")
+      .select("id, day_of_week, is_active, archived_at, mass_time, label")
       .in("id", uniqueScheduleIds),
     supabase
       .from("closed_dates")
@@ -101,7 +101,7 @@ export async function validateAndPrepareMassIntentionItems(
     }
 
     const scheduleSlot = scheduleMap.get(item.massScheduleId);
-    if (!scheduleSlot || !scheduleSlot.is_active) {
+    if (!scheduleSlot || !scheduleSlot.is_active || scheduleSlot.archived_at !== null) {
       return {
         ok: false,
         message: `${prefix}The selected Mass schedule is no longer active. Please pick another slot.`,

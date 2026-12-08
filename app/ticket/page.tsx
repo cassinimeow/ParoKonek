@@ -111,6 +111,7 @@ export default async function TicketPage({
             "id, day_of_week, mass_time, label, language, intention_capacity"
           )
           .eq("is_active", true)
+          .is("archived_at", null)
           .order("day_of_week")
           .order("mass_time"),
         supabase
