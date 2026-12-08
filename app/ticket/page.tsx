@@ -7,14 +7,16 @@ import {
   RequestHistoryList,
   type RequestHistoryItem,
 } from "@/components/ticket/request-history-list";
+import { CancelPendingButton } from "@/components/ticket/request-actions";
 import {
-  CancelPendingButton,
-  ResubmitDocumentForm,
-} from "@/components/ticket/request-actions";
+  ResubmitCertificateForm,
+  type ExistingCertificateDocItem,
+} from "@/components/ticket/resubmit-certificate-form";
 import {
   ResubmitMassIntentionForm,
   type InitialMassIntentionEntry,
 } from "@/components/ticket/resubmit-mass-intention-form";
+import type { CertificateServiceType } from "@/lib/actions/requests";
 import type { MassScheduleOption } from "@/components/services/mass-intention-form";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
@@ -87,12 +89,18 @@ export default async function TicketPage({
   const returnedMassIntentionIds = activeRequests
     .filter((r) => r.status === "returned" && r.service_type === "mass_intention")
     .map((r) => r.id);
+  const returnedCertificateIds = activeRequests
+    .filter(
+      (r) => r.status === "returned" && isCertificateServiceType(r.service_type)
+    )
+    .map((r) => r.id);
 
   let schedulesForResubmit: MassScheduleOption[] = [];
   const closedDatesMap: Record<string, string> = {};
   let massLeadDays = 2;
   const todayIso = getManilaTodayIso();
   const activeItemsByRequestId = new Map<string, MassIntentionItemRow[]>();
+  const existingDocsByRequestId = new Map<string, ExistingCertificateDocItem[]>();
 
   if (supabase && returnedMassIntentionIds.length > 0) {
     const [schedulesRes, closedRes, settingsMap, intentionItemsRes] =
@@ -128,6 +136,24 @@ export default async function TicketPage({
       const list = activeItemsByRequestId.get(item.request_id) ?? [];
       list.push(item);
       activeItemsByRequestId.set(item.request_id, list);
+    }
+  }
+
+  if (supabase && returnedCertificateIds.length > 0) {
+    const { data: docRows } = await supabase
+      .from("request_documents")
+      .select("id, request_id, file_name, review_status")
+      .in("request_id", returnedCertificateIds)
+      .order("uploaded_at", { ascending: true });
+
+    for (const doc of docRows ?? []) {
+      const list = existingDocsByRequestId.get(doc.request_id) ?? [];
+      list.push({
+        id: doc.id,
+        fileName: doc.file_name,
+        reviewStatus: doc.review_status,
+      });
+      existingDocsByRequestId.set(doc.request_id, list);
     }
   }
 
@@ -488,7 +514,15 @@ export default async function TicketPage({
                           closedDatesMap={closedDatesMap}
                         />
                       ) : (
-                        <ResubmitDocumentForm requestId={req.id} />
+                        <ResubmitCertificateForm
+                          requestId={req.id}
+                          serviceType={req.service_type as CertificateServiceType}
+                          initialPayload={req.form_payload}
+                          todayIso={todayIso}
+                          existingDocuments={
+                            existingDocsByRequestId.get(req.id) ?? []
+                          }
+                        />
                       )}
                     </div>
                   )}

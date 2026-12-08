@@ -590,6 +590,168 @@ export async function resubmitReturnedDocumentAction(
   };
 }
 
+export async function resubmitReturnedCertificateAction(
+  formData: FormData
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, message: "Database connection is not configured." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, message: "Please sign in first." };
+  }
+
+  const requestId = formData.get("requestId");
+  if (
+    typeof requestId !== "string" ||
+    !z.string().uuid().safeParse(requestId).success
+  ) {
+    return { success: false, message: "Invalid request reference." };
+  }
+
+  const { data: existingRequest } = await supabase
+    .from("service_requests")
+    .select("id, reference_no, service_type, status")
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (!existingRequest) {
+    return {
+      success: false,
+      message: "We couldn't find that service request under your account.",
+    };
+  }
+
+  if (!CERTIFICATE_SERVICE_TYPE_SET.has(existingRequest.service_type)) {
+    return {
+      success: false,
+      message: "Only certificate requests can be edited with this form.",
+    };
+  }
+
+  if (existingRequest.status !== "returned") {
+    return {
+      success: false,
+      message:
+        "Certificate details can only be updated while the request is Returned for Action.",
+    };
+  }
+
+  const certificateServiceType =
+    existingRequest.service_type as CertificateServiceType;
+  const payloadResult = parseCertificateEntriesFromFormData(
+    certificateServiceType,
+    formData
+  );
+  if (!payloadResult.success) {
+    return { success: false, message: payloadResult.message };
+  }
+
+  const maybeFile = formData.get("document");
+  const hasNewDocument = maybeFile instanceof File && maybeFile.size > 0;
+
+  if (hasNewDocument) {
+    const fileError = validateDocumentFile(maybeFile);
+    if (fileError) {
+      return { success: false, message: fileError };
+    }
+
+    const safeName = sanitizeFileName(maybeFile.name || "replacement-doc");
+    const storagePath = `${user.id}/${requestId}/${Date.now()}-${safeName}`;
+    const fileBuffer = await maybeFile.arrayBuffer();
+
+    const { error: uploadError } = await supabase.storage
+      .from("request-documents")
+      .upload(storagePath, fileBuffer, {
+        contentType: maybeFile.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      return {
+        success: false,
+        message: `Document upload failed: ${uploadError.message}`,
+      };
+    }
+
+    const { error: docError } = await supabase.from("request_documents").insert({
+      request_id: requestId,
+      storage_path: storagePath,
+      label: "Re-uploaded Requirement Document",
+      file_name: maybeFile.name,
+      mime_type: maybeFile.type,
+      size_bytes: maybeFile.size,
+    });
+
+    if (docError) {
+      return {
+        success: false,
+        message: `Could not save replacement document record: ${docError.message}`,
+      };
+    }
+  }
+
+  const { error: updateError } = await supabase
+    .from("service_requests")
+    .update({
+      form_payload: payloadResult.payload,
+      status: "under_review",
+    })
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .is("archived_at", null)
+    .eq("status", "returned");
+
+  if (updateError) {
+    return {
+      success: false,
+      message: `Could not resubmit certificate request: ${updateError.message}`,
+    };
+  }
+
+  try {
+    const adminClient = createAdminClient();
+    if (adminClient) {
+      await adminClient.from("audit_logs").insert({
+        actor_id: user.id,
+        action: "certificate_resubmitted",
+        entity: "service_requests",
+        entity_id: requestId,
+        old_status: "returned",
+        new_status: "under_review",
+        metadata: {
+          entry_count: payloadResult.entryCount,
+          document_reuploaded: hasNewDocument,
+        },
+      });
+    }
+  } catch {
+    // Non-fatal: status trigger already logs returned -> under_review
+  }
+
+  revalidatePath("/home");
+  revalidatePath("/ticket");
+  revalidatePath("/staff");
+  revalidatePath("/staff/requests");
+  revalidatePath(`/staff/requests/${requestId}`);
+  revalidatePath("/staff/audit-logs");
+
+  return {
+    success: true,
+    requestId,
+    message: hasNewDocument
+      ? "Corrections and replacement document submitted! Your request is back Under Review."
+      : "Updated certificate details submitted! Your request is back Under Review.",
+  };
+}
+
 export async function resubmitReturnedMassIntentionAction(rawInput: {
   requestId: string;
   items: MassIntentionItemInput[];

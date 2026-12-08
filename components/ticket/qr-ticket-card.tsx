@@ -7,6 +7,7 @@ import {
   Check,
   Clock,
   Copy,
+  Download,
   Printer,
   QrCode,
   ShieldCheck,
@@ -41,6 +42,7 @@ export function QrTicketCard({
   requesterName,
 }: QrTicketCardProps): React.ReactElement {
   const [copied, setCopied] = React.useState(false);
+  const [downloaded, setDownloaded] = React.useState(false);
 
   const handleCopyCode = async () => {
     try {
@@ -50,6 +52,17 @@ export function QrTicketCard({
     } catch {
       // Clipboard may be unavailable in insecure contexts
     }
+  };
+
+  const handleDownloadQr = () => {
+    const link = document.createElement("a");
+    link.href = qrDataUrl;
+    link.download = `ParoKonek-QR-${ticketCode}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setDownloaded(true);
+    window.setTimeout(() => setDownloaded(false), 2000);
   };
 
   const handlePrint = () => {
@@ -200,6 +213,24 @@ export function QrTicketCard({
                 <>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Copy Ticket Code</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadQr}
+              className="pk-press inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {downloaded ? (
+                <span className="pk-badge-pop inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                  <span>Saved PNG</span>
+                </span>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Download QR</span>
                 </>
               )}
             </button>
