@@ -52,6 +52,8 @@ export interface StaffQueueItem {
   requesterEmail: string | null;
   requesterContact: string | null;
   subjectName: string;
+  allSubjectNames?: string;
+  certificateCount?: number;
   purpose: string;
   intentionType: string;
   intentionNames: string;
@@ -166,7 +168,7 @@ export function StaffRequestQueue({
       }
 
       const payloadTarget = isCertificateServiceType(item.serviceType)
-        ? item.subjectName
+        ? item.allSubjectNames || item.subjectName
         : item.intentionNames;
 
       return (

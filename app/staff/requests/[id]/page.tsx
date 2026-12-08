@@ -34,16 +34,17 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/utils/roles";
 import {
+  extractDocumentSlotKey,
   format24hTimeTo12h,
   formatIntentionTypeLabel,
   formatManilaTimestamp,
   formatQueueStatus,
   formatRequestStatus,
   formatServiceTypeLabel,
-  getCertificateDetailPairs,
   getDocumentApprovalBlockReason,
   isCertificateServiceType,
   QUEUE_STATUS_BADGE,
+  readCertificateEntries,
   readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
   resolveRequesterInfo,
@@ -270,8 +271,8 @@ export default async function StaffRequestDetailPage({
           })
       : [];
 
-  const certificateDetails = isCertificateServiceType(request.service_type)
-    ? getCertificateDetailPairs(request.service_type, request.form_payload)
+  const certificateEntries = isCertificateServiceType(request.service_type)
+    ? readCertificateEntries(request.service_type, request.form_payload)
     : [];
 
   const documentItems: StaffDocumentItem[] = rawDocs.map((doc) => ({
@@ -452,21 +453,59 @@ export default async function StaffRequestDetailPage({
             </div>
 
             {isCertificateServiceType(request.service_type) ? (
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                {certificateDetails.map((pair) => (
-                  <div
-                    key={pair.label}
-                    className={pair.fullWidth ? "sm:col-span-2" : undefined}
-                  >
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      {pair.label}
-                    </dt>
-                    <dd className="mt-0.5 text-sm font-medium text-foreground">
-                      {pair.value}
-                    </dd>
+              <div className="mt-4 space-y-4">
+                {certificateEntries.length > 1 && (
+                  <div className="inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                    <span>
+                      {certificateEntries.length} Certificates (Grouped Request)
+                    </span>
                   </div>
-                ))}
-              </dl>
+                )}
+
+                {certificateEntries.length > 1 ? (
+                  certificateEntries.map((entry, idx) => (
+                    <div
+                      key={`${request.id}-cert-detail-${idx}`}
+                      className="rounded-xl border border-border bg-muted/20 p-4"
+                    >
+                      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-primary">
+                        Certificate #{idx + 1} — {entry.subjectName}
+                      </p>
+                      <dl className="grid gap-4 sm:grid-cols-2">
+                        {entry.pairs.map((pair) => (
+                          <div
+                            key={`${idx}-${pair.label}`}
+                            className={pair.fullWidth ? "sm:col-span-2" : undefined}
+                          >
+                            <dt className="text-xs font-medium text-muted-foreground">
+                              {pair.label}
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-medium text-foreground">
+                              {pair.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))
+                ) : (
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    {(certificateEntries[0]?.pairs ?? []).map((pair) => (
+                      <div
+                        key={pair.label}
+                        className={pair.fullWidth ? "sm:col-span-2" : undefined}
+                      >
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          {pair.label}
+                        </dt>
+                        <dd className="mt-0.5 text-sm font-medium text-foreground">
+                          {pair.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
             ) : (
               <div className="mt-4 space-y-4">
                 {resolvedIntentionEntries.length > 1 && (
@@ -582,17 +621,33 @@ export default async function StaffRequestDetailPage({
                   : "No uploaded files attached to this request."}
               </div>
             ) : (
-              <div className="space-y-4">
-                {documentItems.map((doc, idx) => (
-                  <DocumentReviewCard
-                    key={doc.id}
-                    doc={doc}
-                    canReview={canReview}
-                    isLatest={idx === documentItems.length - 1}
-                    showUploadOrderBadge={documentItems.length > 1}
-                  />
-                ))}
-              </div>
+              (() => {
+                const slotDocIds = new Map<string, string[]>();
+                for (const doc of documentItems) {
+                  const slotKey = extractDocumentSlotKey(doc.label);
+                  const list = slotDocIds.get(slotKey) ?? [];
+                  list.push(doc.id);
+                  slotDocIds.set(slotKey, list);
+                }
+
+                return (
+                  <div className="space-y-4">
+                    {documentItems.map((doc) => {
+                      const idsForSlot =
+                        slotDocIds.get(extractDocumentSlotKey(doc.label)) ?? [];
+                      return (
+                        <DocumentReviewCard
+                          key={doc.id}
+                          doc={doc}
+                          canReview={canReview}
+                          isLatest={idsForSlot[idsForSlot.length - 1] === doc.id}
+                          showUploadOrderBadge={idsForSlot.length > 1}
+                        />
+                      );
+                    })}
+                  </div>
+                );
+              })()
             )}
           </section>
         </div>

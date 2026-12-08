@@ -13,6 +13,7 @@ import { PublicHeader } from "@/components/public-header";
 import { SiteFooter } from "@/components/site-footer";
 import { OpenAuthButton } from "@/components/auth/open-auth-button";
 import { AnnouncementCoverImage } from "@/components/announcements/announcement-cover-image";
+import { ExpandableAnnouncementBody } from "@/components/announcements/expandable-announcement-body";
 import {
   OTHER_PARISH_SERVICES,
   PARISH_INFO,
@@ -441,9 +442,11 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                             <h3 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
                               {lead.title}
                             </h3>
-                            <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-                              {lead.body}
-                            </p>
+                            <ExpandableAnnouncementBody
+                              body={lead.body}
+                              clampLines={4}
+                              className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base"
+                            />
                           </div>
                         </div>
                       ) : (
@@ -465,9 +468,11 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                           <h3 className="font-display text-xl font-bold text-card-foreground sm:text-2xl">
                             {lead.title}
                           </h3>
-                          <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-                            {lead.body}
-                          </p>
+                          <ExpandableAnnouncementBody
+                            body={lead.body}
+                            clampLines={4}
+                            className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base"
+                          />
                         </div>
                       )}
                     </article>
@@ -513,9 +518,11 @@ export default async function LandingPage(): Promise<React.ReactElement> {
                                 <h3 className="font-display text-lg font-bold text-card-foreground">
                                   {item.title}
                                 </h3>
-                                <p className="text-sm leading-relaxed text-muted-foreground">
-                                  {item.body}
-                                </p>
+                                <ExpandableAnnouncementBody
+                                  body={item.body}
+                                  clampLines={3}
+                                  className="text-sm leading-relaxed text-muted-foreground"
+                                />
                               </div>
                             </div>
                           </article>

@@ -60,3 +60,59 @@ export function isValidFullName(
 
   return true;
 }
+
+export const MULTI_PERSON_NAME_ERROR_MESSAGE =
+  "Names may only contain letters, spaces, periods (.), hyphens (-), apostrophes ('), commas (,), ampersands (&), and plus signs (+).";
+
+const DISALLOWED_MULTI_NAME_CHARS_REGEX = /[^\p{L}\s.'\u2019,+&\r\n-]/gu;
+const ALLOWED_MULTI_NAME_REGEX = /^[\p{L}\s.'\u2019,+&\r\n-]+$/u;
+
+/**
+ * Strips digits, asterisks, and other disallowed symbols from multi-person
+ * name fields (e.g., Mass Intention names or Confirmation sponsors) while
+ * permitting commas, ampersands, and plus prefixes for departed souls.
+ */
+export function sanitizeMultiPersonNameInput(raw: string): string {
+  return raw.replace(DISALLOWED_MULTI_NAME_CHARS_REGEX, "");
+}
+
+/**
+ * Trims edges and collapses repeated horizontal spaces in multi-person
+ * name text while preserving intentional single/double line breaks.
+ */
+export function normalizeMultiPersonNames(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[ \t]+/g, " ")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * Validates multi-person name lists: disallows digits/symbols outside valid
+ * name punctuation and list separators, requires at least 2 Unicode letters.
+ */
+export function isValidMultiPersonNames(
+  raw: string,
+  maxLength: number = 300
+): boolean {
+  const value = normalizeMultiPersonNames(raw);
+  if (value.length < FULL_NAME_MIN_LENGTH || value.length > maxLength) {
+    return false;
+  }
+
+  if (!ALLOWED_MULTI_NAME_REGEX.test(value)) {
+    return false;
+  }
+
+  const letterCount = (value.match(SINGLE_LETTER_REGEX) ?? []).length;
+  if (letterCount < 2) {
+    return false;
+  }
+
+  if (CONSECUTIVE_PUNCT_REGEX.test(value)) {
+    return false;
+  }
+
+  return true;
+}

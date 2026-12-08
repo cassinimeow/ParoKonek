@@ -7,14 +7,16 @@ import {
   RequestHistoryList,
   type RequestHistoryItem,
 } from "@/components/ticket/request-history-list";
+import { CancelPendingButton } from "@/components/ticket/request-actions";
 import {
-  CancelPendingButton,
-  ResubmitDocumentForm,
-} from "@/components/ticket/request-actions";
+  ResubmitCertificateForm,
+  type ExistingCertificateDocItem,
+} from "@/components/ticket/resubmit-certificate-form";
 import {
   ResubmitMassIntentionForm,
   type InitialMassIntentionEntry,
 } from "@/components/ticket/resubmit-mass-intention-form";
+import type { CertificateServiceType } from "@/lib/actions/requests";
 import type { MassScheduleOption } from "@/components/services/mass-intention-form";
 import { getCurrentHeaderUser } from "@/lib/supabase/auth-user";
 import { fetchServiceSettingsMap } from "@/lib/supabase/parish-data";
@@ -25,6 +27,7 @@ import {
   formatServiceTypeLabel,
   isCertificateServiceType,
   isTicketPastValidUntil,
+  readCertificateEntries,
   readCertificateSubjectName,
   readMassIntentionEntries,
   REQUEST_STATUS_BADGE,
@@ -86,12 +89,18 @@ export default async function TicketPage({
   const returnedMassIntentionIds = activeRequests
     .filter((r) => r.status === "returned" && r.service_type === "mass_intention")
     .map((r) => r.id);
+  const returnedCertificateIds = activeRequests
+    .filter(
+      (r) => r.status === "returned" && isCertificateServiceType(r.service_type)
+    )
+    .map((r) => r.id);
 
   let schedulesForResubmit: MassScheduleOption[] = [];
   const closedDatesMap: Record<string, string> = {};
   let massLeadDays = 2;
   const todayIso = getManilaTodayIso();
   const activeItemsByRequestId = new Map<string, MassIntentionItemRow[]>();
+  const existingDocsByRequestId = new Map<string, ExistingCertificateDocItem[]>();
 
   if (supabase && returnedMassIntentionIds.length > 0) {
     const [schedulesRes, closedRes, settingsMap, intentionItemsRes] =
@@ -102,6 +111,7 @@ export default async function TicketPage({
             "id, day_of_week, mass_time, label, language, intention_capacity"
           )
           .eq("is_active", true)
+          .is("archived_at", null)
           .order("day_of_week")
           .order("mass_time"),
         supabase
@@ -127,6 +137,24 @@ export default async function TicketPage({
       const list = activeItemsByRequestId.get(item.request_id) ?? [];
       list.push(item);
       activeItemsByRequestId.set(item.request_id, list);
+    }
+  }
+
+  if (supabase && returnedCertificateIds.length > 0) {
+    const { data: docRows } = await supabase
+      .from("request_documents")
+      .select("id, request_id, file_name, review_status")
+      .in("request_id", returnedCertificateIds)
+      .order("uploaded_at", { ascending: true });
+
+    for (const doc of docRows ?? []) {
+      const list = existingDocsByRequestId.get(doc.request_id) ?? [];
+      list.push({
+        id: doc.id,
+        fileName: doc.file_name,
+        reviewStatus: doc.review_status,
+      });
+      existingDocsByRequestId.set(doc.request_id, list);
     }
   }
 
@@ -331,6 +359,39 @@ export default async function TicketPage({
                     )}
                   </ol>
 
+                  {isCertificateServiceType(req.service_type) && (() => {
+                    const certEntries = readCertificateEntries(
+                      req.service_type,
+                      req.form_payload
+                    );
+                    if (certEntries.length === 0) return null;
+                    return (
+                      <div className="print:hidden space-y-2 rounded-lg border border-border bg-muted/35 p-3.5 text-xs">
+                        <p className="font-semibold text-foreground">
+                          {certEntries.length > 1
+                            ? `Requested Certificates (${certEntries.length})`
+                            : "Requested Certificate"}
+                        </p>
+                        <ul className="space-y-1.5">
+                          {certEntries.map((entry, idx) => (
+                            <li
+                              key={`${req.id}-cert-${idx}`}
+                              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0"
+                            >
+                              <span className="font-medium text-foreground">
+                                {certEntries.length > 1 ? `#${idx + 1} · ` : ""}
+                                {entry.subjectName}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                Purpose: {entry.purpose}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
+
                   {req.service_type === "mass_intention" && (() => {
                     const entries = readMassIntentionEntries(req.form_payload, {
                       massDate: req.mass_date,
@@ -454,7 +515,15 @@ export default async function TicketPage({
                           closedDatesMap={closedDatesMap}
                         />
                       ) : (
-                        <ResubmitDocumentForm requestId={req.id} />
+                        <ResubmitCertificateForm
+                          requestId={req.id}
+                          serviceType={req.service_type as CertificateServiceType}
+                          initialPayload={req.form_payload}
+                          todayIso={todayIso}
+                          existingDocuments={
+                            existingDocsByRequestId.get(req.id) ?? []
+                          }
+                        />
                       )}
                     </div>
                   )}

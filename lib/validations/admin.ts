@@ -62,7 +62,11 @@ export const announcementUpdateSchema = z.object({
 export type AnnouncementUpdateInput = z.infer<typeof announcementUpdateSchema>;
 
 export const massScheduleInputSchema = z.object({
-  dayOfWeek: z.number().int().min(0).max(6),
+  dayOfWeek: z
+    .number()
+    .int("Please select a valid day of the week.")
+    .min(0, "Please select a valid day of the week.")
+    .max(6, "Please select a valid day of the week."),
   massTime: z
     .string()
     .trim()
@@ -71,15 +75,23 @@ export const massScheduleInputSchema = z.object({
     .string()
     .trim()
     .min(2, "Label must be at least 2 characters.")
-    .max(80, "Label cannot exceed 80 characters."),
+    .max(80, "Label cannot exceed 80 characters.")
+    .refine(
+      (value) => /\p{L}/u.test(value),
+      "Label must include descriptive letters (e.g., Tagalog Mass)."
+    ),
   language: z
     .string()
     .trim()
     .min(2, "Language must be at least 2 characters.")
-    .max(40, "Language cannot exceed 40 characters."),
+    .max(40, "Language cannot exceed 40 characters.")
+    .refine(
+      (value) => /^[\p{L}\s/-]+$/u.test(value) && /\p{L}/u.test(value),
+      "Language may only contain letters, spaces, hyphens, or slashes."
+    ),
   intentionCapacity: z
     .number()
-    .int()
+    .int("Intention capacity must be a whole number.")
     .min(1, "Intention capacity must be at least 1.")
     .max(200, "Intention capacity cannot exceed 200."),
   isActive: z.boolean(),
@@ -92,6 +104,15 @@ export const massScheduleUpdateSchema = massScheduleInputSchema.extend({
 });
 
 export type MassScheduleUpdateInput = z.infer<typeof massScheduleUpdateSchema>;
+
+export const archiveMassScheduleSchema = z.object({
+  id: z.string().uuid("Invalid mass schedule identifier."),
+  archive: z.boolean(),
+});
+
+export type ArchiveMassScheduleInput = z.infer<
+  typeof archiveMassScheduleSchema
+>;
 
 export const officeHourDaySchema = z
   .object({

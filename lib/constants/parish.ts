@@ -142,6 +142,23 @@ export const PURPOSE_PRESET_OPTIONS = [
 
 export const PURPOSE_OTHER_VALUE = "__other__";
 
+export const GOVERNMENT_ID_TYPE_OPTIONS = [
+  "Philippine National ID (PhilSys)",
+  "Philippine Passport",
+  "Driver's License (LTO)",
+  "UMID / SSS / GSIS ID",
+  "PRC Professional ID",
+  "Postal ID",
+  "Voter's ID / COMELEC Certification",
+  "Senior Citizen ID / OSCA ID",
+  "PWD ID",
+  "PhilHealth / Pag-IBIG / TIN ID",
+  "School ID (for students / minors)",
+  "Barangay ID / Residency Certificate",
+] as const;
+
+export const GOVERNMENT_ID_OTHER_VALUE = "__other__";
+
 export const ALL_PARISH_SERVICES: readonly ParishServiceCatalogItem[] = [
   {
     serviceType: "baptismal_cert",

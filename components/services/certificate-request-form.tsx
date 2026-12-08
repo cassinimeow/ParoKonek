@@ -3,64 +3,38 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Controller, useForm, type FieldErrors, type Resolver } from "react-hook-form";
-import { AlertCircle, ArrowLeft, FileText, Loader2, Upload, X } from "lucide-react";
-import { DatePickerField } from "@/components/date-picker-field";
-import { PurposeSelectField } from "@/components/purpose-select-field";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
+import {
+  AlertCircle,
+  ArrowLeft,
+  FileText,
+  Loader2,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { IdTypeSelectField } from "@/components/id-type-select-field";
+import {
+  CertificateEntryFields,
+  createCertificateBatchResolver,
+  type CertificateBatchFormValues,
+} from "@/components/services/certificate-entry-fields";
 import {
   submitCertificateRequestAction,
   type CertificateServiceType,
 } from "@/lib/actions/requests";
 import { getParishServiceByType } from "@/lib/constants/parish";
 import {
-  baptismalRequestSchema,
-  confirmationRequestSchema,
-  firstCommunionRequestSchema,
-  goodMoralRequestSchema,
-  NO_RECORD_SCOPE_OPTIONS,
-  noRecordRequestSchema,
-  PERMISSION_SACRAMENT_OPTIONS,
-  permissionRequestSchema,
+  uploadCertificateFilesToStorage,
+  type PendingCertificateFileUpload,
+} from "@/lib/supabase/client-document-upload";
+import {
+  createDefaultCertificateEntry,
+  MAX_CERTIFICATE_ITEMS,
   validateDocumentFile,
+  type CertificateFormEntry,
 } from "@/lib/validations/requests";
-
-interface CertificateFormValues {
-  baptizedFullName: string;
-  approximateBaptismDate: string;
-  subjectFullName: string;
-  sacramentDate: string;
-  schoolOrProgram: string;
-  sponsorNames: string;
-  birthDate: string;
-  parishAddress: string;
-  yearsInParish: string;
-  targetSacrament: string;
-  receivingParish: string;
-  targetDate: string;
-  recordScope: string;
-  fatherName: string;
-  motherName: string;
-  purpose: string;
-}
-
-const DEFAULT_VALUES: CertificateFormValues = {
-  baptizedFullName: "",
-  approximateBaptismDate: "",
-  subjectFullName: "",
-  sacramentDate: "",
-  schoolOrProgram: "",
-  sponsorNames: "",
-  birthDate: "",
-  parishAddress: "",
-  yearsInParish: "",
-  targetSacrament: PERMISSION_SACRAMENT_OPTIONS[0],
-  receivingParish: "",
-  targetDate: "",
-  recordScope: NO_RECORD_SCOPE_OPTIONS[0],
-  fatherName: "",
-  motherName: "",
-  purpose: "",
-};
 
 function getTodayManilaIsoClient(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -71,45 +45,29 @@ function getTodayManilaIsoClient(): string {
   }).format(new Date());
 }
 
-function getSchemaForServiceType(serviceType: CertificateServiceType) {
-  switch (serviceType) {
-    case "baptismal_cert":
-      return baptismalRequestSchema;
-    case "first_communion_cert":
-      return firstCommunionRequestSchema;
-    case "confirmation_cert":
-      return confirmationRequestSchema;
-    case "good_moral_cert":
-      return goodMoralRequestSchema;
-    case "permission_cert":
-      return permissionRequestSchema;
-    case "no_record_cert":
-      return noRecordRequestSchema;
-  }
-}
-
-function createCertificateResolver(
-  serviceType: CertificateServiceType
-): Resolver<CertificateFormValues> {
-  const schema = getSchemaForServiceType(serviceType);
-  return async (values) => {
-    const parsed = schema.safeParse(values);
-    if (parsed.success) {
-      return { values, errors: {} };
-    }
-    const errors: FieldErrors<CertificateFormValues> = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0];
-      if (typeof key === "string" && !(key in errors)) {
-        const fieldKey = key as keyof CertificateFormValues;
-        errors[fieldKey] = {
-          type: issue.code,
-          message: issue.message,
-        };
-      }
-    }
-    return { values: {}, errors };
-  };
+function hasTypedEntryContent(
+  entry: CertificateFormEntry | undefined,
+  hasFile: boolean
+): boolean {
+  if (hasFile) return true;
+  if (!entry) return false;
+  return Boolean(
+    entry.baptizedFullName.trim() ||
+      entry.approximateBaptismDate.trim() ||
+      entry.subjectFullName.trim() ||
+      entry.sacramentDate.trim() ||
+      entry.schoolOrProgram.trim() ||
+      entry.sponsorNames.trim() ||
+      entry.birthDate.trim() ||
+      entry.parishAddress.trim() ||
+      entry.yearsInParish.trim() ||
+      entry.receivingParish.trim() ||
+      entry.targetDate.trim() ||
+      entry.fatherName.trim() ||
+      entry.motherName.trim() ||
+      entry.purpose.trim() ||
+      entry.idType.trim()
+  );
 }
 
 interface CertificateRequestFormProps {
@@ -122,12 +80,22 @@ export function CertificateRequestForm({
   displayName,
 }: CertificateRequestFormProps): React.ReactElement {
   const router = useRouter();
-  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
-  const [fileError, setFileError] = React.useState<string | null>(null);
+  const [filesByFieldId, setFilesByFieldId] = React.useState<
+    Record<string, File | null>
+  >({});
+  const [fileErrorsByFieldId, setFileErrorsByFieldId] = React.useState<
+    Record<string, string | null>
+  >({});
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [isUploadingFiles, setIsUploadingFiles] = React.useState(false);
   const [isRedirecting, setIsRedirecting] = React.useState(false);
+  const [confirmRemoveIdx, setConfirmRemoveIdx] = React.useState<number | null>(
+    null
+  );
   const redirectTimerRef = React.useRef<number | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const fileInputRefs = React.useRef<Record<string, HTMLInputElement | null>>(
+    {}
+  );
 
   React.useEffect(() => {
     return () => {
@@ -142,88 +110,142 @@ export function CertificateRequestForm({
   const buttonLabel = displayName ?? serviceMeta.shortLabel;
 
   const resolver = React.useMemo(
-    () => createCertificateResolver(serviceType),
+    () => createCertificateBatchResolver(serviceType),
     [serviceType]
   );
 
-  const form = useForm<CertificateFormValues>({
+  const form = useForm<CertificateBatchFormValues>({
     resolver,
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: {
+      entries: [createDefaultCertificateEntry()],
+    },
   });
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "entries",
+  });
+
+  const watchedEntries = form.watch("entries");
+
+  const handleAddCertificate = () => {
+    if (fields.length >= MAX_CERTIFICATE_ITEMS) return;
+    append(createDefaultCertificateEntry());
+  };
+
+  const handleRemoveCertificate = (index: number, fieldId: string) => {
+    remove(index);
+    setConfirmRemoveIdx(null);
+    setFilesByFieldId((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+    setFileErrorsByFieldId((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+    delete fileInputRefs.current[fieldId];
+  };
+
+  const handleFileChange = (
+    fieldId: string,
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0] ?? null;
     if (!file) {
-      setSelectedFile(null);
-      setFileError(null);
+      setFilesByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+      setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: null }));
       return;
     }
 
     const err = validateDocumentFile(file);
     if (err) {
-      setSelectedFile(null);
-      setFileError(err);
+      setFilesByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+      setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: err }));
       return;
     }
 
-    setFileError(null);
-    setSelectedFile(file);
+    setFilesByFieldId((prev) => ({ ...prev, [fieldId]: file }));
+    setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: null }));
   };
 
-  const onSubmit = async (values: CertificateFormValues) => {
+  const clearEntryFile = (fieldId: string) => {
+    setFilesByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+    setFileErrorsByFieldId((prev) => ({ ...prev, [fieldId]: null }));
+    const input = fileInputRefs.current[fieldId];
+    if (input) input.value = "";
+  };
+
+  const onSubmit = async (values: CertificateBatchFormValues) => {
     setServerError(null);
-    if (!selectedFile) {
-      setFileError("Please attach a valid government ID (JPG, PNG, or PDF).");
+
+    const nextFileErrors: Record<string, string | null> = {};
+    const uploadsToRun: PendingCertificateFileUpload[] = [];
+    let hasValidationError = false;
+
+    fields.forEach((field, index) => {
+      const entry = values.entries[index];
+      const file = filesByFieldId[field.id] ?? null;
+      const trimmedIdType = (entry?.idType ?? "").trim();
+
+      if (index === 0 && !file) {
+        nextFileErrors[field.id] =
+          "Please attach a valid government ID for Certificate #1 (JPG, PNG, or PDF).";
+        hasValidationError = true;
+      }
+
+      if (index === 0 || Boolean(file)) {
+        if (trimmedIdType.length < 2) {
+          form.setError(`entries.${index}.idType`, {
+            type: "manual",
+            message:
+              index === 0
+                ? "Please select or specify the valid ID type."
+                : `Please select or specify the ID type for Certificate #${index + 1}.`,
+          });
+          hasValidationError = true;
+        }
+      }
+
+      if (file) {
+        const fileErr = validateDocumentFile(file);
+        if (fileErr) {
+          nextFileErrors[field.id] = fileErr;
+          hasValidationError = true;
+        } else if (trimmedIdType.length >= 2) {
+          uploadsToRun.push({
+            entryIndex: index,
+            idType: trimmedIdType,
+            file,
+          });
+        }
+      }
+    });
+
+    if (hasValidationError) {
+      setFileErrorsByFieldId((prev) => ({ ...prev, ...nextFileErrors }));
       return;
-    }
-
-    const formData = new FormData();
-    formData.set("purpose", values.purpose);
-    formData.set("document", selectedFile);
-
-    switch (serviceType) {
-      case "baptismal_cert":
-        formData.set("baptizedFullName", values.baptizedFullName);
-        formData.set("approximateBaptismDate", values.approximateBaptismDate);
-        formData.set("fatherName", values.fatherName);
-        formData.set("motherName", values.motherName);
-        break;
-      case "first_communion_cert":
-        formData.set("subjectFullName", values.subjectFullName);
-        formData.set("sacramentDate", values.sacramentDate);
-        formData.set("schoolOrProgram", values.schoolOrProgram);
-        formData.set("fatherName", values.fatherName);
-        formData.set("motherName", values.motherName);
-        break;
-      case "confirmation_cert":
-        formData.set("subjectFullName", values.subjectFullName);
-        formData.set("sacramentDate", values.sacramentDate);
-        formData.set("sponsorNames", values.sponsorNames);
-        formData.set("fatherName", values.fatherName);
-        formData.set("motherName", values.motherName);
-        break;
-      case "good_moral_cert":
-        formData.set("subjectFullName", values.subjectFullName);
-        formData.set("birthDate", values.birthDate);
-        formData.set("parishAddress", values.parishAddress);
-        formData.set("yearsInParish", values.yearsInParish);
-        break;
-      case "permission_cert":
-        formData.set("subjectFullName", values.subjectFullName);
-        formData.set("targetSacrament", values.targetSacrament);
-        formData.set("receivingParish", values.receivingParish);
-        formData.set("targetDate", values.targetDate);
-        break;
-      case "no_record_cert":
-        formData.set("subjectFullName", values.subjectFullName);
-        formData.set("recordScope", values.recordScope);
-        formData.set("birthDate", values.birthDate);
-        formData.set("fatherName", values.fatherName);
-        formData.set("motherName", values.motherName);
-        break;
     }
 
     try {
+      setIsUploadingFiles(true);
+      const uploadResult = await uploadCertificateFilesToStorage(uploadsToRun);
+      setIsUploadingFiles(false);
+
+      if (!uploadResult.ok) {
+        setServerError(uploadResult.message);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.set("entriesJson", JSON.stringify(values.entries));
+      formData.set(
+        "uploadedDocumentsJson",
+        JSON.stringify(uploadResult.documents)
+      );
+
       const result = await submitCertificateRequestAction(serviceType, formData);
       if (!result.success) {
         setServerError(result.message);
@@ -241,29 +263,30 @@ export function CertificateRequestForm({
         }
       }, 1500);
     } catch {
+      setIsUploadingFiles(false);
       setIsRedirecting(false);
       setServerError(
-        "Upload failed before reaching the server. Please make sure your ID file is 5 MB or smaller and try again."
+        "Upload failed before reaching the server. Please make sure each ID file is 5 MB or smaller and try again."
       );
     }
   };
 
-  const isBusy = form.formState.isSubmitting || isRedirecting;
-  const errors = form.formState.errors;
-
-  const inputClass = (hasError: boolean) =>
-    `min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
-      hasError ? "border-destructive" : "border-input"
-    }`;
+  const isBusy =
+    form.formState.isSubmitting || isUploadingFiles || isRedirecting;
+  const attachedCount = fields.filter((f) => Boolean(filesByFieldId[f.id])).length;
+  const rootEntriesError =
+    form.formState.errors.entries && "message" in form.formState.errors.entries
+      ? form.formState.errors.entries.message
+      : undefined;
 
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
       noValidate
       data-submitting={isBusy ? "true" : undefined}
-      className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6"
+      className="space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <Link
           href="/services"
           className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -272,7 +295,8 @@ export function CertificateRequestForm({
           <span>Back to Services</span>
         </Link>
         <span>
-          Fields marked <span className="text-destructive">*</span> are required · Fees settled at the counter
+          Fields marked <span className="text-destructive">*</span> are required
+          {" · "}Fees settled at the counter
         </span>
       </div>
 
@@ -289,630 +313,254 @@ export function CertificateRequestForm({
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {/* BAPTISMAL CERTIFICATE FIELDS */}
-        {serviceType === "baptismal_cert" && (
-          <>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="baptizedFullName"
-                className="block text-xs font-semibold"
-              >
-                Full Name of Baptized Person{" "}
-                <span className="text-destructive" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="baptizedFullName"
-                type="text"
-                autoComplete="name"
-                required
-                placeholder="e.g., Maria Clara Santos"
-                aria-invalid={Boolean(errors.baptizedFullName) || undefined}
-                aria-describedby={
-                  errors.baptizedFullName ? "baptizedFullName-error" : undefined
-                }
-                {...form.register("baptizedFullName")}
-                className={inputClass(Boolean(errors.baptizedFullName))}
-              />
-              {errors.baptizedFullName && (
-                <p id="baptizedFullName-error" className="text-xs text-destructive">
-                  {errors.baptizedFullName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="approximateBaptismDate"
-                className="block text-xs font-semibold"
-              >
-                Date or Approximate Month / Year of Baptism{" "}
-                <span className="text-destructive" aria-hidden="true">*</span>
-              </label>
-              <Controller
-                control={form.control}
-                name="approximateBaptismDate"
-                render={({ field }) => (
-                  <DatePickerField
-                    id="approximateBaptismDate"
-                    name="approximateBaptismDate"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    maxDateIso={todayIso}
-                    allowApproximateMonthYear
-                    placeholder="Select exact date or month / year"
-                    ariaInvalid={Boolean(errors.approximateBaptismDate)}
-                    ariaDescribedBy={
-                      errors.approximateBaptismDate
-                        ? "approximateBaptismDate-error"
-                        : undefined
-                    }
-                  />
-                )}
-              />
-              {errors.approximateBaptismDate && (
-                <p
-                  id="approximateBaptismDate-error"
-                  className="text-xs text-destructive"
-                >
-                  {errors.approximateBaptismDate.message}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* 1ST COMMUNION & CONFIRMATION COMMON SUBJECT + SACRAMENT DATE */}
-        {(serviceType === "first_communion_cert" ||
-          serviceType === "confirmation_cert") && (
-          <>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="subjectFullName"
-                className="block text-xs font-semibold"
-              >
-                {serviceType === "first_communion_cert"
-                  ? "Full Name of Communicant"
-                  : "Full Name of Confirmed Person"}
-              </label>
-              <input
-                id="subjectFullName"
-                type="text"
-                autoComplete="name"
-                placeholder="e.g., Juan Carlo Dela Cruz"
-                aria-invalid={Boolean(errors.subjectFullName) || undefined}
-                {...form.register("subjectFullName")}
-                className={inputClass(Boolean(errors.subjectFullName))}
-              />
-              {errors.subjectFullName && (
-                <p className="text-xs text-destructive">
-                  {errors.subjectFullName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="sacramentDate"
-                className="block text-xs font-semibold"
-              >
-                {serviceType === "first_communion_cert"
-                  ? "Date or Approximate Month / Year of 1st Communion"
-                  : "Date or Approximate Month / Year of Confirmation (Kumpil)"}
-              </label>
-              <Controller
-                control={form.control}
-                name="sacramentDate"
-                render={({ field }) => (
-                  <DatePickerField
-                    id="sacramentDate"
-                    name="sacramentDate"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    maxDateIso={todayIso}
-                    allowApproximateMonthYear
-                    placeholder="Select exact date or month / year"
-                    ariaInvalid={Boolean(errors.sacramentDate)}
-                  />
-                )}
-              />
-              {errors.sacramentDate && (
-                <p className="text-xs text-destructive">
-                  {errors.sacramentDate.message}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* GOOD MORAL FIELDS */}
-        {serviceType === "good_moral_cert" && (
-          <>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="subjectFullName"
-                className="block text-xs font-semibold"
-              >
-                Full Name of Parishioner
-              </label>
-              <input
-                id="subjectFullName"
-                type="text"
-                autoComplete="name"
-                placeholder="e.g., Ana Marie Villanueva"
-                aria-invalid={Boolean(errors.subjectFullName) || undefined}
-                {...form.register("subjectFullName")}
-                className={inputClass(Boolean(errors.subjectFullName))}
-              />
-              {errors.subjectFullName && (
-                <p className="text-xs text-destructive">
-                  {errors.subjectFullName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="birthDate" className="block text-xs font-semibold">
-                Date of Birth
-              </label>
-              <Controller
-                control={form.control}
-                name="birthDate"
-                render={({ field }) => (
-                  <DatePickerField
-                    id="birthDate"
-                    name="birthDate"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    maxDateIso={todayIso}
-                    placeholder="Select date of birth"
-                    ariaInvalid={Boolean(errors.birthDate)}
-                  />
-                )}
-              />
-              {errors.birthDate && (
-                <p className="text-xs text-destructive">
-                  {errors.birthDate.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="yearsInParish"
-                className="block text-xs font-semibold"
-              >
-                Years in Parish{" "}
-                <span className="font-normal text-muted-foreground">
-                  (Optional)
-                </span>
-              </label>
-              <input
-                id="yearsInParish"
-                type="text"
-                placeholder="e.g., 5 years, Since 2018"
-                aria-invalid={Boolean(errors.yearsInParish) || undefined}
-                {...form.register("yearsInParish")}
-                className={inputClass(Boolean(errors.yearsInParish))}
-              />
-              {errors.yearsInParish && (
-                <p className="text-xs text-destructive">
-                  {errors.yearsInParish.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="parishAddress"
-                className="block text-xs font-semibold"
-              >
-                Current Parish / Barangay Address
-              </label>
-              <input
-                id="parishAddress"
-                type="text"
-                autoComplete="street-address"
-                placeholder="e.g., Brgy. 628, Sta. Mesa, Manila"
-                aria-invalid={Boolean(errors.parishAddress) || undefined}
-                {...form.register("parishAddress")}
-                className={inputClass(Boolean(errors.parishAddress))}
-              />
-              {errors.parishAddress && (
-                <p className="text-xs text-destructive">
-                  {errors.parishAddress.message}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* PARISH PERMISSION LETTER FIELDS */}
-        {serviceType === "permission_cert" && (
-          <>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="subjectFullName"
-                className="block text-xs font-semibold"
-              >
-                Recipient&apos;s Full Name
-              </label>
-              <input
-                id="subjectFullName"
-                type="text"
-                autoComplete="name"
-                placeholder="e.g., Gabriel Luis Mendoza"
-                aria-invalid={Boolean(errors.subjectFullName) || undefined}
-                {...form.register("subjectFullName")}
-                className={inputClass(Boolean(errors.subjectFullName))}
-              />
-              {errors.subjectFullName && (
-                <p className="text-xs text-destructive">
-                  {errors.subjectFullName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="targetSacrament"
-                className="block text-xs font-semibold"
-              >
-                Sacrament Being Permitted
-              </label>
-              <select
-                id="targetSacrament"
-                {...form.register("targetSacrament")}
-                aria-invalid={Boolean(errors.targetSacrament) || undefined}
-                className={inputClass(Boolean(errors.targetSacrament))}
-              >
-                {PERMISSION_SACRAMENT_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-              {errors.targetSacrament && (
-                <p className="text-xs text-destructive">
-                  {errors.targetSacrament.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="targetDate" className="block text-xs font-semibold">
-                Target Sacrament Date
-              </label>
-              <Controller
-                control={form.control}
-                name="targetDate"
-                render={({ field }) => (
-                  <DatePickerField
-                    id="targetDate"
-                    name="targetDate"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    minDateIso={todayIso}
-                    placeholder="Select target date"
-                    ariaInvalid={Boolean(errors.targetDate)}
-                  />
-                )}
-              />
-              {errors.targetDate && (
-                <p className="text-xs text-destructive">
-                  {errors.targetDate.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="receivingParish"
-                className="block text-xs font-semibold"
-              >
-                Receiving / Host Parish Name{" "}
-                <span className="text-destructive" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="receivingParish"
-                type="text"
-                required
-                placeholder="e.g., Minor Basilica of the Black Nazarene (Quiapo Church)"
-                aria-invalid={Boolean(errors.receivingParish) || undefined}
-                aria-describedby={
-                  errors.receivingParish
-                    ? "receivingParish-error receivingParish-hint"
-                    : "receivingParish-hint"
-                }
-                {...form.register("receivingParish")}
-                className={inputClass(Boolean(errors.receivingParish))}
-              />
-              <p id="receivingParish-hint" className="text-xs text-muted-foreground">
-                Name of the parish where the sacrament will be celebrated.
-              </p>
-              {errors.receivingParish && (
-                <p id="receivingParish-error" className="text-xs text-destructive">
-                  {errors.receivingParish.message}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* CERTIFICATE OF NO RECORD FIELDS */}
-        {serviceType === "no_record_cert" && (
-          <>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="subjectFullName"
-                className="block text-xs font-semibold"
-              >
-                Full Name to Certify
-              </label>
-              <input
-                id="subjectFullName"
-                type="text"
-                autoComplete="name"
-                placeholder="e.g., Paolo Miguel Bautista"
-                aria-invalid={Boolean(errors.subjectFullName) || undefined}
-                {...form.register("subjectFullName")}
-                className={inputClass(Boolean(errors.subjectFullName))}
-              />
-              {errors.subjectFullName && (
-                <p className="text-xs text-destructive">
-                  {errors.subjectFullName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="recordScope"
-                className="block text-xs font-semibold"
-              >
-                Record Certification Scope
-              </label>
-              <select
-                id="recordScope"
-                {...form.register("recordScope")}
-                aria-invalid={Boolean(errors.recordScope) || undefined}
-                className={inputClass(Boolean(errors.recordScope))}
-              >
-                {NO_RECORD_SCOPE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-              {errors.recordScope && (
-                <p className="text-xs text-destructive">
-                  {errors.recordScope.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="birthDate" className="block text-xs font-semibold">
-                Date of Birth
-              </label>
-              <Controller
-                control={form.control}
-                name="birthDate"
-                render={({ field }) => (
-                  <DatePickerField
-                    id="birthDate"
-                    name="birthDate"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    maxDateIso={todayIso}
-                    placeholder="Select date of birth"
-                    ariaInvalid={Boolean(errors.birthDate)}
-                  />
-                )}
-              />
-              {errors.birthDate && (
-                <p className="text-xs text-destructive">
-                  {errors.birthDate.message}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* PARENTS' NAMES (Shared by Baptismal, 1st Communion, Confirmation, No Record) */}
-        {(serviceType === "baptismal_cert" ||
-          serviceType === "first_communion_cert" ||
-          serviceType === "confirmation_cert" ||
-          serviceType === "no_record_cert") && (
-          <>
-            <div className="space-y-1.5">
-              <label htmlFor="fatherName" className="block text-xs font-semibold">
-                Father&apos;s Full Name{" "}
-                <span className="text-destructive" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="fatherName"
-                type="text"
-                required
-                placeholder="e.g., Jose Santos"
-                aria-invalid={Boolean(errors.fatherName) || undefined}
-                aria-describedby={errors.fatherName ? "fatherName-error" : undefined}
-                {...form.register("fatherName")}
-                className={inputClass(Boolean(errors.fatherName))}
-              />
-              {errors.fatherName && (
-                <p id="fatherName-error" className="text-xs text-destructive">
-                  {errors.fatherName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="motherName" className="block text-xs font-semibold">
-                Mother&apos;s Full Name (Maiden Name){" "}
-                <span className="text-destructive" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="motherName"
-                type="text"
-                required
-                placeholder="e.g., Elena Reyes"
-                aria-invalid={Boolean(errors.motherName) || undefined}
-                aria-describedby={errors.motherName ? "motherName-error" : undefined}
-                {...form.register("motherName")}
-                className={inputClass(Boolean(errors.motherName))}
-              />
-              {errors.motherName && (
-                <p id="motherName-error" className="text-xs text-destructive">
-                  {errors.motherName.message}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* OPTIONAL FIELDS FOR 1ST COMMUNION & CONFIRMATION */}
-        {serviceType === "first_communion_cert" && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <label
-              htmlFor="schoolOrProgram"
-              className="block text-xs font-semibold"
-            >
-              School or Parish Catechism Program{" "}
-              <span className="font-normal text-muted-foreground">
-                (Optional)
-              </span>
-            </label>
-            <input
-              id="schoolOrProgram"
-              type="text"
-              placeholder="e.g., Sta. Mesa Parochial School or Parish Summer Catechism"
-              aria-invalid={Boolean(errors.schoolOrProgram) || undefined}
-              {...form.register("schoolOrProgram")}
-              className={inputClass(Boolean(errors.schoolOrProgram))}
-            />
-            {errors.schoolOrProgram && (
-              <p className="text-xs text-destructive">
-                {errors.schoolOrProgram.message}
-              </p>
-            )}
-          </div>
-        )}
-
-        {serviceType === "confirmation_cert" && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <label
-              htmlFor="sponsorNames"
-              className="block text-xs font-semibold"
-            >
-              Sponsor(s) / Ninong &amp; Ninang{" "}
-              <span className="font-normal text-muted-foreground">
-                (Optional)
-              </span>
-            </label>
-            <input
-              id="sponsorNames"
-              type="text"
-              placeholder="e.g., Roberto Cruz, Lorna Diaz"
-              aria-invalid={Boolean(errors.sponsorNames) || undefined}
-              {...form.register("sponsorNames")}
-              className={inputClass(Boolean(errors.sponsorNames))}
-            />
-            {errors.sponsorNames && (
-              <p className="text-xs text-destructive">
-                {errors.sponsorNames.message}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* PURPOSE OF REQUEST DROPDOWN + OTHER SPECIFY (Shared by all 6 certificates) */}
-        <div className="space-y-1.5 sm:col-span-2">
-          <label htmlFor="purpose" className="block text-xs font-semibold">
-            Purpose of Request{" "}
-            <span className="text-destructive" aria-hidden="true">*</span>
-          </label>
-          <Controller
-            control={form.control}
-            name="purpose"
-            render={({ field }) => (
-              <PurposeSelectField
-                id="purpose"
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                ariaInvalid={Boolean(errors.purpose)}
-                ariaDescribedBy={errors.purpose ? "purpose-error" : undefined}
-              />
-            )}
+      {rootEntriesError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 p-3.5 text-xs text-foreground"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+            aria-hidden="true"
           />
-          {errors.purpose && (
-            <p id="purpose-error" className="text-xs text-destructive">
-              {errors.purpose.message}
-            </p>
-          )}
+          <span>{rootEntriesError}</span>
         </div>
+      )}
+
+      <div className="space-y-4">
+        {fields.map((field, index) => {
+          const entryErrors = form.formState.errors.entries?.[index];
+          const selectedFile = filesByFieldId[field.id] ?? null;
+          const fileError = fileErrorsByFieldId[field.id] ?? null;
+          const isFirst = index === 0;
+          const idRequired = isFirst || Boolean(selectedFile);
+
+          return (
+            <section
+              key={field.id}
+              aria-label={`Certificate Entry ${index + 1}`}
+              className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-brand px-2 font-mono text-xs font-bold text-brand-foreground">
+                    {index + 1}
+                  </span>
+                  <h2 className="font-display text-base font-bold text-foreground">
+                    {fields.length > 1
+                      ? `${buttonLabel} #${index + 1}`
+                      : `${buttonLabel} Details`}
+                  </h2>
+                </div>
+
+                {fields.length > 1 &&
+                  (confirmRemoveIdx === index ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCertificate(index, field.id)}
+                        className="inline-flex min-h-8 items-center rounded-md bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        Confirm Remove
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveIdx(null)}
+                        className="inline-flex min-h-8 items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        Keep
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          hasTypedEntryContent(
+                            watchedEntries[index],
+                            Boolean(selectedFile)
+                          )
+                        ) {
+                          setConfirmRemoveIdx(index);
+                        } else {
+                          handleRemoveCertificate(index, field.id);
+                        }
+                      }}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  ))}
+              </div>
+
+              <CertificateEntryFields
+                form={form}
+                index={index}
+                serviceType={serviceType}
+                todayIso={todayIso}
+                idPrefix="cert-entry"
+                errors={entryErrors}
+                disabled={isBusy}
+              />
+
+              {/* Per-Entry Valid ID Type Dropdown & File Upload */}
+              <div className="space-y-4 border-t border-border pt-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`cert-entry-${index}-idType`}
+                    className="block text-xs font-semibold"
+                  >
+                    Valid Government ID Type{" "}
+                    {idRequired ? (
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
+                    ) : (
+                      <span className="font-normal text-muted-foreground">
+                        (Required if uploading a separate ID for #{index + 1})
+                      </span>
+                    )}
+                  </label>
+                  <Controller
+                    control={form.control}
+                    name={`entries.${index}.idType`}
+                    render={({ field: idField }) => (
+                      <IdTypeSelectField
+                        id={`cert-entry-${index}-idType`}
+                        value={idField.value}
+                        onChange={(nextVal) => {
+                          idField.onChange(nextVal);
+                          form.clearErrors(`entries.${index}.idType`);
+                        }}
+                        onBlur={idField.onBlur}
+                        disabled={isBusy}
+                        required={idRequired}
+                        ariaInvalid={Boolean(entryErrors?.idType)}
+                        ariaDescribedBy={
+                          entryErrors?.idType
+                            ? `cert-entry-${index}-idType-error`
+                            : undefined
+                        }
+                      />
+                    )}
+                  />
+                  {entryErrors?.idType && (
+                    <p
+                      id={`cert-entry-${index}-idType-error`}
+                      className="text-xs text-destructive"
+                    >
+                      {entryErrors.idType.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor={`cert-entry-${index}-document`}
+                    className="block text-xs font-semibold"
+                  >
+                    {isFirst
+                      ? "Valid Government ID Upload (JPG, PNG, or PDF · Max 5 MB)"
+                      : `Supporting Government ID for Certificate #${index + 1}`}{" "}
+                    {isFirst ? (
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
+                    ) : (
+                      <span className="font-normal text-muted-foreground">
+                        (Optional — upload a separate ID or leave blank to share
+                        ID #1)
+                      </span>
+                    )}
+                  </label>
+                  <div className="rounded-lg border border-dashed border-input bg-muted/40 p-4">
+                    <input
+                      ref={(el) => {
+                        fileInputRefs.current[field.id] = el;
+                      }}
+                      id={`cert-entry-${index}-document`}
+                      type="file"
+                      disabled={isBusy}
+                      accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                      aria-invalid={Boolean(fileError) || undefined}
+                      aria-describedby={
+                        fileError ? `cert-entry-${index}-doc-error` : undefined
+                      }
+                      onChange={(e) => handleFileChange(field.id, e)}
+                      className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground hover:file:opacity-90 disabled:opacity-60"
+                    />
+                    {selectedFile ? (
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-success">
+                        <div className="flex items-center gap-2">
+                          <FileText
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Selected: <strong>{selectedFile.name}</strong> (
+                            {(selectedFile.size / 1024).toFixed(0)} KB)
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => clearEntryFile(field.id)}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Clear File</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          Uploaded files are stored in a private bucket visible
+                          only to you and parish staff.
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  {fileError && (
+                    <p
+                      id={`cert-entry-${index}-doc-error`}
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
+                      {fileError}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          );
+        })}
       </div>
 
-      {/* Document Upload */}
-      <div className="space-y-2">
-        <label htmlFor="document-upload" className="block text-xs font-semibold">
-          Valid Government ID of Requester (JPG, PNG, or PDF · Max 5 MB){" "}
-          <span className="text-destructive" aria-hidden="true">*</span>
-        </label>
-        <div className="rounded-lg border border-dashed border-input bg-muted/40 p-4">
-          <input
-            ref={fileInputRef}
-            id="document-upload"
-            type="file"
-            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-            aria-invalid={Boolean(fileError) || undefined}
-            aria-describedby={fileError ? "document-upload-error" : undefined}
-            onChange={handleFileChange}
-            className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground hover:file:opacity-90"
-          />
-          {selectedFile ? (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-success">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Selected: <strong>{selectedFile.name}</strong> (
-                  {(selectedFile.size / 1024).toFixed(0)} KB)
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedFile(null);
-                  setFileError(null);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
-                className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Clear File</span>
-              </button>
-            </div>
-          ) : (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                Uploaded files are stored in a private bucket visible only to
-                you and parish staff.
-              </span>
-            </p>
-          )}
-        </div>
-        {fileError && (
-          <p id="document-upload-error" role="alert" className="text-xs text-destructive">
-            {fileError}
+      {/* Add Another Certificate */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/25 p-4">
+        <div className="space-y-0.5 text-xs">
+          <p className="font-semibold text-foreground">
+            Requesting certificates for multiple people or family members?
           </p>
-        )}
+          <p className="text-muted-foreground">
+            Add up to {MAX_CERTIFICATE_ITEMS} certificate entries under one
+            request &amp; QR pass. Attach up to 1 supporting ID per entry (
+            {attachedCount} / {fields.length} uploaded).
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAddCertificate}
+          disabled={fields.length >= MAX_CERTIFICATE_ITEMS || isBusy}
+          className="pk-press inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Plus className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          <span>
+            Add Another Certificate ({fields.length}/{MAX_CERTIFICATE_ITEMS})
+          </span>
+        </button>
       </div>
 
       <button
@@ -924,13 +572,21 @@ export function CertificateRequestForm({
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         )}
         <span>
-          {isRedirecting
+          {isUploadingFiles
+            ? `Uploading Document${uploadsCountLabel(attachedCount)}...`
+            : isRedirecting
             ? "Redirecting to My Ticket..."
             : form.formState.isSubmitting
             ? "Submitting Request..."
+            : fields.length > 1
+            ? `Submit ${buttonLabel} (${fields.length} Entries)`
             : `Submit ${buttonLabel} Request`}
         </span>
       </button>
     </form>
   );
+}
+
+function uploadsCountLabel(count: number): string {
+  return count === 1 ? "" : "s";
 }

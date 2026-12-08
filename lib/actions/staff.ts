@@ -314,7 +314,7 @@ export async function submitStaffDecisionAction(
     const [docsRes, hoursRes, closedRes, settingRes] = await Promise.all([
       auth.supabase
         .from("request_documents")
-        .select("review_status, uploaded_at")
+        .select("label, review_status, uploaded_at")
         .eq("request_id", existing.id),
       auth.supabase
         .from("office_hours")

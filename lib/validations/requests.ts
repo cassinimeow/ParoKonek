@@ -9,8 +9,12 @@ import {
   FULL_NAME_MAX_LENGTH,
   FULL_NAME_MIN_LENGTH,
   isValidFullName,
+  isValidMultiPersonNames,
+  MULTI_PERSON_NAME_ERROR_MESSAGE,
   normalizeFullName,
+  normalizeMultiPersonNames,
 } from "@/lib/utils/name";
+import type { Json } from "@/types/database";
 import {
   isValidOptionalPhMobile,
   PH_MOBILE_ERROR_MESSAGE,
@@ -25,6 +29,7 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [
 
 export const MAX_MASS_INTENTION_NOTES_CHARS = 150;
 export const MAX_MASS_INTENTION_ITEMS = 10;
+export const MAX_CERTIFICATE_ITEMS = 5;
 
 export const INTENTION_TYPES = [
   { value: "thanksgiving", label: "Thanksgiving (Pasasalamat)" },
@@ -56,9 +61,13 @@ const purposeField = z
 const fullNameField = (label: string) =>
   z
     .string()
-    .trim()
-    .min(2, `Please enter ${label}.`)
-    .max(120, "Name must not exceed 120 characters.");
+    .transform(normalizeFullName)
+    .refine((value) => value.length >= FULL_NAME_MIN_LENGTH, `Please enter ${label}.`)
+    .refine(
+      (value) => value.length <= 120,
+      "Name must not exceed 120 characters."
+    )
+    .refine((value) => isValidFullName(value, 120), FULL_NAME_ERROR_MESSAGE);
 
 const historicalDateField = (label: string) =>
   z
@@ -73,12 +82,19 @@ const exactDateField = (label: string) =>
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, `Please select a valid ${label} from the calendar.`);
 
+const optionalIdTypeField = z
+  .string()
+  .trim()
+  .max(100, "ID type must not exceed 100 characters.")
+  .optional();
+
 export const baptismalRequestSchema = z.object({
   baptizedFullName: fullNameField("the full name of the baptized person"),
   approximateBaptismDate: historicalDateField("the date or approximate year of baptism"),
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type BaptismalRequestInput = z.infer<typeof baptismalRequestSchema>;
@@ -94,6 +110,7 @@ export const firstCommunionRequestSchema = z.object({
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type FirstCommunionRequestInput = z.infer<
@@ -105,12 +122,20 @@ export const confirmationRequestSchema = z.object({
   sacramentDate: historicalDateField("the date of Confirmation (Kumpil)"),
   sponsorNames: z
     .string()
-    .trim()
-    .max(200, "Sponsor names must not exceed 200 characters.")
+    .transform(normalizeMultiPersonNames)
+    .refine(
+      (value) => value.length === 0 || value.length <= 200,
+      "Sponsor names must not exceed 200 characters."
+    )
+    .refine(
+      (value) => value.length === 0 || isValidMultiPersonNames(value, 200),
+      MULTI_PERSON_NAME_ERROR_MESSAGE
+    )
     .optional(),
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type ConfirmationRequestInput = z.infer<
@@ -131,6 +156,7 @@ export const goodMoralRequestSchema = z.object({
     .max(40, "Residency duration must not exceed 40 characters.")
     .optional(),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type GoodMoralRequestInput = z.infer<typeof goodMoralRequestSchema>;
@@ -149,6 +175,7 @@ export const permissionRequestSchema = z.object({
     .max(160, "Parish name must not exceed 160 characters."),
   targetDate: exactDateField("target sacrament date"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type PermissionRequestInput = z.infer<typeof permissionRequestSchema>;
@@ -164,6 +191,7 @@ export const noRecordRequestSchema = z.object({
   fatherName: fullNameField("the father's full name"),
   motherName: fullNameField("the mother's full name"),
   purpose: purposeField,
+  idType: optionalIdTypeField,
 });
 
 export type NoRecordRequestInput = z.infer<typeof noRecordRequestSchema>;
@@ -177,9 +205,19 @@ export const massIntentionItemSchema = z.object({
   ]),
   intentionNames: z
     .string()
-    .trim()
-    .min(2, "Please enter the name(s) for the mass intention.")
-    .max(300, "Names must not exceed 300 characters."),
+    .transform(normalizeMultiPersonNames)
+    .refine(
+      (value) => value.length >= FULL_NAME_MIN_LENGTH,
+      "Please enter the name(s) for the mass intention."
+    )
+    .refine(
+      (value) => value.length <= 300,
+      "Names must not exceed 300 characters."
+    )
+    .refine(
+      (value) => isValidMultiPersonNames(value, 300),
+      MULTI_PERSON_NAME_ERROR_MESSAGE
+    ),
   massDate: exactDateField("preferred mass date"),
   massScheduleId: z
     .string()
@@ -312,6 +350,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -328,6 +367,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -339,6 +379,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -355,6 +396,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -366,6 +408,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -382,6 +425,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -392,6 +436,7 @@ export function parseCertificateDetailsPayload(
         parishAddress: readInputString(source, "parishAddress"),
         yearsInParish: readInputOptionalString(source, "yearsInParish"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -407,6 +452,7 @@ export function parseCertificateDetailsPayload(
           parish_address: parsed.data.parishAddress,
           years_in_parish: parsed.data.yearsInParish ?? "",
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -417,6 +463,7 @@ export function parseCertificateDetailsPayload(
         receivingParish: readInputString(source, "receivingParish"),
         targetDate: readInputString(source, "targetDate"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -432,6 +479,7 @@ export function parseCertificateDetailsPayload(
           receiving_parish: parsed.data.receivingParish,
           target_date: parsed.data.targetDate,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -443,6 +491,7 @@ export function parseCertificateDetailsPayload(
         fatherName: readInputString(source, "fatherName"),
         motherName: readInputString(source, "motherName"),
         purpose: readInputString(source, "purpose"),
+        idType: readInputOptionalString(source, "idType"),
       });
       if (!parsed.success) {
         return {
@@ -459,6 +508,7 @@ export function parseCertificateDetailsPayload(
           father_name: parsed.data.fatherName,
           mother_name: parsed.data.motherName,
           purpose: parsed.data.purpose,
+          id_type: parsed.data.idType ?? "",
         },
       };
     }
@@ -480,5 +530,275 @@ export function validateDocumentFile(file: File): string | null {
     return "File size must not exceed 5 MB.";
   }
   return null;
+}
+
+export const uploadedCertificateDocumentSchema = z.object({
+  entryIndex: z
+    .number()
+    .int()
+    .min(0, "Invalid certificate entry index.")
+    .max(MAX_CERTIFICATE_ITEMS - 1, "Invalid certificate entry index."),
+  idType: z
+    .string()
+    .trim()
+    .min(2, "Please select or specify the valid ID type.")
+    .max(100, "ID type must not exceed 100 characters."),
+  storagePath: z
+    .string()
+    .trim()
+    .min(5, "Invalid uploaded document path.")
+    .max(400, "Uploaded document path is too long.")
+    .refine(
+      (path) => !path.includes("..") && !path.startsWith("/"),
+      "Invalid uploaded document path."
+    ),
+  fileName: z
+    .string()
+    .trim()
+    .min(1, "Uploaded file name is missing.")
+    .max(200, "File name must not exceed 200 characters."),
+  mimeType: z.enum(ALLOWED_DOCUMENT_MIME_TYPES),
+  sizeBytes: z
+    .number()
+    .int()
+    .min(1, "Uploaded file cannot be empty.")
+    .max(MAX_DOCUMENT_BYTES, "File size must not exceed 5 MB."),
+});
+
+export type UploadedCertificateDocumentInput = z.infer<
+  typeof uploadedCertificateDocumentSchema
+>;
+
+export interface CertificateFormEntry {
+  baptizedFullName: string;
+  approximateBaptismDate: string;
+  subjectFullName: string;
+  sacramentDate: string;
+  schoolOrProgram: string;
+  sponsorNames: string;
+  birthDate: string;
+  parishAddress: string;
+  yearsInParish: string;
+  targetSacrament: string;
+  receivingParish: string;
+  targetDate: string;
+  recordScope: string;
+  fatherName: string;
+  motherName: string;
+  purpose: string;
+  idType: string;
+}
+
+export function createDefaultCertificateEntry(): CertificateFormEntry {
+  return {
+    baptizedFullName: "",
+    approximateBaptismDate: "",
+    subjectFullName: "",
+    sacramentDate: "",
+    schoolOrProgram: "",
+    sponsorNames: "",
+    birthDate: "",
+    parishAddress: "",
+    yearsInParish: "",
+    targetSacrament: PERMISSION_SACRAMENT_OPTIONS[0],
+    receivingParish: "",
+    targetDate: "",
+    recordScope: NO_RECORD_SCOPE_OPTIONS[0],
+    fatherName: "",
+    motherName: "",
+    purpose: "",
+    idType: "",
+  };
+}
+
+export function getCertificateSchema(serviceType: CertificateServiceType) {
+  switch (serviceType) {
+    case "baptismal_cert":
+      return baptismalRequestSchema;
+    case "first_communion_cert":
+      return firstCommunionRequestSchema;
+    case "confirmation_cert":
+      return confirmationRequestSchema;
+    case "good_moral_cert":
+      return goodMoralRequestSchema;
+    case "permission_cert":
+      return permissionRequestSchema;
+    case "no_record_cert":
+      return noRecordRequestSchema;
+  }
+}
+
+export function getCertificateBatchSchema(serviceType: CertificateServiceType) {
+  return z.object({
+    entries: z
+      .array(getCertificateSchema(serviceType))
+      .min(1, "Please add at least one certificate entry.")
+      .max(
+        MAX_CERTIFICATE_ITEMS,
+        `You can request up to ${MAX_CERTIFICATE_ITEMS} certificates per submission.`
+      ),
+  });
+}
+
+function readRecordString(
+  raw: Record<string, unknown>,
+  key: string
+): string | undefined {
+  const val = raw[key];
+  return typeof val === "string" ? val : undefined;
+}
+
+/**
+ * Validates an array of 1..MAX_CERTIFICATE_ITEMS entries and builds the
+ * backward-compatible `form_payload` JSON object (mirrors `entries[0]` at the
+ * top level while storing the full grouped list in `entries`).
+ */
+export function validateAndBuildCertificateBatchPayload(
+  serviceType: CertificateServiceType,
+  rawEntries: unknown
+):
+  | {
+      success: true;
+      entryCount: number;
+      payload: Record<string, Json>;
+    }
+  | { success: false; message: string } {
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0) {
+    return {
+      success: false,
+      message: "Please add at least one certificate entry.",
+    };
+  }
+
+  if (rawEntries.length > MAX_CERTIFICATE_ITEMS) {
+    return {
+      success: false,
+      message: `You can request up to ${MAX_CERTIFICATE_ITEMS} certificates per submission.`,
+    };
+  }
+
+  const serializedEntries: Record<string, string>[] = [];
+  for (let i = 0; i < rawEntries.length; i += 1) {
+    const item = rawEntries[i];
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return {
+        success: false,
+        message: `Certificate #${i + 1}: Please check your form details.`,
+      };
+    }
+
+    const rawRecord = item as Record<string, unknown>;
+    const normalizedSource: Record<string, string | undefined> = {
+      baptizedFullName: readRecordString(rawRecord, "baptizedFullName"),
+      approximateBaptismDate: readRecordString(rawRecord, "approximateBaptismDate"),
+      subjectFullName: readRecordString(rawRecord, "subjectFullName"),
+      sacramentDate: readRecordString(rawRecord, "sacramentDate"),
+      schoolOrProgram: readRecordString(rawRecord, "schoolOrProgram"),
+      sponsorNames: readRecordString(rawRecord, "sponsorNames"),
+      birthDate: readRecordString(rawRecord, "birthDate"),
+      parishAddress: readRecordString(rawRecord, "parishAddress"),
+      yearsInParish: readRecordString(rawRecord, "yearsInParish"),
+      targetSacrament: readRecordString(rawRecord, "targetSacrament"),
+      receivingParish: readRecordString(rawRecord, "receivingParish"),
+      targetDate: readRecordString(rawRecord, "targetDate"),
+      recordScope: readRecordString(rawRecord, "recordScope"),
+      fatherName: readRecordString(rawRecord, "fatherName"),
+      motherName: readRecordString(rawRecord, "motherName"),
+      purpose: readRecordString(rawRecord, "purpose"),
+      idType: readRecordString(rawRecord, "idType"),
+    };
+
+    const parsed = parseCertificateDetailsPayload(serviceType, normalizedSource);
+    if (!parsed.success) {
+      const prefix =
+        rawEntries.length > 1 ? `Certificate #${i + 1}: ` : "";
+      return {
+        success: false,
+        message: `${prefix}${parsed.message}`,
+      };
+    }
+
+    serializedEntries.push(parsed.payload);
+  }
+
+  return {
+    success: true,
+    entryCount: serializedEntries.length,
+    payload: {
+      ...serializedEntries[0],
+      entry_count: serializedEntries.length,
+      entries: serializedEntries,
+    },
+  };
+}
+
+function readJsonString(
+  record: Record<string, Json | undefined>,
+  key: string,
+  fallback = ""
+): string {
+  const val = record[key];
+  return typeof val === "string" ? val : fallback;
+}
+
+function payloadObjectToFormEntry(
+  record: Record<string, Json | undefined>
+): CertificateFormEntry {
+  const subjectFullName =
+    readJsonString(record, "subject_full_name") ||
+    readJsonString(record, "baptized_full_name");
+  return {
+    baptizedFullName:
+      readJsonString(record, "baptized_full_name") || subjectFullName,
+    approximateBaptismDate: readJsonString(record, "approximate_baptism_date"),
+    subjectFullName,
+    sacramentDate: readJsonString(record, "sacrament_date"),
+    schoolOrProgram: readJsonString(record, "school_or_program"),
+    sponsorNames: readJsonString(record, "sponsor_names"),
+    birthDate: readJsonString(record, "birth_date"),
+    parishAddress: readJsonString(record, "parish_address"),
+    yearsInParish: readJsonString(record, "years_in_parish"),
+    targetSacrament:
+      readJsonString(record, "target_sacrament") ||
+      PERMISSION_SACRAMENT_OPTIONS[0],
+    receivingParish: readJsonString(record, "receiving_parish"),
+    targetDate: readJsonString(record, "target_date"),
+    recordScope:
+      readJsonString(record, "record_scope") || NO_RECORD_SCOPE_OPTIONS[0],
+    fatherName: readJsonString(record, "father_name"),
+    motherName: readJsonString(record, "mother_name"),
+    purpose: readJsonString(record, "purpose"),
+    idType: readJsonString(record, "id_type"),
+  };
+}
+
+/**
+ * Extracts editable certificate entries from stored `service_requests.form_payload`
+ * for returned request editing (handles both legacy single and grouped rows).
+ */
+export function extractCertificateEntriesFromPayload(
+  payload: Json
+): CertificateFormEntry[] {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return [createDefaultCertificateEntry()];
+  }
+
+  const record = payload as Record<string, Json | undefined>;
+  const rawEntries = record.entries;
+  if (Array.isArray(rawEntries) && rawEntries.length > 0) {
+    const mapped: CertificateFormEntry[] = [];
+    for (const item of rawEntries) {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        mapped.push(
+          payloadObjectToFormEntry(item as Record<string, Json | undefined>)
+        );
+      }
+    }
+    if (mapped.length > 0) {
+      return mapped.slice(0, MAX_CERTIFICATE_ITEMS);
+    }
+  }
+
+  return [payloadObjectToFormEntry(record)];
 }
 
